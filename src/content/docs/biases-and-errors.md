@@ -1,6 +1,6 @@
 ---
 title: "Uncertainties, Biases & Selection"
-shortTitle: "Uncertainties & Biases"
+shortTitle: "Uncertainties, Biases & Selection"
 chapter: 4
 order: 4
 section: "Language & Semantics"
@@ -15,18 +15,19 @@ $$x = \mu + A\epsilon + S u + W \delta$$
 - $S u$ are **shared Gaussian nuisances** (`nuisance` attached via `shared ... along ...`).
 - $W \delta$ are **deterministic bounded systematics** (`bounded` attached inline or via top-level `shared ... along ...`).
 
-## Rule 1: Deterministic Bounds Never Enter Statistical Covariance (`P0312`)
+## Rule 1: Keep worst-case bounds separate from statistical covariance
 
-If a systematic error only has a worst-case limit ("this calibration drift is at most $\pm 0.02\text{ mag}$"), it is **not** a Gaussian random variable. Plumb forbids placing a `bounded` symbol inside a `gaussian(...)` covariance (`P0312`).
+Suppose a calibration can drift by up to 0.02 mag in either direction. That limit tells you how large the shift can be. It gives no probability for shifts within that range. Declare the drift with `bounded` and put the statistical noise in `gaussian(...)`. If you add the bounded drift to the covariance, Plumb reports error `P0312`.
 
-Instead:
+Choose the checker according to the uncertainties in your comparison.
+
 - Use `gaussian_ldlt` when there are no bounded systematics (only statistical noise + shared Gaussian nuisances).
 - Use `bounded_gaussian` (or `consistency_graph`) when bounded systematics are present. Plumb evaluates the exact best-case and worst-case $\chi^2$ across the bounded box:
   - If **every** point in the box satisfies the budget -> **`compared`**.
   - If **no** point in the box satisfies the budget -> **`conflict`**.
   - If the box **straddles** the budget (some systematic shifts pass, others fail) -> **`systematics_limited`**, naming the exact `limited_by` systematic(s)!
 
-## Rule 2: Shared Biases Pool Coherently and Cancel Exactly
+## Rule 2: Shared biases pool coherently and cancel exactly
 
 Plumb tracks every shared `nuisance` and top-level `bounded` systematic by its **canonical defining symbol** (even across module imports and `as` aliases).
 
@@ -97,7 +98,7 @@ compare joint_systematics_limited: anchor_ceph, host_ceph ~ ceph_model
   := by bounded_gaussian
 ```
 
-## Rule 3: Never Double-Count Nuisances (`includes` vs `shared`)
+## Rule 3: Never double-count nuisances (`includes` vs `shared`)
 
 Sometimes a published covariance matrix already marginalizes over a calibration nuisance. Declare that on the matrix artifact (and/or inside the JSON matrix's `"includes"` array):
 
@@ -106,10 +107,10 @@ artifact cov_with_zp : Matrix from "data/sn.cov_full.json" axes sn_axes includes
 ```
 
 Plumb then enforces two automatic protections:
-1. **Same observable (`P0315`):** Declaring `shared zp_cal` on an observable whose covariance already `includes zp_cal` is a compile-time error.
+1. **Same observable.** If you declare `shared zp_cal` on an observable whose covariance already `includes zp_cal`, Plumb reports error `P0315` because the calibration uncertainty would be counted twice.
 2. **Cross-observable (`UnknownDatasetDependence`):** Combining, stacking, or directly comparing Observable A (whose covariance `includes zp_cal`, hiding its sensitivity vector) with Observable B (which either `shared zp_cal` or also `includes zp_cal`) is refused because the cross-covariance between A and B cannot be reconstructed. To combine them honestly, use statistical-only covariances plus explicit `shared zp_cal along ...` on both!
 
-## Rule 4: Selection Stages — Covariate Masks vs Outcome Truncation
+## Rule 4: Selection stages — Covariate Masks vs Outcome Truncation
 
 Plumb enforces stage ordering and distinguishes two kinds of row selection:
 

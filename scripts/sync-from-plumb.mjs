@@ -47,7 +47,7 @@ const CHAPTERS = [
     slug: 'biases-and-errors',
     order: 4,
     section: 'Language & Semantics',
-    shortTitle: 'Uncertainties & Biases',
+    shortTitle: 'Uncertainties, Biases & Selection',
     description:
       'The explicit affine forward model separating statistical covariance, shared nuisances, deterministic bounds, and selection.',
   },
@@ -97,11 +97,11 @@ function ensureDir(dir) {
 
 function rewriteLinks(md) {
   return md
-    .replace(/\]\((?:\.\/)?(0[1-8]-[a-z0-9-]+\.md)(#[^)]+)?\)/g, (_, file, hash = '') => {
+    .replace(/\]\((?:\.\/|guide\/)?(0[1-8]-[a-z0-9-]+\.md)(#[^)]+)?\)/g, (_, file, hash = '') => {
       const slug = FILE_TO_SLUG.get(file);
       return slug ? `](/docs/${slug}${hash})` : `](${file}${hash})`;
     })
-    .replace(/\]\((?:\.\/)?SUMMARY\.md\)/g, '](/docs)')
+    .replace(/\]\((?:\.\/|guide\/)?SUMMARY\.md\)/g, '](/docs)')
     .replace(/\]\(\.\.\/llms\.txt\)/g, '](/llms.txt)')
     .replace(/\]\(\.\.\/README\.md\)/g, '](/)');
 }
@@ -133,14 +133,26 @@ fs.copyFileSync(
   path.join(syntaxDir, 'plumb.tmLanguage.json'),
 );
 
-// 2. Sync brand assets
+// 2. Sync brand assets (preserve site monochrome #0A0A0A / #EDEDED on SVGs)
 const brandDir = path.join(SITE_ROOT, 'public', 'brand');
 ensureDir(brandDir);
 const logoSrcDir = path.join(PLUMB_ROOT, 'assets', 'logo');
+const monochromeSvg = (svg) =>
+  svg
+    .replaceAll('#14171C', '#0A0A0A')
+    .replaceAll('#14171c', '#0A0A0A')
+    .replaceAll('#F5F4F0', '#EDEDED')
+    .replaceAll('#f5f4f0', '#EDEDED');
 for (const entry of fs.readdirSync(logoSrcDir)) {
-  fs.copyFileSync(path.join(logoSrcDir, entry), path.join(brandDir, entry));
+  const srcPath = path.join(logoSrcDir, entry);
+  const dstPath = path.join(brandDir, entry);
+  if (entry.endsWith('.svg')) {
+    fs.writeFileSync(dstPath, monochromeSvg(fs.readFileSync(srcPath, 'utf8')), 'utf8');
+  } else {
+    fs.copyFileSync(srcPath, dstPath);
+  }
 }
-fs.copyFileSync(path.join(logoSrcDir, 'plumb-icon.svg'), path.join(SITE_ROOT, 'public', 'favicon.svg'));
+fs.copyFileSync(path.join(brandDir, 'plumb-icon.svg'), path.join(SITE_ROOT, 'public', 'favicon.svg'));
 fs.copyFileSync(path.join(logoSrcDir, 'favicon.ico'), path.join(SITE_ROOT, 'public', 'favicon.ico'));
 
 // 3. Sync guide chapters -> src/content/docs/*.md + search index + llms-full.txt
@@ -157,7 +169,12 @@ for (const chapter of CHAPTERS) {
   const titleMatch = raw.match(/^#\s+(.+)$/m);
   const rawTitle = titleMatch ? titleMatch[1].trim() : chapter.shortTitle;
   const cleanTitle = rawTitle.replace(/^\d+\.\s+/, '').replace(/`([^`]+)`/g, '$1');
-  const bodyWithoutH1 = raw.replace(/^#\s+.+\r?\n+/, '');
+  const bodyWithoutH1 = raw
+    .replace(/^#\s+.+\r?\n+/, '')
+    .replace(/^This is the complete syntax reference for `\.plumb` modules\.\r?\n+/, '')
+    .replace(/^## Rule 2: Shared Biases Pool Coherently and Cancel Exactly$/m, '## Rule 2: Shared biases pool coherently and cancel exactly')
+    .replace(/^## Rule 3: Never Double-Count Nuisances/m, '## Rule 3: Never double-count nuisances')
+    .replace(/^## Rule 4: Selection Stages/m, '## Rule 4: Selection stages');
   const rewritten = rewriteLinks(bodyWithoutH1);
 
   const frontmatter = [
@@ -200,8 +217,10 @@ for (const chapter of CHAPTERS) {
   }
 }
 
-// 4. Sync llms.txt & generate llms-full.txt + search index
-fs.copyFileSync(path.join(PLUMB_ROOT, 'llms.txt'), path.join(SITE_ROOT, 'public', 'llms.txt'));
+// 4. Sync llms.txt (with web doc routes) & generate llms-full.txt + search index
+const rawLlms = fs.readFileSync(path.join(PLUMB_ROOT, 'llms.txt'), 'utf8');
+const webLlms = rewriteLinks(rawLlms).replace('## Guide Pages (`guide/`)', '## Guide Pages (`/docs/`)');
+fs.writeFileSync(path.join(SITE_ROOT, 'public', 'llms.txt'), webLlms, 'utf8');
 fs.writeFileSync(
   path.join(SITE_ROOT, 'public', 'llms-full.txt'),
   llmsFullChunks.join('\n\n---\n\n') + '\n',

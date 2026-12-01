@@ -129,9 +129,9 @@ Declare `grants regime.standard` on `boosted` itself and the comparison runs thr
 
 Before running statistics, Plumb builds a unified dependency graph across all loaded modules and enforces three strict guards:
 
-### 1. Structural Cycles (`P0330`)
+### 1. Structural Cycles
 
-Imports, `def`s, conventions, theories (including `extends`), bridges, reductions, observables, `derived from`, `invariant` claim targets, and `scope ... after` dependencies must form a DAG. Any loop — direct or spanning multiple files — is rejected at check time with `P0330`.
+Imports, `def`s, conventions, theories (including `extends`), bridges, reductions, observables, `derived from`, `invariant` claim targets, and `scope ... after` dependencies must form a DAG. If a dependency leads back to itself, even through several files, Plumb reports error `P0330`.
 
 ### 2. Circular Calibration (`CircularCalibration`)
 

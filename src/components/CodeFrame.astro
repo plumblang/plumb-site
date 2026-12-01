@@ -5,76 +5,27 @@ interface Props {
   code: string;
   lang?: string;
   filename?: string;
-  copyable?: boolean;
+  href?: string;
 }
 
-const { code, lang = 'plumb', filename, copyable = true } = Astro.props;
+const { code, lang = 'plumb', filename, href } = Astro.props;
 const html = await highlightCode(code, lang);
-const trimmed = code.trimEnd();
+const raw = code.trimEnd();
 ---
 
-<div class="code-frame">
-  {(filename || copyable) && (
-    <div class="code-frame-bar">
-      <div class="code-frame-meta">
-        <span class="code-frame-lang">{lang}</span>
-        {filename && <span class="code-frame-file">{filename}</span>}
-      </div>
-      {copyable && (
-        <button class="copy-btn" type="button" data-copy={trimmed} aria-label="Copy code">
-          Copy
-        </button>
+<figure class:list={['code-block', !filename && 'is-bare']}>
+  {filename ? (
+    <div class="code-head">
+      {href ? (
+        <a class="code-file" href={href} target="_blank" rel="noopener noreferrer">{filename}</a>
+      ) : (
+        <span class="code-file">{filename}</span>
       )}
+      <button class="copy-btn" type="button" data-copy={raw} aria-label="Copy code">Copy</button>
     </div>
+  ) : (
+    <button class="copy-btn" type="button" data-copy={raw} aria-label="Copy code">Copy</button>
   )}
-  <div class="code-frame-body" set:html={html} />
-</div>
-
-<style>
-  .code-frame {
-    border: 1px solid var(--rule);
-    background: var(--bg-code);
-  }
-
-  .code-frame-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 0.48rem 0.9rem;
-    border-bottom: 1px solid var(--rule);
-    background: var(--bg-elevated);
-  }
-
-  .code-frame-meta {
-    display: flex;
-    align-items: center;
-    gap: 0.7rem;
-    min-width: 0;
-  }
-
-  .code-frame-lang {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 0.68rem;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
-    color: var(--fg);
-    border: 1px solid var(--rule);
-    padding: 0.08rem 0.38rem;
-    flex-shrink: 0;
-  }
-
-  .code-frame-file {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 0.76rem;
-    color: var(--fg-muted);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .code-frame-body :global(pre) {
-    margin: 0;
-    border: none;
-  }
-</style>
+  <div class="code-body" set:html={html} />
+  <slot />
+</figure>

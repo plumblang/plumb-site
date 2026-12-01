@@ -1,299 +1,205 @@
 import type { ThemeRegistration } from 'shiki';
 
-/**
- * Restrained Swiss archival-paper theme tuned specifically to Plumb's TextMate scopes.
- * High-contrast monochrome backbone with quiet scientific ink differentiation for units,
- * clauses, verification kernels, numbers, and verdicts.
- */
-export const plumbPaperTheme: ThemeRegistration = {
-  name: 'plumb-paper',
-  type: 'light',
-  colors: {
-    'editor.background': '#F5F4EF',
-    'editor.foreground': '#14171C',
-  },
-  tokenColors: [
-    {
-      scope: ['comment', 'comment.line.double-dash.plumb', 'punctuation.definition.comment.plumb'],
-      settings: { foreground: '#6E7480', fontStyle: 'italic' },
-    },
-    {
-      scope: [
-        'storage.type.plumb',
-        'storage.type.assumption.plumb',
-        'storage.type.artifact.plumb',
-        'storage.type.table.plumb',
-        'storage.type.convention.plumb',
-        'storage.type.observable.plumb',
-        'storage.type.role.plumb',
-        'storage.type.theory.plumb',
-        'storage.type.reduction.plumb',
-        'storage.type.bridge.plumb',
-        'storage.type.def.plumb',
-        'storage.type.condition.plumb',
-        'storage.type.claim.plumb',
-        'storage.type.compare.plumb',
-        'storage.type.scope.plumb',
-        'keyword.control.import.plumb',
-        'keyword.control.quantifier.plumb',
-        'keyword.control',
-        'storage.type',
-      ],
-      settings: { foreground: '#111318', fontStyle: 'bold' },
-    },
-    {
-      scope: [
-        'keyword.other.clause.plumb',
-        'keyword.control.by.plumb',
-        'keyword.control.relation.plumb',
-        'keyword.operator.wordlike.plumb',
-        'keyword.operator.wordlike.logical.plumb',
-        'storage.modifier.select-mode.plumb',
-        'keyword',
-      ],
-      settings: { foreground: '#314D6B' },
-    },
-    {
-      scope: [
-        'support.function.method.plumb',
-        'entity.name.function.method.plumb',
-        'support.function.builtin.plumb',
-        'support.function',
-      ],
-      settings: { foreground: '#1F4B6E', fontStyle: 'bold' },
-    },
-    {
-      scope: [
-        'keyword.other.unit.plumb',
-        'support.type.plumb',
-        'support.type.artifact-kind.plumb',
-        'support.class.assumption-kind.plumb',
-        'entity.name.type.plumb',
-        'entity.name.type.class.theory.plumb',
-        'entity.other.inherited-class.theory.plumb',
-      ],
-      settings: { foreground: '#7A5622' },
-    },
-    {
-      scope: [
-        'constant.numeric',
-        'constant.numeric.decimal.plumb',
-        'support.constant.physical.plumb',
-        'constant.language.infinity.plumb',
-      ],
-      settings: { foreground: '#1A544B' },
-    },
-    {
-      scope: ['variable.language.plumb', 'variable.parameter.plumb'],
-      settings: { foreground: '#2E3B4E' },
-    },
-    {
-      scope: [
-        'entity.name.function.plumb',
-        'entity.name.function.claim.plumb',
-        'entity.name.function.compare.plumb',
-        'entity.name.function.bridge.plumb',
-        'entity.name.function.reduction.plumb',
-        'entity.name.function.call.plumb',
-        'entity.name.function',
-      ],
-      settings: { foreground: '#14171C' },
-    },
-    {
-      scope: [
-        'entity.name.namespace.plumb',
-        'entity.name.namespace.module.plumb',
-        'entity.name.namespace.scope.plumb',
-        'entity.name.tag.arm.plumb',
-        'entity.name.tag.conditioning.plumb',
-      ],
-      settings: { foreground: '#454C57' },
-    },
-    {
-      scope: ['constant.language.verdict.compared.plumb'],
-      settings: { foreground: '#1B5E3A', fontStyle: 'bold' },
-    },
-    {
-      scope: ['constant.language.verdict.conflict.plumb'],
-      settings: { foreground: '#962B2B', fontStyle: 'bold' },
-    },
-    {
-      scope: [
-        'constant.language.verdict.blocked.plumb',
-        'constant.language.verdict.systematics-limited.plumb',
-        'constant.language.verdict.obligation.plumb',
-        'constant.language.verdict.plumb',
-        'support.constant.reason.plumb',
-      ],
-      settings: { foreground: '#8A5218', fontStyle: 'bold' },
-    },
-    {
-      scope: ['string', 'string.quoted.double.plumb'],
-      settings: { foreground: '#4B5563' },
-    },
-    {
-      scope: [
-        'keyword.operator.assignment.plumb',
-        'keyword.operator.arrow.plumb',
-        'keyword.operator.arrow.fat.plumb',
-        'keyword.operator.comparison.plumb',
-        'keyword.operator.comparison.tilde.plumb',
-        'keyword.operator.arithmetic.plumb',
-        'punctuation',
-      ],
-      settings: { foreground: '#5A616E' },
-    },
-    {
-      scope: ['support.type.property-name.json'],
-      settings: { foreground: '#111318', fontStyle: 'bold' },
-    },
-  ],
-};
+interface Palette {
+  bg: string;
+  ink: string;
+  ink2: string;
+  keyword: string;
+  unit: string;
+  op: string;
+  comment: string;
+  reason: string;
+  verdictOk: string;
+  verdictConflict: string;
+  verdictWarn: string;
+}
 
-/**
- * Matching matte obsidian dark theme for Plumb's TextMate scopes.
- */
-export const plumbObsidianTheme: ThemeRegistration = {
-  name: 'plumb-obsidian',
-  type: 'dark',
-  colors: {
-    'editor.background': '#14171D',
-    'editor.foreground': '#ECEAE3',
-  },
-  tokenColors: [
-    {
-      scope: ['comment', 'comment.line.double-dash.plumb', 'punctuation.definition.comment.plumb'],
-      settings: { foreground: '#7B8290', fontStyle: 'italic' },
+const DECLARATIONS = [
+  'storage.type',
+  'storage.type.plumb',
+  'storage.type.artifact.plumb',
+  'storage.type.assumption.plumb',
+  'storage.type.bridge.plumb',
+  'storage.type.claim.plumb',
+  'storage.type.compare.plumb',
+  'storage.type.condition.plumb',
+  'storage.type.convention.plumb',
+  'storage.type.def.plumb',
+  'storage.type.observable.plumb',
+  'storage.type.reduction.plumb',
+  'storage.type.role.plumb',
+  'storage.type.scope.plumb',
+  'storage.type.table.plumb',
+  'storage.type.theory.plumb',
+  'keyword.control.import.plumb',
+  'keyword.control.quantifier.plumb',
+  'support.function.method.plumb',
+  'entity.name.function.method.plumb',
+];
+
+const CLAUSES = [
+  'keyword',
+  'keyword.control',
+  'keyword.other.clause.plumb',
+  'keyword.control.by.plumb',
+  'keyword.control.relation.plumb',
+  'keyword.operator.wordlike.plumb',
+  'keyword.operator.wordlike.logical.plumb',
+  'storage.modifier.select-mode.plumb',
+];
+
+const TYPES_AND_UNITS = [
+  'keyword.other.unit.plumb',
+  'support.type.plumb',
+  'support.type.artifact-kind.plumb',
+  'support.class.assumption-kind.plumb',
+  'entity.name.type.plumb',
+];
+
+const INK = [
+  'constant.numeric',
+  'constant.numeric.decimal.plumb',
+  'support.constant.physical.plumb',
+  'constant.language.infinity.plumb',
+  'constant.language.placeholder.plumb',
+  'constant.character.escape.plumb',
+  'entity.name.function',
+  'entity.name.function.plumb',
+  'entity.name.function.bridge.plumb',
+  'entity.name.function.call.plumb',
+  'entity.name.function.claim.plumb',
+  'entity.name.function.compare.plumb',
+  'entity.name.function.reduction.plumb',
+  'entity.name.type.class.theory.plumb',
+  'entity.other.inherited-class.theory.plumb',
+  'support.function.builtin.plumb',
+  'variable.parameter.plumb',
+  'variable.language.plumb',
+];
+
+const REFERENCES = [
+  'entity.name.namespace.plumb',
+  'entity.name.namespace.module.plumb',
+  'entity.name.namespace.scope.plumb',
+  'entity.name.tag.arm.plumb',
+  'entity.name.tag.conditioning.plumb',
+  'entity.other.attribute-name.column.plumb',
+  'variable.other.member.plumb',
+  'variable.other.constant.artifact.plumb',
+  'variable.other.constant.assumption.plumb',
+  'variable.other.constant.bias.plumb',
+  'variable.other.constant.convention.plumb',
+  'variable.other.constant.nuisance.plumb',
+  'variable.other.constant.observable.plumb',
+  'variable.other.constant.open.plumb',
+  'variable.other.constant.reference.plumb',
+  'variable.other.constant.role.plumb',
+  'variable.other.constant.table.plumb',
+  'string',
+  'string.quoted.double.plumb',
+  'punctuation.definition.string.begin.plumb',
+  'punctuation.definition.string.end.plumb',
+];
+
+const OPERATORS = [
+  'punctuation',
+  'keyword.operator',
+  'keyword.operator.arithmetic.plumb',
+  'keyword.operator.arrow.plumb',
+  'keyword.operator.arrow.fat.plumb',
+  'keyword.operator.assignment.plumb',
+  'keyword.operator.comparison.plumb',
+  'keyword.operator.comparison.tilde.plumb',
+];
+
+const SHELL_COMMANDS = [
+  'entity.name.command',
+  'entity.name.function.call.shell',
+  'support.function.builtin.shell',
+  'support.function.builtin',
+];
+
+const SHELL_ARGS = [
+  'string.unquoted',
+  'string.unquoted.argument.shell',
+  'constant.other.option',
+  'variable.other',
+  'variable.parameter',
+  'keyword.operator.pipe.shell',
+  'keyword.operator.logical.shell',
+];
+
+function inkTheme(name: string, type: 'light' | 'dark', c: Palette): ThemeRegistration {
+  return {
+    name,
+    type,
+    colors: {
+      'editor.background': c.bg,
+      'editor.foreground': c.ink,
     },
-    {
-      scope: [
-        'storage.type.plumb',
-        'storage.type.assumption.plumb',
-        'storage.type.artifact.plumb',
-        'storage.type.table.plumb',
-        'storage.type.convention.plumb',
-        'storage.type.observable.plumb',
-        'storage.type.role.plumb',
-        'storage.type.theory.plumb',
-        'storage.type.reduction.plumb',
-        'storage.type.bridge.plumb',
-        'storage.type.def.plumb',
-        'storage.type.condition.plumb',
-        'storage.type.claim.plumb',
-        'storage.type.compare.plumb',
-        'storage.type.scope.plumb',
-        'keyword.control.import.plumb',
-        'keyword.control.quantifier.plumb',
-        'keyword.control',
-        'storage.type',
-      ],
-      settings: { foreground: '#FFFFFF', fontStyle: 'bold' },
-    },
-    {
-      scope: [
-        'keyword.other.clause.plumb',
-        'keyword.control.by.plumb',
-        'keyword.control.relation.plumb',
-        'keyword.operator.wordlike.plumb',
-        'keyword.operator.wordlike.logical.plumb',
-        'storage.modifier.select-mode.plumb',
-        'keyword',
-      ],
-      settings: { foreground: '#93B2D4' },
-    },
-    {
-      scope: [
-        'support.function.method.plumb',
-        'entity.name.function.method.plumb',
-        'support.function.builtin.plumb',
-        'support.function',
-      ],
-      settings: { foreground: '#A6C4E3', fontStyle: 'bold' },
-    },
-    {
-      scope: [
-        'keyword.other.unit.plumb',
-        'support.type.plumb',
-        'support.type.artifact-kind.plumb',
-        'support.class.assumption-kind.plumb',
-        'entity.name.type.plumb',
-        'entity.name.type.class.theory.plumb',
-        'entity.other.inherited-class.theory.plumb',
-      ],
-      settings: { foreground: '#D4AF6A' },
-    },
-    {
-      scope: [
-        'constant.numeric',
-        'constant.numeric.decimal.plumb',
-        'support.constant.physical.plumb',
-        'constant.language.infinity.plumb',
-      ],
-      settings: { foreground: '#82BEB2' },
-    },
-    {
-      scope: ['variable.language.plumb', 'variable.parameter.plumb'],
-      settings: { foreground: '#D5D8E0' },
-    },
-    {
-      scope: [
-        'entity.name.function.plumb',
-        'entity.name.function.claim.plumb',
-        'entity.name.function.compare.plumb',
-        'entity.name.function.bridge.plumb',
-        'entity.name.function.reduction.plumb',
-        'entity.name.function.call.plumb',
-        'entity.name.function',
-      ],
-      settings: { foreground: '#F5F4F0' },
-    },
-    {
-      scope: [
-        'entity.name.namespace.plumb',
-        'entity.name.namespace.module.plumb',
-        'entity.name.namespace.scope.plumb',
-        'entity.name.tag.arm.plumb',
-        'entity.name.tag.conditioning.plumb',
-      ],
-      settings: { foreground: '#B0B6C2' },
-    },
-    {
-      scope: ['constant.language.verdict.compared.plumb'],
-      settings: { foreground: '#76C798', fontStyle: 'bold' },
-    },
-    {
-      scope: ['constant.language.verdict.conflict.plumb'],
-      settings: { foreground: '#E58080', fontStyle: 'bold' },
-    },
-    {
-      scope: [
-        'constant.language.verdict.blocked.plumb',
-        'constant.language.verdict.systematics-limited.plumb',
-        'constant.language.verdict.obligation.plumb',
-        'constant.language.verdict.plumb',
-        'support.constant.reason.plumb',
-      ],
-      settings: { foreground: '#E0A865', fontStyle: 'bold' },
-    },
-    {
-      scope: ['string', 'string.quoted.double.plumb'],
-      settings: { foreground: '#AEB5C2' },
-    },
-    {
-      scope: [
-        'keyword.operator.assignment.plumb',
-        'keyword.operator.arrow.plumb',
-        'keyword.operator.arrow.fat.plumb',
-        'keyword.operator.comparison.plumb',
-        'keyword.operator.comparison.tilde.plumb',
-        'keyword.operator.arithmetic.plumb',
-        'punctuation',
-      ],
-      settings: { foreground: '#8C93A1' },
-    },
-    {
-      scope: ['support.type.property-name.json'],
-      settings: { foreground: '#FFFFFF', fontStyle: 'bold' },
-    },
-  ],
-};
+    tokenColors: [
+      { scope: OPERATORS, settings: { foreground: c.op } },
+      { scope: DECLARATIONS, settings: { foreground: c.keyword, fontStyle: 'bold' } },
+      { scope: CLAUSES, settings: { foreground: c.keyword, fontStyle: '' } },
+      { scope: TYPES_AND_UNITS, settings: { foreground: c.unit, fontStyle: '' } },
+      { scope: INK, settings: { foreground: c.ink, fontStyle: '' } },
+      { scope: REFERENCES, settings: { foreground: c.ink2, fontStyle: '' } },
+      { scope: ['constant.language.verdict.compared.plumb'], settings: { foreground: c.verdictOk, fontStyle: 'bold' } },
+      { scope: ['constant.language.verdict.conflict.plumb'], settings: { foreground: c.verdictConflict, fontStyle: 'bold' } },
+      {
+        scope: [
+          'constant.language.verdict.blocked.plumb',
+          'constant.language.verdict.systematics-limited.plumb',
+          'constant.language.verdict.obligation.plumb',
+          'constant.language.verdict.plumb',
+        ],
+        settings: { foreground: c.verdictWarn, fontStyle: 'bold' },
+      },
+      { scope: ['support.constant.reason.plumb'], settings: { foreground: c.reason, fontStyle: 'italic' } },
+      { scope: ['support.type.property-name.json'], settings: { foreground: c.keyword, fontStyle: '' } },
+      { scope: ['string.quoted.double.json', 'string.quoted.double.toml'], settings: { foreground: c.ink2 } },
+      { scope: ['constant.numeric.json', 'constant.language.json'], settings: { foreground: c.ink } },
+      { scope: SHELL_COMMANDS, settings: { foreground: c.keyword, fontStyle: '' } },
+      { scope: SHELL_ARGS, settings: { foreground: c.ink, fontStyle: '' } },
+      {
+        scope: [
+          'comment',
+          'comment.line.double-dash.plumb',
+          'punctuation.definition.comment.plumb',
+          'comment.line.number-sign.shell',
+          'punctuation.definition.comment.shell',
+        ],
+        settings: { foreground: c.comment, fontStyle: '' },
+      },
+      { scope: ['invalid', 'invalid.illegal.escape.plumb'], settings: { foreground: c.verdictConflict, fontStyle: 'underline' } },
+    ],
+  };
+}
+
+export const plumbInkLight = inkTheme('plumb-ink-light', 'light', {
+  bg: '#f6f6f6',
+  ink: '#111111',
+  ink2: '#2e2e2e',
+  keyword: '#1d4477',
+  unit: '#85531a',
+  op: '#4a4a4a',
+  comment: '#636363',
+  reason: '#4f4f4f',
+  verdictOk: '#166534',
+  verdictConflict: '#9b1c1c',
+  verdictWarn: '#8a4b12',
+});
+
+export const plumbInkDark = inkTheme('plumb-ink-dark', 'dark', {
+  bg: '#121212',
+  ink: '#ededed',
+  ink2: '#d0d0d0',
+  keyword: '#8ab4f8',
+  unit: '#c9a36b',
+  op: '#9c9c9c',
+  comment: '#8f8f8f',
+  reason: '#adadad',
+  verdictOk: '#6dd49e',
+  verdictConflict: '#e8847c',
+  verdictWarn: '#deb06b',
+});

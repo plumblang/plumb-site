@@ -1,13 +1,13 @@
 import { createHighlighter, type Highlighter } from 'shiki';
 import { plumbLanguage } from './plumb-lang';
-import { plumbObsidianTheme, plumbPaperTheme } from './shiki-themes';
+import { plumbInkDark, plumbInkLight } from './shiki-themes';
 
 let highlighterPromise: Promise<Highlighter> | undefined;
 
-export function getPlumbHighlighter(): Promise<Highlighter> {
+function getPlumbHighlighter(): Promise<Highlighter> {
   if (!highlighterPromise) {
     highlighterPromise = createHighlighter({
-      themes: [plumbPaperTheme, plumbObsidianTheme],
+      themes: [plumbInkLight, plumbInkDark],
       langs: [plumbLanguage, 'sh', 'bash', 'json', 'toml', 'text'],
     });
   }
@@ -19,8 +19,8 @@ export async function highlightCode(code: string, lang: string = 'plumb'): Promi
   return highlighter.codeToHtml(code.trimEnd(), {
     lang,
     themes: {
-      light: 'plumb-paper',
-      dark: 'plumb-obsidian',
+      light: 'plumb-ink-light',
+      dark: 'plumb-ink-dark',
     },
     defaultColor: false,
   });

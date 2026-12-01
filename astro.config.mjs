@@ -2,25 +2,54 @@ import { defineConfig, passthroughImageService } from 'astro/config';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import { plumbLanguage } from './src/syntax/plumb-lang.ts';
-import { plumbObsidianTheme, plumbPaperTheme } from './src/syntax/shiki-themes.ts';
+import { plumbInkDark, plumbInkLight } from './src/syntax/shiki-themes.ts';
+
+function remarkPlainHeadings() {
+  const strip = (node) => {
+    if (node.type === 'heading') {
+      const first = node.children[0];
+      if (first && first.type === 'text') first.value = first.value.replace(/^\d+(\.\d+)*\.?\s+/, '');
+      return;
+    }
+    for (const child of node.children ?? []) strip(child);
+  };
+  return strip;
+}
+
+function rehypeShortCodeNoWrap() {
+  const text = (node) => (node.type === 'text' ? node.value : (node.children ?? []).map(text).join(''));
+  const visit = (node, parent) => {
+    if (node.type === 'element' && node.tagName === 'code' && parent?.tagName !== 'pre') {
+      const value = text(node);
+      if (/\s/.test(value) && value.length <= 24) {
+        const cls = node.properties.className ?? [];
+        node.properties.className = [...(Array.isArray(cls) ? cls : [cls]), 'nw'];
+      }
+      return;
+    }
+    for (const child of node.children ?? []) visit(child, node);
+  };
+  return (tree) => visit(tree, undefined);
+}
 
 export default defineConfig({
   site: 'https://plumb-lang.org',
   output: 'static',
+  devToolbar: { enabled: false },
   image: {
     service: passthroughImageService(),
   },
   markdown: {
-    remarkPlugins: [remarkMath],
-    rehypePlugins: [rehypeKatex],
+    remarkPlugins: [remarkMath, remarkPlainHeadings],
+    rehypePlugins: [rehypeKatex, rehypeShortCodeNoWrap],
     shikiConfig: {
       langs: [plumbLanguage, 'sh', 'bash', 'json', 'toml', 'markdown', 'plaintext'],
       themes: {
-        light: plumbPaperTheme,
-        dark: plumbObsidianTheme,
+        light: plumbInkLight,
+        dark: plumbInkDark,
       },
       defaultColor: false,
-      wrap: false,
+      wrap: null,
     },
   },
 });

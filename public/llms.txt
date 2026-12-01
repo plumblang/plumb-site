@@ -3,28 +3,36 @@
 > Plumb is a formal verification language for empirical and theoretical physics.
 > Everything semantic lives in `.plumb` files (stacked on `std/`), raw numeric files live in strict JSON pinned via `plumb.lock`, and `plumb check` emits honest algebraic verdicts (`Compared`, `ConditionalResult`, `Conflict`, `NonIdentifiable`, `SystematicsLimited`, `Blocked`, `Unresolved`) in tamper-evident `receipt.json` files.
 
+## Use Lean 4 for General Formal Proofs (`:= by lean <cert>`)
+
+Plumb is **not** a general theorem prover or computer algebra system. Use Plumb's built-in checkers for physics plumbing (units, biases, covariance, epistemic cycles, interval/quadrature bounds, and targeted polynomial/radical/scaling/SOS claims). Whenever a `claim` requires general mathematical proof beyond those built-in checkers — such as induction, differential geometry, group/representation theory, tensor identities, PDEs, functional analysis, or reusing **Mathlib** / **Physlib** — **prove it in Lean 4** instead of hacking around `Unresolved`:
+1. Declare `artifact my_cert : LeanCertificate from "certs/my_proof.cert.json"` and discharge the claim with `:= by lean my_cert`.
+2. Run `plumb export-lean <file.plumb> [--claim <name>]` (supports `--json`) to get the canonical `goal_sha256` covering the claim and all transitive definitions/tables it depends on.
+3. Prove the theorem in Lean 4 and write the strict `plumb.lean_certificate/v0` JSON (`theorem`, `goal_sha256`, `toolchain`, `olean_sha256`). Plumb verifies the `goal_sha256` binding and compiled `.olean` digest and emits `ConditionalResult` (`MachineCheckedCertificate`). See `plumb doc lean`.
+
 ## Built-In CLI Documentation (Offline, Always Version-Matched)
 
 If you have the `plumb` binary, run:
 - `plumb doc` — list all guide topics
-- `plumb doc <topic>` — read one page (`mental-model`, `quickstart`, `language`, `biases`, `ladders`, `verdicts`, `checkers`, `std`)
+- `plumb doc <topic>` — read one page (`mental-model`, `quickstart`, `language`, `biases`, `ladders`, `verdicts`, `checkers`, `std`, or alias `lean`)
 - `plumb doc std.<module>` — print any built-in `std` module source verbatim (e.g., `plumb doc std.astronomy.cepheids`)
 - `plumb doc --all` — print the complete user guide as one Markdown stream
 - `plumb doc --search <query>` — search all guide sections
 - `plumb doc --json` — export structured JSON documentation
 - `plumb explain <CODE>` — explain any diagnostic code (`P0001`–`P0403`)
-- `plumb list checkers` — list all 19 built-in `:= by <method>` verification methods
+- `plumb list checkers` — list all 19 built-in `:= by <method>` verification methods (including `lean`)
+- `plumb export-lean <file.plumb> [--claim <name>]` — export canonical `goal_sha256` digests for Lean 4 certificates
 
-## Guide Pages (`guide/`)
+## Guide Pages (`/docs/`)
 
-- [Mental Model: How Plumb Thinks](guide/01-mental-model.md): Core philosophy, `.plumb` vs raw JSON vs lockfiles, four non-negotiable rules.
-- [Quickstart & Everyday Workflow](guide/02-quickstart.md): Complete runnable `.plumb` example and CLI commands (`check`, `fmt`, `lock`, `trace`, `compare`, `validate`).
-- [The `.plumb` Language Reference](guide/03-language.md): Complete syntax, closed unit table, strict JSON schemas (`Axes`, `Table`, `Matrix`), declared `role`s, observables, theories (`extends`, default parameter boxes), role-targeted bridges with bridge-scoped `grants`, `reduction`s, claims, compares, scopes.
-- [Uncertainties, Biases & Selection](guide/04-biases-and-errors.md): Statistical `noise`/`shared` nuisances vs deterministic `bounded` systematics (`P0312`), pooling vs exact cancellation, `includes` rules (`P0315`), covariate masks vs outcome truncation.
-- [Stacking Modules, Lineage & Indirect Contradictions](guide/05-composition-and-ladders.md): Multi-module stacking, reductions composed onto roles, theory inheritance that drops a replaced bridge's grants, `derived from`, `conditioned on`, cycles (`P0330`), circular calibration, shared-posterior double counting, and `consistency_graph` Minimal Conflict Cores (MUS).
-- [Verdicts, Receipts & CLI Reference](guide/06-verdicts-and-receipts.md): Every `Disposition`, `RefusalReason`, `expect` syntax, `receipt.json` schema, and CLI exit codes (`0`/`2`/`3`).
-- [Built-In Checkers & Diagnostics](guide/07-checkers-and-diagnostics.md): Exact claim & compare method names and diagnostic troubleshooting table.
-- [Standard Library (`std/`) Reference](guide/08-std-reference.md): All 18 `std/` modules including the verified 6-module astronomical & cosmological distance ladder.
+- [Mental Model: How Plumb Thinks](/docs/mental-model): Core philosophy, `.plumb` vs raw JSON vs lockfiles, built-in checkers vs. Lean 4, four non-negotiable rules.
+- [Quickstart & Everyday Workflow](/docs/quickstart): Complete runnable `.plumb` example and CLI commands (`check`, `fmt`, `lock`, `trace`, `compare`, `validate`).
+- [The `.plumb` Language Reference](/docs/language): Complete syntax, closed unit table, strict JSON schemas (`Axes`, `Table`, `Matrix`, `LeanCertificate`), declared `role`s, observables, theories (`extends`, default parameter boxes), role-targeted bridges with bridge-scoped `grants`, `reduction`s, claims, compares, scopes.
+- [Uncertainties, Biases & Selection](/docs/biases-and-errors): Statistical `noise`/`shared` nuisances vs deterministic `bounded` systematics (`P0312`), pooling vs exact cancellation, `includes` rules (`P0315`), covariate masks vs outcome truncation.
+- [Stacking Modules, Lineage & Indirect Contradictions](/docs/composition-and-ladders): Multi-module stacking, reductions composed onto roles, theory inheritance that drops a replaced bridge's grants, `derived from`, `conditioned on`, cycles (`P0330`), circular calibration, shared-posterior double counting, and `consistency_graph` Minimal Conflict Cores (MUS).
+- [Verdicts, Receipts & CLI Reference](/docs/verdicts-and-receipts): Every `Disposition`, `RefusalReason`, `expect` syntax, `receipt.json` schema, and CLI exit codes (`0`/`2`/`3`).
+- [Built-In Checkers & Diagnostics](/docs/checkers-and-diagnostics): Exact claim & compare method names, when and how to use Lean 4 (`:= by lean <cert>`), and diagnostic troubleshooting table.
+- [Standard Library (`std/`) Reference](/docs/std-reference): All 18 `std/` modules including the verified 6-module astronomical & cosmological distance ladder.
 
 ## 10-Second Syntax Cheatsheet (Common Pitfalls to Avoid)
 

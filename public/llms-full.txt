@@ -1,6 +1,6 @@
 # 1. Mental Model: How Plumb Thinks
 
-Plumb is a **formal verification language and strict referee for empirical and theoretical physics**.
+Plumb checks empirical and theoretical physics comparisons exactly — built to work alongside **Lean 4** and accelerate AI agents' work in physics the same way Lean accelerated mathematical research.
 
 In real physics, major errors rarely come from basic arithmetic. They happen in the **hidden plumbing** around a calculation:
 
@@ -31,6 +31,13 @@ Your `.plumb` files stay readable and clean (`artifact desi_values : Table from 
 2. **Random noise $\ne$ deterministic bounds.** Statistical uncertainties (`noise`, `nuisance`) combine via exact covariance algebra ($LDL^T$). Deterministic worst-case bounds (`bounded`) are never added in quadrature to a covariance; they are evaluated across their full interval box.
 3. **Track lineage, cancel shared biases, refuse loops.** Shared biases pool coherently when measurements are combined and cancel cleanly when measurements are differenced. Structural cycles, circular calibration, and aliased/shared-posterior double counting are caught and refused automatically.
 4. **Honest verdicts, never fake scores.** Plumb never prints a vague "% verified" score. Every obligation receives an explicit verdict (`Compared`, `ConditionalResult`, `Conflict`, `NonIdentifiable`, `SystematicsLimited`, `Blocked(...)`, `OutOfScope`, `Unassessed`, or `Unresolved`) inside a deterministic, tamper-evident `receipt.json`.
+
+## Designed to Work with Lean 4
+
+Plumb does **not** reinvent a general theorem prover or computer algebra system — it is designed to work alongside **Lean 4** (including **Mathlib** and **Physlib**) to accelerate agents' work in physics the way Lean accelerated mathematical research:
+
+- **Use Plumb's built-in checkers** for empirical comparisons, shared-bias pooling and cancellation, epistemic and cycle auditing, certified intervals and quadrature, and targeted exact rational, polynomial/radical, scaling, SOS, and asymptotic claims.
+- **Use Lean 4 (`:= by lean <cert>`)** whenever a claim requires general formal mathematical proof beyond those built-in checkers — such as induction, differential geometry, group or representation theory, tensor identities, PDEs, functional analysis, or reusing **Mathlib** / **Physlib**. Export the claim with `plumb export-lean`, prove the theorem in Lean 4, and connect the resulting `LeanCertificate` into `.plumb`. See `plumb doc lean` (`07-checkers-and-diagnostics.md`).
 
 ## Built-In Documentation for Humans and AI Agents
 
@@ -311,6 +318,18 @@ Two fields connect a row to the model side:
 }
 ```
 
+**4. `LeanCertificate` (`plumb.lean_certificate/v0`):**
+```json
+{
+  "schema_version": "plumb.lean_certificate/v0",
+  "theorem": "Plumb.Export.my_theorem",
+  "goal_sha256": "<64-hex digest from `plumb export-lean`>",
+  "toolchain": "leanprover/lean4:v4.21.0",
+  "olean_sha256": "<exact sha256 hex of compiled .olean>"
+}
+```
+Use `LeanCertificate` with `:= by lean <cert>` whenever a `claim` requires general formal mathematical proof in Lean 4 (including Mathlib / Physlib) beyond Plumb's built-in checkers. See `plumb doc lean` (`guide/07-checkers-and-diagnostics.md`).
+
 ### Inline `table` — Small Tables Directly in `.plumb`
 
 For small symbolic or exact rational tables (e.g., particle quantum numbers), you can declare an inline `table`:
@@ -498,6 +517,11 @@ claim scaling_degeneracy :
 claim my_identity : 1 + 1 == 2
   expect conditional_result
   := by exact_rational
+
+-- General formal proofs proved externally in Lean 4 (bound via `plumb export-lean`):
+claim grav_u1 : sum(f in sm_generation, f["mult"] * f["Y"]) == 0
+  assuming math.left_handed_weyl_basis
+  := by lean my_cert
 ```
 
 Claims can also test theory-condition correspondence (`T supports cond(...)` / `T conflicts cond(...)`), supply explicit `witness x := ...`, and declare `assuming ...`.
@@ -539,6 +563,16 @@ scope hubble_audit
 
 If `first_check` does not pass (`Blocked`, `Conflict`, `NonIdentifiable`, `Unresolved`, etc.), `second_check` is automatically gated as `Blocked(BlockedByUpstream)`.
 
+A referee can freeze an observation and its acceptance budget before selecting a theory. A block can depend on a structural claim or another block in the same scope. In a multi-observation block, `obs.chi2` names the score for that observation and `chi2` names the joint score.
+
+```plumb
+scope distance_tests
+  obligation anchor: local_distance accept chi2 <= 9
+  obligation pair: local_distance, distant_distance
+    accept local_distance.chi2 <= 9, distant_distance.chi2 <= 4, chi2 <= 10
+    after anchor
+```
+
 ---
 
 # 4. Uncertainties, Biases & Selection
@@ -552,11 +586,12 @@ $$x = \mu + A\epsilon + S u + W \delta$$
 - $S u$ are **shared Gaussian nuisances** (`nuisance` attached via `shared ... along ...`).
 - $W \delta$ are **deterministic bounded systematics** (`bounded` attached inline or via top-level `shared ... along ...`).
 
-## Rule 1: Deterministic Bounds Never Enter Statistical Covariance (`P0312`)
+## Rule 1: Keep worst-case bounds separate from statistical covariance
 
-If a systematic error only has a worst-case limit ("this calibration drift is at most $\pm 0.02\text{ mag}$"), it is **not** a Gaussian random variable. Plumb forbids placing a `bounded` symbol inside a `gaussian(...)` covariance (`P0312`).
+Suppose a calibration can drift by up to 0.02 mag in either direction. That limit tells you how large the shift can be. It gives no probability for shifts within that range. Declare the drift with `bounded` and put the statistical noise in `gaussian(...)`. If you add the bounded drift to the covariance, Plumb reports error `P0312`.
 
-Instead:
+Choose the checker according to the uncertainties in your comparison.
+
 - Use `gaussian_ldlt` when there are no bounded systematics (only statistical noise + shared Gaussian nuisances).
 - Use `bounded_gaussian` (or `consistency_graph`) when bounded systematics are present. Plumb evaluates the exact best-case and worst-case $\chi^2$ across the bounded box:
   - If **every** point in the box satisfies the budget -> **`compared`**.
@@ -643,7 +678,7 @@ artifact cov_with_zp : Matrix from "data/sn.cov_full.json" axes sn_axes includes
 ```
 
 Plumb then enforces two automatic protections:
-1. **Same observable (`P0315`):** Declaring `shared zp_cal` on an observable whose covariance already `includes zp_cal` is a compile-time error.
+1. **Same observable.** If you declare `shared zp_cal` on an observable whose covariance already `includes zp_cal`, Plumb reports error `P0315` because the calibration uncertainty would be counted twice.
 2. **Cross-observable (`UnknownDatasetDependence`):** Combining, stacking, or directly comparing Observable A (whose covariance `includes zp_cal`, hiding its sensitivity vector) with Observable B (which either `shared zp_cal` or also `includes zp_cal`) is refused because the cross-covariance between A and B cannot be reconstructed. To combine them honestly, use statistical-only covariances plus explicit `shared zp_cal along ...` on both!
 
 ## Rule 4: Selection Stages — Covariate Masks vs Outcome Truncation
@@ -780,9 +815,9 @@ Declare `grants regime.standard` on `boosted` itself and the comparison runs thr
 
 Before running statistics, Plumb builds a unified dependency graph across all loaded modules and enforces three strict guards:
 
-### 1. Structural Cycles (`P0330`)
+### 1. Structural Cycles
 
-Imports, `def`s, conventions, theories (including `extends`), bridges, reductions, observables, `derived from`, `invariant` claim targets, and `scope ... after` dependencies must form a DAG. Any loop — direct or spanning multiple files — is rejected at check time with `P0330`.
+Imports, `def`s, conventions, theories (including `extends`), bridges, reductions, observables, `derived from`, `invariant` claim targets, and `scope ... after` dependencies must form a DAG. If a dependency leads back to itself, even through several files, Plumb reports error `P0330`.
 
 ### 2. Circular Calibration (`CircularCalibration`)
 
@@ -929,6 +964,14 @@ A receipt has two strictly separated parts:
 1. **`envelope`** (`AttemptEnvelope`) — run metadata: `attempt_id`, `timestamp_utc`, `plumb_version`, `target`, `std_lock_sha256`, `inputs_sha256`, `ir_sha256`, `body_sha256`, and `execution`.
 2. **`body`** (`AuditBody`, `plumb.audit_body/v1`) — 100% deterministic across machines and timestamps: `ir_sha256`, `coverage` (`CoverageMatrix` with exact counts per disposition class), `findings` (each with `disposition`, `assumptions` ledger, `active_biases`, `checker_id`, `bridge_id`, and `measures` such as `chi2`, `chi2.lo`, `chi2.hi`, `witness.*`, `at.<param>.lo`, `at.<param>.hi`, `conflict_core`, `conflict_core.minimal`, `conflict_core.size`, `conflict_core.assumptions`, `chi2_min.lo`, `core.chi2_min.lo`), and `expectations`.
 
+## Auditing a candidate theory
+
+`plumb audit candidate.plumb --theory my_theory --scope std.cosmology.hubble_audit` runs the frozen Planck, SH0ES and DESI obligations against the candidate's declared parameter boxes. The referee supplies the observations and acceptance budgets. A candidate supplies assumptions, theories, definitions, bridges and claims. Its bridge can target a role in another field through a library reduction.
+
+The `global_joint` finding tests the covered blocks at one shared parameter assignment and retains each block's cuts. Its `joint.blocks` measure identifies the included blocks. If some blocks share a data source, `joint.excluded` explains each exclusion. If every pair overlaps, the joint finding reports the dependence. A successful check can report `param.<name>.lo` and `param.<name>.hi`, the outer bounds of the surviving parameter range in the recorded units.
+
+Use `--witness point.json` to propose a point such as `{"H0":"70.02 km/s/Mpc","Omega_m":"0.285"}`. Supply all free parameters used by the tested blocks. The receipt records the outcome for each block, including missing bridges, missing conditioning grants and explicitly open phenomena.
+
 ## Comparing Two Receipts (`plumb compare`)
 
 `plumb compare left/receipt.json right/receipt.json` checks the union of all obligation IDs across both receipts (exiting `0` with per-obligation `COMPARABLE` or `REFUSED` lines, or structured JSON with `--json`). An obligation is `Comparable` when both receipts evaluated it to `Compared` on the exact same dataset (matching `axis_sha256`, `observation_sha256`, `covariance_sha256`, `conditioning`, `metric`, `unit`, and `active_biases`), while allowing candidate predictions (`prediction_sha256`) to differ.
@@ -945,6 +988,7 @@ All commands support `--json` for machine-readable output.
 | Command | Purpose |
 | --- | --- |
 | `plumb check <file.plumb> [--out <dir>] [--std <dir>]` | Check a `.plumb` module and optionally write an atomic receipt + report. |
+| `plumb audit <file.plumb> --theory <name> --scope <name> [--witness <file.json>] [--out <dir>] [--std <dir>]` | Test a theory against a frozen library scope. |
 | `plumb fmt <file.plumb>... [--check]` | Format one or more `.plumb` modules into canonical layout. |
 | `plumb lock [path] [--check]` | Generate or verify `plumb.lock` (or `std/lock.json` for `std`). |
 | `plumb validate [path]` | Verify lockfiles, strict JSON schemas, every module, and every `expect`. |
@@ -983,6 +1027,22 @@ All commands support `--json` for machine-readable output.
 | `asymptotic_ratio` | Limit ratios with explicit remainder premises | Asymptotic limit ratio verification. |
 | `lean` | External machine-checked Lean 4 proofs | Verifies a `LeanCertificate` artifact pinned to the claim's exact `goal_sha256` (`plumb export-lean`). |
 
+### When to Use Lean 4 (`:= by lean <cert>`)
+
+Plumb's built-in claim checkers intentionally cover a fixed set of exact rational, polynomial/radical, scaling, SOS, interval, quadrature, and asymptotic shapes. Plumb is **not** a general theorem prover or general CAS. Whenever a `claim` requires general mathematical proof — induction, differential geometry, Lie-group/representation theory, tensor derivations, PDEs, functional analysis, or reusing **Mathlib** / **Physlib** — **use Lean 4** rather than trying to force it into a built-in checker or working around `Unresolved`:
+
+1. Declare the certificate artifact and claim in `.plumb`:
+   ```plumb
+   artifact my_cert : LeanCertificate from "certs/my_proof.cert.json"
+
+   claim my_theorem : ...
+     assuming math.my_premise
+     := by lean my_cert
+   ```
+2. Export the canonical goal digest with `plumb export-lean my_file.plumb --claim my_theorem` (add `--json` for structured output). The `goal_sha256` commits to the claim together with every definition, table, assumption, theory, and artifact it transitively depends on.
+3. Prove the theorem in Lean 4, compile its `.olean`, and record `schema_version` (`"plumb.lean_certificate/v0"`), `theorem`, `goal_sha256`, `toolchain`, and `olean_sha256` in the certificate JSON (see `plumb doc language` for the exact schema).
+4. Pin the certificate and compiled `.olean` and run `plumb check`. Plumb verifies the `goal_sha256` binding and `.olean` digest to emit `ConditionalResult` (`MachineCheckedCertificate`), and refuses with `Blocked` (`DomainViolation` or `MissingAsset`) if the claim/dependencies change or the `.olean` bytes are missing or mismatched.
+
 ## Built-In Compare Checkers (`compare ... := by <method>`)
 
 | Method | Best for | What it certifies |
@@ -1013,6 +1073,8 @@ All commands support `--json` for machine-readable output.
 | `P0321` | `PredictionWithoutLineage` | Add `derived from <inputs>` to every `prediction`. |
 | `P0322` | `OntologyInMeasurement` | Move `PhysicalOntology` assumptions off `measurement`; declare the model-conditioned quantity as `inference ... conditioned on ... requires ...`. |
 | `P0330` | `DependencyCycle` | Break the circular dependency in imports, `def`s, observables, bridges, reductions, `extends`, or `scope after`. |
+| `P0341` | `CandidateShadowing` | Give a candidate declaration or import alias a name distinct from the referee and standard library. |
+| `P0342` | `CandidateForbiddenItem` | Keep observations, reductions, acceptance budgets and the audit scope in the referee library. |
 | `P0401` | `RowCountMismatch` | Match the `rows N` pin on `artifact` with the actual number of rows in the JSON file. |
 | `P0402` | `ArtifactHashMismatch` | File bytes differ from `plumb.lock`; verify the change and re-run `plumb lock`. |
 | `P0403` | `HashHole` | Run `plumb lock` so the artifact's SHA-256 is recorded in `plumb.lock`. |

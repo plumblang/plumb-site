@@ -23,6 +23,22 @@ description: "Built-in claim and comparison kernels, Lean 4 certificate integrat
 | `asymptotic_ratio` | Limit ratios with explicit remainder premises | Asymptotic limit ratio verification. |
 | `lean` | External machine-checked Lean 4 proofs | Verifies a `LeanCertificate` artifact pinned to the claim's exact `goal_sha256` (`plumb export-lean`). |
 
+### When to Use Lean 4 (`:= by lean <cert>`)
+
+Plumb's built-in claim checkers intentionally cover a fixed set of exact rational, polynomial/radical, scaling, SOS, interval, quadrature, and asymptotic shapes. Plumb is **not** a general theorem prover or general CAS. Whenever a `claim` requires general mathematical proof — induction, differential geometry, Lie-group/representation theory, tensor derivations, PDEs, functional analysis, or reusing **Mathlib** / **Physlib** — **use Lean 4** rather than trying to force it into a built-in checker or working around `Unresolved`:
+
+1. Declare the certificate artifact and claim in `.plumb`:
+   ```plumb
+   artifact my_cert : LeanCertificate from "certs/my_proof.cert.json"
+
+   claim my_theorem : ...
+     assuming math.my_premise
+     := by lean my_cert
+   ```
+2. Export the canonical goal digest with `plumb export-lean my_file.plumb --claim my_theorem` (add `--json` for structured output). The `goal_sha256` commits to the claim together with every definition, table, assumption, theory, and artifact it transitively depends on.
+3. Prove the theorem in Lean 4, compile its `.olean`, and record `schema_version` (`"plumb.lean_certificate/v0"`), `theorem`, `goal_sha256`, `toolchain`, and `olean_sha256` in the certificate JSON (see `plumb doc language` for the exact schema).
+4. Pin the certificate and compiled `.olean` and run `plumb check`. Plumb verifies the `goal_sha256` binding and `.olean` digest to emit `ConditionalResult` (`MachineCheckedCertificate`), and refuses with `Blocked` (`DomainViolation` or `MissingAsset`) if the claim/dependencies change or the `.olean` bytes are missing or mismatched.
+
 ## Built-In Compare Checkers (`compare ... := by <method>`)
 
 | Method | Best for | What it certifies |
@@ -53,6 +69,8 @@ description: "Built-in claim and comparison kernels, Lean 4 certificate integrat
 | `P0321` | `PredictionWithoutLineage` | Add `derived from <inputs>` to every `prediction`. |
 | `P0322` | `OntologyInMeasurement` | Move `PhysicalOntology` assumptions off `measurement`; declare the model-conditioned quantity as `inference ... conditioned on ... requires ...`. |
 | `P0330` | `DependencyCycle` | Break the circular dependency in imports, `def`s, observables, bridges, reductions, `extends`, or `scope after`. |
+| `P0341` | `CandidateShadowing` | Give a candidate declaration or import alias a name distinct from the referee and standard library. |
+| `P0342` | `CandidateForbiddenItem` | Keep observations, reductions, acceptance budgets and the audit scope in the referee library. |
 | `P0401` | `RowCountMismatch` | Match the `rows N` pin on `artifact` with the actual number of rows in the JSON file. |
 | `P0402` | `ArtifactHashMismatch` | File bytes differ from `plumb.lock`; verify the change and re-run `plumb lock`. |
 | `P0403` | `HashHole` | Run `plumb lock` so the artifact's SHA-256 is recorded in `plumb.lock`. |

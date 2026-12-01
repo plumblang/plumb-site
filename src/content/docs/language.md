@@ -6,8 +6,6 @@ order: 3
 section: "Language & Semantics"
 description: "Complete lexical rules, physical units, declarations, expressions, and JSON data artifact schemas for .plumb."
 ---
-This is the complete syntax reference for `.plumb` modules.
-
 ## Lexical Rules & Comments
 
 - Line comments start with `--` and run to the end of the line.
@@ -147,6 +145,18 @@ Two fields connect a row to the model side:
   ]
 }
 ```
+
+**4. `LeanCertificate` (`plumb.lean_certificate/v0`):**
+```json
+{
+  "schema_version": "plumb.lean_certificate/v0",
+  "theorem": "Plumb.Export.my_theorem",
+  "goal_sha256": "<64-hex digest from `plumb export-lean`>",
+  "toolchain": "leanprover/lean4:v4.21.0",
+  "olean_sha256": "<exact sha256 hex of compiled .olean>"
+}
+```
+Use `LeanCertificate` with `:= by lean <cert>` whenever a `claim` requires general formal mathematical proof in Lean 4 (including Mathlib / Physlib) beyond Plumb's built-in checkers. See `plumb doc lean` (`guide/07-checkers-and-diagnostics.md`).
 
 ### Inline `table` — Small Tables Directly in `.plumb`
 
@@ -335,6 +345,11 @@ claim scaling_degeneracy :
 claim my_identity : 1 + 1 == 2
   expect conditional_result
   := by exact_rational
+
+-- General formal proofs proved externally in Lean 4 (bound via `plumb export-lean`):
+claim grav_u1 : sum(f in sm_generation, f["mult"] * f["Y"]) == 0
+  assuming math.left_handed_weyl_basis
+  := by lean my_cert
 ```
 
 Claims can also test theory-condition correspondence (`T supports cond(...)` / `T conflicts cond(...)`), supply explicit `witness x := ...`, and declare `assuming ...`.
@@ -375,3 +390,13 @@ scope hubble_audit
 ```
 
 If `first_check` does not pass (`Blocked`, `Conflict`, `NonIdentifiable`, `Unresolved`, etc.), `second_check` is automatically gated as `Blocked(BlockedByUpstream)`.
+
+A referee can freeze an observation and its acceptance budget before selecting a theory. A block can depend on a structural claim or another block in the same scope. In a multi-observation block, `obs.chi2` names the score for that observation and `chi2` names the joint score.
+
+```plumb
+scope distance_tests
+  obligation anchor: local_distance accept chi2 <= 9
+  obligation pair: local_distance, distant_distance
+    accept local_distance.chi2 <= 9, distant_distance.chi2 <= 4, chi2 <= 10
+    after anchor
+```

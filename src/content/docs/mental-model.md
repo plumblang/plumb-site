@@ -6,7 +6,7 @@ order: 1
 section: "Fundamentals"
 description: "How Plumb separates scientific meaning, raw data, and integrity hashes to catch hidden epistemic and statistical plumbing."
 ---
-Plumb is a **formal verification language and strict referee for empirical and theoretical physics**.
+Plumb checks empirical and theoretical physics comparisons exactly — built to work alongside **Lean 4** and accelerate AI agents' work in physics the same way Lean accelerated mathematical research.
 
 In real physics, major errors rarely come from basic arithmetic. They happen in the **hidden plumbing** around a calculation:
 
@@ -37,6 +37,13 @@ Your `.plumb` files stay readable and clean (`artifact desi_values : Table from 
 2. **Random noise $\ne$ deterministic bounds.** Statistical uncertainties (`noise`, `nuisance`) combine via exact covariance algebra ($LDL^T$). Deterministic worst-case bounds (`bounded`) are never added in quadrature to a covariance; they are evaluated across their full interval box.
 3. **Track lineage, cancel shared biases, refuse loops.** Shared biases pool coherently when measurements are combined and cancel cleanly when measurements are differenced. Structural cycles, circular calibration, and aliased/shared-posterior double counting are caught and refused automatically.
 4. **Honest verdicts, never fake scores.** Plumb never prints a vague "% verified" score. Every obligation receives an explicit verdict (`Compared`, `ConditionalResult`, `Conflict`, `NonIdentifiable`, `SystematicsLimited`, `Blocked(...)`, `OutOfScope`, `Unassessed`, or `Unresolved`) inside a deterministic, tamper-evident `receipt.json`.
+
+## Designed to Work with Lean 4
+
+Plumb does **not** reinvent a general theorem prover or computer algebra system — it is designed to work alongside **Lean 4** (including **Mathlib** and **Physlib**) to accelerate agents' work in physics the way Lean accelerated mathematical research:
+
+- **Use Plumb's built-in checkers** for empirical comparisons, shared-bias pooling and cancellation, epistemic and cycle auditing, certified intervals and quadrature, and targeted exact rational, polynomial/radical, scaling, SOS, and asymptotic claims.
+- **Use Lean 4 (`:= by lean <cert>`)** whenever a claim requires general formal mathematical proof beyond those built-in checkers — such as induction, differential geometry, group or representation theory, tensor identities, PDEs, functional analysis, or reusing **Mathlib** / **Physlib**. Export the claim with `plumb export-lean`, prove the theorem in Lean 4, and connect the resulting `LeanCertificate` into `.plumb`. See `plumb doc lean` (`07-checkers-and-diagnostics.md`).
 
 ## Built-In Documentation for Humans and AI Agents
 

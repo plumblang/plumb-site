@@ -1,9 +1,13 @@
 ---
-import '@fontsource/ibm-plex-sans/400.css';
-import '@fontsource/ibm-plex-sans/500.css';
-import '@fontsource/ibm-plex-sans/600.css';
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
+import '@fontsource/inter/600.css';
+import '@fontsource/source-serif-4/400.css';
+import '@fontsource/source-serif-4/400-italic.css';
+import '@fontsource/source-serif-4/600.css';
 import '@fontsource/ibm-plex-mono/400.css';
-import '@fontsource/ibm-plex-mono/500.css';
+import '@fontsource/ibm-plex-mono/400-italic.css';
+import '@fontsource/ibm-plex-mono/600.css';
 import 'katex/dist/katex.min.css';
 import '../styles/global.css';
 import SiteHeader from '../components/SiteHeader.astro';
@@ -14,13 +18,51 @@ interface Props {
   title?: string;
   description?: string;
   active?: 'home' | 'docs' | 'download';
+  wide?: boolean;
+  headline?: string;
 }
 
 const {
-  title = `${SITE.name} — Formal Verification Language for Physics`,
+  title = `${SITE.name} — ${SITE.tagline}`,
   description = SITE.description,
   active = 'home',
+  wide = false,
+  headline,
 } = Astro.props;
+
+const path = Astro.url.pathname.replace(/\/+$/, '') || '/';
+const canonical = new URL(path, SITE.url).href;
+const ogImage = new URL('/og-card.png', SITE.url).href;
+const author = { '@type': 'Person', name: SITE.author.name, url: SITE.author.url };
+const software = {
+  '@type': 'SoftwareApplication',
+  name: SITE.name,
+  description: SITE.description,
+  url: SITE.url,
+  applicationCategory: 'DeveloperApplication',
+  applicationSubCategory: 'Formal verification for physics',
+  operatingSystem: 'macOS, Linux, Windows',
+  license: SITE.licenseUrl,
+  codeRepository: SITE.project.githubUrl,
+  downloadUrl: new URL('/download', SITE.url).href,
+  author,
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+};
+const jsonLd = path.startsWith('/docs')
+  ? {
+      '@context': 'https://schema.org',
+      '@type': 'TechArticle',
+      headline: headline ?? title,
+      description,
+      url: canonical,
+      inLanguage: 'en',
+      image: ogImage,
+      author,
+      license: SITE.licenseUrl,
+      isPartOf: { '@type': 'WebSite', name: `${SITE.name} Documentation`, url: new URL('/docs', SITE.url).href },
+      about: { '@type': 'SoftwareApplication', name: SITE.name, url: SITE.url, codeRepository: SITE.project.githubUrl },
+    }
+  : { '@context': 'https://schema.org', ...software };
 ---
 
 <!doctype html>
@@ -30,54 +72,74 @@ const {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="canonical" href={canonical} />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta name="author" content={SITE.author.name} />
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="Plumb Documentation Index" />
+    <link rel="alternate" type="text/plain" href="/llms-full.txt" title="Plumb Complete Documentation" />
+    <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={path.startsWith('/docs/') ? 'article' : 'website'} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Plumb — A strict referee for physics." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    <script type="application/ld+json" is:inline set:html={JSON.stringify(jsonLd)} />
     <script is:inline>
       (() => {
-        const stored = localStorage.getItem('plumb-theme');
-        const prefersDark =
-          window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        let stored = null;
+        try {
+          stored = localStorage.getItem('plumb-theme');
+        } catch {}
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
         const theme = stored === 'light' || stored === 'dark' ? stored : prefersDark ? 'dark' : 'light';
         document.documentElement.setAttribute('data-theme', theme);
       })();
     </script>
   </head>
   <body>
-    <SiteHeader active={active} />
+    <SiteHeader active={active} wide={wide} />
     <main>
       <slot />
     </main>
-    <SiteFooter />
+    <SiteFooter wide={wide} />
 
     <script is:inline>
       (() => {
-        const toggle = document.getElementById('theme-toggle');
-        if (toggle) {
-          toggle.addEventListener('click', () => {
-            const current = document.documentElement.getAttribute('data-theme') || 'light';
-            const next = current === 'dark' ? 'light' : 'dark';
-            document.documentElement.setAttribute('data-theme', next);
+        const root = document.documentElement;
+        document.getElementById('theme-toggle')?.addEventListener('click', () => {
+          const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+          root.setAttribute('data-theme', next);
+          try {
             localStorage.setItem('plumb-theme', next);
-          });
-        }
+          } catch {}
+        });
+
+        const header = document.querySelector('.site-header');
+        const onScroll = () => header?.classList.toggle('is-scrolled', window.scrollY > 4);
+        onScroll();
+        window.addEventListener('scroll', onScroll, { passive: true });
 
         document.addEventListener('click', async (event) => {
           const btn = event.target instanceof Element ? event.target.closest('[data-copy]') : null;
           if (!btn) return;
-          const text = btn.getAttribute('data-copy') || '';
           try {
-            await navigator.clipboard.writeText(text);
-            const original = btn.textContent;
+            await navigator.clipboard.writeText(btn.getAttribute('data-copy') || '');
             btn.textContent = 'Copied';
-            setTimeout(() => {
-              btn.textContent = original || 'Copy';
-            }, 1400);
-          } catch {
-            // Clipboard unavailable
-          }
+            setTimeout(() => (btn.textContent = 'Copy'), 1400);
+          } catch {}
         });
       })();
     </script>
