@@ -20,7 +20,10 @@ interface Props {
 
 const { title, description, currentSlug, docs, headings = [], prev, next } = Astro.props;
 
-const sorted = [...docs].sort((a, b) => a.data.order - b.data.order);
+const rank = (doc: CollectionEntry<'docs'>) =>
+  doc.id === 'quickstart' ? 0 : doc.data.order;
+const sorted = [...docs].sort((a, b) => rank(a) - rank(b));
+const docHref = (slug: string) => (slug === 'quickstart' ? '/docs' : `/docs/${slug}`);
 const groups = [
   { name: 'Fundamentals', key: 'Fundamentals' },
   { name: 'Language', key: 'Language & Semantics' },
@@ -49,13 +52,12 @@ const toc = headings.filter((h) => h.depth === 2).map((h) => ({ slug: h.slug, la
         <details class="nav-details" open>
           <summary>Contents</summary>
           <nav class="nav">
-            <a href="/docs" class:list={['nav-link', !currentSlug && 'is-active']} aria-current={!currentSlug ? 'page' : undefined}>Overview</a>
             {groups.map((group) => (
               <div class="nav-group">
                 <p class="nav-group-name">{group.name}</p>
                 {group.items.map((item) => (
                   <a
-                    href={`/docs/${item.id}`}
+                    href={docHref(item.id)}
                     class:list={['nav-link', currentSlug === item.id && 'is-active']}
                     aria-current={currentSlug === item.id ? 'page' : undefined}
                   >
@@ -72,7 +74,6 @@ const toc = headings.filter((h) => h.depth === 2).map((h) => ({ slug: h.slug, la
     <article class="main">
       <header class="doc-header">
         <h1>{title}</h1>
-        <p class="lead">{description}</p>
       </header>
 
       <div class="prose" data-doc-prose>
@@ -82,7 +83,7 @@ const toc = headings.filter((h) => h.depth === 2).map((h) => ({ slug: h.slug, la
       {(prev || next) && (
         <nav class="pager" aria-label="Chapters">
           {prev ? (
-            <a href={`/docs/${prev.id}`} class="pager-link">
+            <a href={docHref(prev.id)} class="pager-link">
               <span class="pager-dir">Previous</span>
               <span class="pager-title">← {prev.data.shortTitle}</span>
             </a>
@@ -90,7 +91,7 @@ const toc = headings.filter((h) => h.depth === 2).map((h) => ({ slug: h.slug, la
             <span />
           )}
           {next ? (
-            <a href={`/docs/${next.id}`} class="pager-link pager-next">
+            <a href={docHref(next.id)} class="pager-link pager-next">
               <span class="pager-dir">Next</span>
               <span class="pager-title">{next.data.shortTitle} →</span>
             </a>
@@ -395,25 +396,16 @@ const toc = headings.filter((h) => h.depth === 2).map((h) => ({ slug: h.slug, la
   }
 
   .doc-header {
-    margin-bottom: 40px;
+    margin-bottom: 28px;
   }
 
   .doc-header h1 {
     margin: 0;
-    font-size: 38px;
+    font-size: 32px;
     font-weight: 600;
-    line-height: 1.12;
-    letter-spacing: -0.03em;
+    line-height: 1.15;
+    letter-spacing: -0.028em;
     text-wrap: balance;
-  }
-
-  .lead {
-    margin: 16px 0 0;
-    font-family: var(--serif);
-    font-size: 20px;
-    line-height: 1.5;
-    color: var(--muted);
-    text-wrap: pretty;
   }
 
   .pager {

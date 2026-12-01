@@ -14,6 +14,7 @@ export const SITE = {
     githubUrl: 'https://github.com/sprajs/plumb',
     issuesUrl: 'https://github.com/sprajs/plumb/issues',
     releasesUrl: 'https://github.com/sprajs/plumb/releases',
+    changelogUrl: 'https://github.com/sprajs/plumb/blob/main/CHANGELOG.md',
     contactEmail: 'contact@plumb-lang.org',
   },
 } as const;
