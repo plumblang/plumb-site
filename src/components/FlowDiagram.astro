@@ -1,0 +1,580 @@
+---
+// Subtle Swiss-style animated pipeline infographic showing inputs flowing through
+// the Plumb referee kernel into exact verdicts and a pinned receipt.
+---
+
+<div class="flow-wrap" data-flow-diagram aria-label="How Plumb works: measurements, theories, and Lean 4 proofs flow into the Plumb referee kernel to produce exact verdicts and a pinned receipt.">
+  <!-- Desktop horizontal pipeline -->
+  <svg
+    class="flow-svg flow-desktop"
+    viewBox="0 0 720 152"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    role="img"
+    aria-hidden="true"
+  >
+    <defs>
+      <path id="f-in-1" d="M 172 28 C 228 28, 228 76, 286 76" />
+      <path id="f-in-2" d="M 172 76 L 286 76" />
+      <path id="f-in-3" d="M 172 124 C 228 124, 228 76, 286 76" />
+      <path id="f-out-1" d="M 434 76 C 488 76, 488 48, 540 48" />
+      <path id="f-out-2" d="M 434 76 C 488 76, 488 104, 540 104" />
+    </defs>
+
+    <!-- Static architectural rails -->
+    <g class="flow-rails">
+      <use href="#f-in-1" />
+      <use href="#f-in-2" />
+      <use href="#f-in-3" />
+      <use href="#f-out-1" />
+      <use href="#f-out-2" />
+    </g>
+
+    <!-- Flowing signal dashes -->
+    <g class="flow-streams">
+      <use href="#f-in-1" class="stream s-in-1" pathLength="100" />
+      <use href="#f-in-2" class="stream s-in-2" pathLength="100" />
+      <use href="#f-in-3" class="stream s-in-3" pathLength="100" />
+      <use href="#f-out-1" class="stream s-out-1" pathLength="100" />
+      <use href="#f-out-2" class="stream s-out-2" pathLength="100" />
+    </g>
+
+    <!-- Precision traveling beads -->
+    <g class="flow-beads">
+      <circle r="2.2" opacity="0" class="bead">
+        <animateMotion dur="3.2s" begin="-0.2s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines="0.4 0 0.2 1">
+          <mpath href="#f-in-1" />
+        </animateMotion>
+        <animate attributeName="opacity" values="0;0.95;0.95;0" keyTimes="0;0.14;0.86;1" dur="3.2s" begin="-0.2s" repeatCount="indefinite" />
+      </circle>
+      <circle r="2.2" opacity="0" class="bead">
+        <animateMotion dur="3.2s" begin="-1.25s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines="0.4 0 0.2 1">
+          <mpath href="#f-in-2" />
+        </animateMotion>
+        <animate attributeName="opacity" values="0;0.95;0.95;0" keyTimes="0;0.14;0.86;1" dur="3.2s" begin="-1.25s" repeatCount="indefinite" />
+      </circle>
+      <circle r="2.2" opacity="0" class="bead">
+        <animateMotion dur="3.2s" begin="-2.3s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines="0.4 0 0.2 1">
+          <mpath href="#f-in-3" />
+        </animateMotion>
+        <animate attributeName="opacity" values="0;0.95;0.95;0" keyTimes="0;0.14;0.86;1" dur="3.2s" begin="-2.3s" repeatCount="indefinite" />
+      </circle>
+      <circle r="2.3" opacity="0" class="bead bead-verdict">
+        <animateMotion dur="3.2s" begin="-1.8s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines="0.4 0 0.2 1">
+          <mpath href="#f-out-1" />
+        </animateMotion>
+        <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.14;0.86;1" dur="3.2s" begin="-1.8s" repeatCount="indefinite" />
+      </circle>
+      <circle r="2.1" opacity="0" class="bead">
+        <animateMotion dur="3.2s" begin="-2.4s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines="0.4 0 0.2 1">
+          <mpath href="#f-out-2" />
+        </animateMotion>
+        <animate attributeName="opacity" values="0;0.85;0.85;0" keyTimes="0;0.14;0.86;1" dur="3.2s" begin="-2.4s" repeatCount="indefinite" />
+      </circle>
+    </g>
+
+    <!-- Left input nodes -->
+    <g class="node-card">
+      <rect x="0.5" y="11.5" width="171" height="33" rx="4" />
+      <!-- Error-bar glyph -->
+      <g class="node-icon" transform="translate(14, 28)">
+        <line x1="0" y1="0" x2="12" y2="0" />
+        <line x1="0" y1="-3" x2="0" y2="3" />
+        <line x1="12" y1="-3" x2="12" y2="3" />
+        <circle cx="6" cy="0" r="1.8" class="icon-fill" />
+      </g>
+      <text x="34" y="32" class="node-label">Data &amp; bounds</text>
+      <circle cx="172" cy="28" r="2.2" class="port" />
+    </g>
+
+    <g class="node-card">
+      <rect x="0.5" y="59.5" width="171" height="33" rx="4" />
+      <!-- Braces glyph -->
+      <text x="14" y="80" class="node-glyph">{'{}'}</text>
+      <text x="34" y="80" class="node-label">Theory &amp; premises</text>
+      <circle cx="172" cy="76" r="2.2" class="port" />
+    </g>
+
+    <g class="node-card">
+      <rect x="0.5" y="107.5" width="171" height="33" rx="4" />
+      <!-- Turnstile glyph -->
+      <text x="16" y="128" class="node-glyph">⊢</text>
+      <text x="34" y="128" class="node-label">Lean 4 proofs</text>
+      <circle cx="172" cy="124" r="2.2" class="port" />
+    </g>
+
+    <!-- Center Plumb referee kernel -->
+    <g class="kernel-node">
+      <rect x="286.5" y="42.5" width="147" height="67" rx="5" class="kernel-pulse-ring" />
+      <rect x="286.5" y="42.5" width="147" height="67" rx="5" class="kernel-box" />
+      <!-- Precision Monolith mark -->
+      <g transform="translate(321, 55) scale(0.145)">
+        <path
+          d="M8 8H59V43H55V50L43 59V64L64 104L85 64V59L73 50V43H69V8H120V120H8Z"
+          class="kernel-mark"
+        />
+      </g>
+      <text x="345" y="69" class="kernel-title">Plumb</text>
+      <text x="360" y="92" text-anchor="middle" class="kernel-sub">units · bias · lineage</text>
+      <circle cx="286" cy="76" r="2.4" class="port port-strong" />
+      <circle cx="434" cy="76" r="2.4" class="port port-strong" />
+    </g>
+
+    <!-- Right output: Verdict node (cycles live) -->
+    <g class="node-card verdict-card" data-flow-verdict data-kind="conflict">
+      <rect x="540.5" y="30.5" width="179" height="35" rx="4" class="verdict-box" />
+      <circle cx="540" cy="48" r="2.2" class="port" />
+      <text x="554" y="52" class="verdict-text">
+        <tspan class="v-glyph" data-v-glyph>×</tspan>
+        <tspan dx="4" class="v-kind" data-v-kind>conflict</tspan>
+      </text>
+      <text x="706" y="52" text-anchor="end" class="verdict-meta" data-v-meta>χ² ≥ 24.6</text>
+    </g>
+
+    <!-- Right output: Pinned receipt -->
+    <g class="node-card">
+      <rect x="540.5" y="86.5" width="179" height="35" rx="4" />
+      <circle cx="540" cy="104" r="2.2" class="port" />
+      <text x="554" y="108" class="receipt-file">receipt.json</text>
+      <text x="706" y="108" text-anchor="end" class="receipt-hash">sha256</text>
+    </g>
+  </svg>
+
+  <!-- Mobile compact vertical pipeline -->
+  <div class="flow-mobile" aria-hidden="true">
+    <div class="fm-inputs">
+      <span class="fm-chip">Data &amp; bounds</span>
+      <span class="fm-chip">Theory</span>
+      <span class="fm-chip">Lean 4</span>
+    </div>
+    <svg class="fm-wires" viewBox="0 0 320 26" preserveAspectRatio="none" fill="none">
+      <path id="fm-1" d="M 52 0 C 52 14, 160 12, 160 26" class="fm-rail" vector-effect="non-scaling-stroke" />
+      <path id="fm-2" d="M 160 0 L 160 26" class="fm-rail" vector-effect="non-scaling-stroke" />
+      <path id="fm-3" d="M 268 0 C 268 14, 160 12, 160 26" class="fm-rail" vector-effect="non-scaling-stroke" />
+      <circle r="2.1" opacity="0" class="bead">
+        <animateMotion dur="2.8s" begin="-0.3s" repeatCount="indefinite"><mpath href="#fm-1" /></animateMotion>
+        <animate attributeName="opacity" values="0;0.95;0.95;0" keyTimes="0;0.15;0.85;1" dur="2.8s" begin="-0.3s" repeatCount="indefinite" />
+      </circle>
+      <circle r="2.1" opacity="0" class="bead">
+        <animateMotion dur="2.8s" begin="-1.2s" repeatCount="indefinite"><mpath href="#fm-2" /></animateMotion>
+        <animate attributeName="opacity" values="0;0.95;0.95;0" keyTimes="0;0.15;0.85;1" dur="2.8s" begin="-1.2s" repeatCount="indefinite" />
+      </circle>
+      <circle r="2.1" opacity="0" class="bead">
+        <animateMotion dur="2.8s" begin="-2.1s" repeatCount="indefinite"><mpath href="#fm-3" /></animateMotion>
+        <animate attributeName="opacity" values="0;0.95;0.95;0" keyTimes="0;0.15;0.85;1" dur="2.8s" begin="-2.1s" repeatCount="indefinite" />
+      </circle>
+    </svg>
+    <div class="fm-kernel">
+      <svg width="14" height="14" viewBox="0 0 128 128" fill="none">
+        <path d="M8 8H59V43H55V50L43 59V64L64 104L85 64V59L73 50V43H69V8H120V120H8Z" fill="currentColor" />
+      </svg>
+      <span class="fm-k-name">Plumb</span>
+      <span class="fm-k-sub">units · bias · lineage</span>
+    </div>
+    <svg class="fm-wires fm-wires-out" viewBox="0 0 320 22" preserveAspectRatio="none" fill="none">
+      <path id="fm-o1" d="M 160 0 C 160 12, 79 10, 79 22" class="fm-rail" vector-effect="non-scaling-stroke" />
+      <path id="fm-o2" d="M 160 0 C 160 12, 241 10, 241 22" class="fm-rail" vector-effect="non-scaling-stroke" />
+      <circle r="2.1" opacity="0" class="bead">
+        <animateMotion dur="2.8s" begin="-1.6s" repeatCount="indefinite"><mpath href="#fm-o1" /></animateMotion>
+        <animate attributeName="opacity" values="0;0.95;0.95;0" keyTimes="0;0.15;0.85;1" dur="2.8s" begin="-1.6s" repeatCount="indefinite" />
+      </circle>
+      <circle r="2.1" opacity="0" class="bead">
+        <animateMotion dur="2.8s" begin="-2.1s" repeatCount="indefinite"><mpath href="#fm-o2" /></animateMotion>
+        <animate attributeName="opacity" values="0;0.85;0.85;0" keyTimes="0;0.15;0.85;1" dur="2.8s" begin="-2.1s" repeatCount="indefinite" />
+      </circle>
+    </svg>
+    <div class="fm-outputs">
+      <span class="fm-out fm-verdict" data-flow-verdict-mobile data-kind="conflict">
+        <span class="fm-vg" data-v-glyph>×</span>
+        <span class="fm-vk" data-v-kind>conflict</span>
+        <span class="fm-vm" data-v-meta>χ² ≥ 24.6</span>
+      </span>
+      <span class="fm-out fm-receipt">
+        <span>receipt.json</span>
+        <span class="fm-hash">sha256</span>
+      </span>
+    </div>
+  </div>
+</div>
+
+<script is:inline>
+  (() => {
+    const states = [
+      { kind: 'conflict', glyph: '×', label: 'conflict', meta: 'χ² ≥ 24.6' },
+      { kind: 'blocked', glyph: '⊘', label: 'blocked', meta: 'selection' },
+      { kind: 'compared', glyph: '✓', label: 'compared', meta: '|pull| = 0.6' },
+      { kind: 'systematics_limited', glyph: '≈', label: 'limited', meta: 'bounds' },
+    ];
+
+    const root = document.querySelector('[data-flow-diagram]');
+    if (!root) return;
+
+    const targets = [
+      root.querySelector('[data-flow-verdict]'),
+      root.querySelector('[data-flow-verdict-mobile]'),
+    ].filter(Boolean);
+
+    let idx = 0;
+    const apply = (i) => {
+      const s = states[i % states.length];
+      for (const el of targets) {
+        el.setAttribute('data-kind', s.kind);
+        const g = el.querySelector('[data-v-glyph]');
+        const k = el.querySelector('[data-v-kind]');
+        const m = el.querySelector('[data-v-meta]');
+        if (g) g.textContent = s.glyph;
+        if (k) k.textContent = s.label;
+        if (m) m.textContent = s.meta;
+      }
+    };
+
+    // Sync verdict preview when the user clicks a domain tab below
+    const tabMap = {
+      'tab-cosmology': 0,
+      'tab-quantum': 1,
+      'tab-particle': 2,
+      'tab-gravity': 3,
+    };
+    Object.entries(tabMap).forEach(([tabId, stateIdx]) => {
+      document.getElementById(tabId)?.addEventListener('click', () => {
+        idx = stateIdx;
+        apply(idx);
+      });
+    });
+
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setInterval(() => {
+        idx = (idx + 1) % states.length;
+        apply(idx);
+      }, 3200);
+    }
+  })();
+</script>
+
+<style>
+  .flow-wrap {
+    margin-top: 24px;
+    user-select: none;
+  }
+
+  .flow-desktop {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .flow-mobile {
+    display: none;
+  }
+
+  /* Rails & flowing streams */
+  .flow-rails use {
+    stroke: var(--rule);
+    stroke-width: 1.25;
+  }
+
+  .stream {
+    stroke: var(--fg);
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-dasharray: 18 100;
+    stroke-dashoffset: 118;
+    opacity: 0.42;
+    animation: flow-dash 3.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+
+  .s-in-1 { animation-delay: -0.2s; }
+  .s-in-2 { animation-delay: -1.25s; }
+  .s-in-3 { animation-delay: -2.3s; }
+  .s-out-1 { animation-delay: -1.8s; }
+  .s-out-2 { animation-delay: -2.4s; opacity: 0.3; }
+
+  @keyframes flow-dash {
+    0% {
+      stroke-dashoffset: 118;
+      opacity: 0;
+    }
+    14% {
+      opacity: 0.45;
+    }
+    82% {
+      opacity: 0.45;
+    }
+    100% {
+      stroke-dashoffset: 0;
+      opacity: 0;
+    }
+  }
+
+  .bead {
+    fill: var(--fg);
+  }
+
+  .port {
+    fill: var(--bg);
+    stroke: var(--rule-strong);
+    stroke-width: 1.2;
+  }
+
+  .port-strong {
+    stroke: var(--fg);
+  }
+
+  /* Cards */
+  .node-card rect {
+    fill: var(--code-bg);
+    stroke: var(--rule);
+    stroke-width: 1;
+  }
+
+  .node-icon {
+    stroke: var(--muted);
+    stroke-width: 1.25;
+    stroke-linecap: round;
+  }
+
+  .icon-fill {
+    fill: var(--muted);
+    stroke: none;
+  }
+
+  .node-glyph {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    fill: var(--muted);
+  }
+
+  .node-label {
+    font-family: var(--sans);
+    font-size: 12.5px;
+    font-weight: 500;
+    fill: var(--fg);
+  }
+
+  /* Center kernel */
+  .kernel-box {
+    fill: var(--bg);
+    stroke: var(--fg);
+    stroke-width: 1.25;
+  }
+
+  .kernel-pulse-ring {
+    fill: none;
+    stroke: var(--fg);
+    stroke-width: 1;
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: kernel-breathe 3.2s ease-out infinite;
+  }
+
+  @keyframes kernel-breathe {
+    0%, 42% {
+      opacity: 0;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.22;
+      transform: scale(1.015, 1.03);
+    }
+    78%, 100% {
+      opacity: 0;
+      transform: scale(1.05, 1.1);
+    }
+  }
+
+  .kernel-mark {
+    fill: var(--fg);
+  }
+
+  .kernel-title {
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    fill: var(--fg);
+  }
+
+  .kernel-sub {
+    font-family: var(--mono);
+    font-size: 10px;
+    fill: var(--muted);
+  }
+
+  /* Right outputs */
+  .verdict-text {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .verdict-card[data-kind='conflict'] :is(.v-glyph, .v-kind) {
+    fill: var(--v-conflict);
+  }
+
+  .verdict-card[data-kind='compared'] :is(.v-glyph, .v-kind) {
+    fill: var(--v-ok);
+  }
+
+  .verdict-card[data-kind='blocked'] :is(.v-glyph, .v-kind),
+  .verdict-card[data-kind='systematics_limited'] :is(.v-glyph, .v-kind) {
+    fill: var(--v-warn);
+  }
+
+  .verdict-meta,
+  .receipt-hash {
+    font-family: var(--mono);
+    font-size: 11px;
+    fill: var(--muted);
+  }
+
+  .receipt-file {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 500;
+    fill: var(--fg);
+  }
+
+  @media (max-width: 600px) {
+    .flow-desktop {
+      display: none;
+    }
+
+    .flow-mobile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .fm-inputs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      width: 100%;
+    }
+
+    .fm-chip {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 30px;
+      padding: 0 8px;
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+      background: var(--code-bg);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--fg);
+      white-space: nowrap;
+    }
+
+    .fm-wires {
+      display: block;
+      width: 100%;
+      height: 26px;
+    }
+
+    .fm-wires-out {
+      height: 22px;
+    }
+
+    .fm-rail {
+      stroke: var(--rule-strong);
+      stroke-width: 1.2;
+    }
+
+    .fm-kernel {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border: 1.25px solid var(--fg);
+      border-radius: var(--radius);
+      background: var(--bg);
+      color: var(--fg);
+    }
+
+    .fm-k-name {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .fm-k-sub {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    .fm-outputs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      width: 100%;
+    }
+
+    .fm-out {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      height: 32px;
+      padding: 0 10px;
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+      background: var(--code-bg);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      min-width: 0;
+    }
+
+    .fm-verdict {
+      justify-content: flex-start;
+      gap: 5px;
+    }
+
+    .fm-vg,
+    .fm-vk {
+      font-weight: 600;
+    }
+
+    .fm-verdict[data-kind='conflict'] :is(.fm-vg, .fm-vk) {
+      color: var(--v-conflict);
+    }
+
+    .fm-verdict[data-kind='compared'] :is(.fm-vg, .fm-vk) {
+      color: var(--v-ok);
+    }
+
+    .fm-verdict[data-kind='blocked'] :is(.fm-vg, .fm-vk),
+    .fm-verdict[data-kind='systematics_limited'] :is(.fm-vg, .fm-vk) {
+      color: var(--v-warn);
+    }
+
+    .fm-vm {
+      margin-left: auto;
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    .fm-hash {
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .stream,
+    .kernel-pulse-ring {
+      animation: none;
+      opacity: 0;
+    }
+
+    .flow-beads,
+    .fm-wires .bead {
+      display: none;
+    }
+  }
+</style>
