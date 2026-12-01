@@ -1,12 +1,16 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import CodeFrame from '../components/CodeFrame.astro';
+import QuickInstall from '../components/QuickInstall.astro';
 import Arrow from '../components/Arrow.astro';
 import { SITE } from '../config/site';
+
+const RUSTUP = `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`;
 
 const BUILD = `git clone https://github.com/sprajs/plumb
 cd plumb
 cargo build --release --locked
+./target/release/plumb validate
 ./target/release/plumb doc quickstart`;
 
 const INSTALL = `cargo install --locked --path .
@@ -15,42 +19,62 @@ plumb --version`;
 
 <BaseLayout
   title="Download — Plumb"
-  description="Build Plumb from source today with a stable Rust toolchain. Prebuilt binaries for macOS, Linux and Windows arrive with v0.1.0."
+  description="Install Plumb with the one-line installer, upcoming package managers, or build from source with Cargo."
   active="download"
 >
   <section class="column download">
     <h1>Download</h1>
     <p class="lede">
-      Plumb builds from source today with a stable Rust toolchain. Prebuilt binaries follow with
-      the first release.
+      Install with a single command once <code class="nw">v0.1.0</code> ships, or build directly
+      from source today.
     </p>
 
-    <h2>Build from source</h2>
+    <h2>One-line installer <span class="tag">v0.1.0</span></h2>
     <p>
-      The resulting <code class="nw">plumb</code> binary carries the standard library and the full
-      user guide.
+      Detects your platform automatically and installs the standalone <code class="nw">plumb</code>
+      binary with SHA&#8209;256 verification. Prebuilt binaries publish here on the first tagged
+      release.
     </p>
-    <CodeFrame code={BUILD} lang="sh" />
+    <QuickInstall />
+
+    <h2>Other package managers <span class="tag">planned for v0.1.0</span></h2>
+    <p>
+      Alongside the shell and PowerShell installers, <code class="nw">v0.1.0</code> will publish
+      checksummed archives on GitHub Releases and packages across major registries:
+    </p>
+    <ul class="channels">
+      <li><strong>Homebrew</strong> — macOS and Linuxbrew tap (<code class="nw">brew install</code>)</li>
+      <li><strong>WinGet &amp; Scoop</strong> — Windows x86_64 and ARM64</li>
+      <li><strong>Cargo / crates.io</strong> — <code class="nw">cargo install plumb</code> and <code class="nw">cargo-binstall</code></li>
+      <li><strong>Direct archives</strong> — signed SHA&#8209;256 tarballs and zips for macOS, Linux (gnu &amp; musl), and Windows</li>
+    </ul>
+    <p class="links">
+      <a class="text-link" href={SITE.project.releasesUrl} target="_blank" rel="noopener noreferrer">
+        GitHub Releases <Arrow dir="out" />
+      </a>
+    </p>
+
+    <h2>Build from zero <span class="tag">available today</span></h2>
+    <p>
+      To build Plumb from scratch on a clean machine, first install the Rust toolchain if you do
+      not already have <code class="nw">cargo</code>:
+    </p>
+    <CodeFrame code={RUSTUP} lang="sh" filename="prerequisite — rust toolchain" />
+
+    <p>
+      Clone the repository, compile the release binary, and run the built-in validation suite. The
+      binary embeds both the standard library and the full user guide.
+    </p>
+    <CodeFrame code={BUILD} lang="sh" filename="build & verify" />
 
     <p>
       To put <code class="nw">plumb</code> on your <code class="nw">PATH</code>, install it from the
       same checkout:
     </p>
-    <CodeFrame code={INSTALL} lang="sh" />
+    <CodeFrame code={INSTALL} lang="sh" filename="install to path" />
 
     <p class="links">
       <a class="text-link" href="/docs/quickstart">Continue with the Quickstart <Arrow /></a>
-    </p>
-
-    <h2>Prebuilt binaries <span class="tag">v0.1.0</span></h2>
-    <p>
-      Binaries for macOS, Linux and Windows, Homebrew and WinGet packages, and SHA-256 checksums
-      will be published on GitHub Releases with <code class="nw">v0.1.0</code>.
-    </p>
-    <p class="links">
-      <a class="text-link" href={SITE.project.releasesUrl} target="_blank" rel="noopener noreferrer">
-        GitHub Releases <Arrow dir="out" />
-      </a>
     </p>
   </section>
 </BaseLayout>
@@ -82,7 +106,7 @@ plumb --version`;
     display: flex;
     align-items: baseline;
     gap: 12px;
-    margin: 64px 0 12px;
+    margin: 56px 0 12px;
     font-size: 22px;
     font-weight: 600;
     letter-spacing: -0.018em;
@@ -104,8 +128,29 @@ plumb --version`;
     color: var(--body);
   }
 
-  .download :global(.code-block) + p {
-    margin-top: 32px;
+  .channels {
+    margin: 0 0 20px;
+    padding-left: 20px;
+    font-family: var(--serif);
+    font-size: 17.5px;
+    line-height: 1.6;
+    color: var(--body);
+  }
+
+  .channels li {
+    margin-bottom: 8px;
+  }
+
+  .channels strong {
+    font-family: var(--sans);
+    font-size: 15.5px;
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  .download :global(.code-block) + p,
+  .download :global(.quick-install) + p {
+    margin-top: 28px;
   }
 
   .links {
@@ -128,7 +173,7 @@ plumb --version`;
     }
 
     h2 {
-      margin-top: 52px;
+      margin-top: 48px;
     }
 
     p {

@@ -132,13 +132,19 @@ const jsonLd = path.startsWith('/docs')
         onScroll();
         window.addEventListener('scroll', onScroll, { passive: true });
 
+        const copyTimers = new WeakMap();
         document.addEventListener('click', async (event) => {
           const btn = event.target instanceof Element ? event.target.closest('[data-copy]') : null;
           if (!btn) return;
           try {
             await navigator.clipboard.writeText(btn.getAttribute('data-copy') || '');
-            btn.textContent = 'Copied';
-            setTimeout(() => (btn.textContent = 'Copy'), 1400);
+            btn.setAttribute('data-copied', 'true');
+            const prev = copyTimers.get(btn);
+            if (prev) clearTimeout(prev);
+            copyTimers.set(
+              btn,
+              setTimeout(() => btn.removeAttribute('data-copied'), 1400),
+            );
           } catch {}
         });
       })();

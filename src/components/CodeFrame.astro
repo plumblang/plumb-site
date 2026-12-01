@@ -1,5 +1,6 @@
 ---
 import { highlightCode } from '../syntax/highlighter';
+import CopyIcon from './CopyIcon.astro';
 
 interface Props {
   code: string;
@@ -21,10 +22,14 @@ const raw = code.trimEnd();
       ) : (
         <span class="code-file">{filename}</span>
       )}
-      <button class="copy-btn" type="button" data-copy={raw} aria-label="Copy code">Copy</button>
+      <button class="copy-btn" type="button" data-copy={raw} aria-label="Copy code" title="Copy">
+        <CopyIcon />
+      </button>
     </div>
   ) : (
-    <button class="copy-btn" type="button" data-copy={raw} aria-label="Copy code">Copy</button>
+    <button class="copy-btn" type="button" data-copy={raw} aria-label="Copy code" title="Copy">
+      <CopyIcon />
+    </button>
   )}
   <div class="code-body" set:html={html} />
   <slot />
