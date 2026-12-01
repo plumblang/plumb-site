@@ -219,9 +219,30 @@ for (const chapter of CHAPTERS) {
   }
 }
 
-// 4. Sync llms.txt (with web doc routes) & generate llms-full.txt + search index
+// 4. Sync llms.txt (with absolute web Markdown doc routes) & generate llms-full.txt + search index
+const SITE_URL = 'https://plumb-lang.sh';
 const rawLlms = fs.readFileSync(path.join(PLUMB_ROOT, 'llms.txt'), 'utf8');
-const webLlms = rewriteLinks(rawLlms).replace('## Guide Pages (`guide/`)', '## Guide Pages (`/docs/`)');
+const webLlmsBody = rawLlms
+  .replace(/\]\((?:\.\/|guide\/)?(0[1-8]-[a-z0-9-]+\.md)(#[^)]+)?\)/g, (_, file, hash = '') => {
+    const slug = FILE_TO_SLUG.get(file);
+    return slug ? `](${SITE_URL}/docs/${slug}.md${hash})` : `](${file}${hash})`;
+  })
+  .replace(/\]\((?:\.\/|guide\/)?SUMMARY\.md\)/g, `](${SITE_URL}/docs)`)
+  .replace(/\]\(\.\.\/llms\.txt\)/g, `](${SITE_URL}/llms.txt)`)
+  .replace(/\]\(\.\.\/README\.md\)/g, `](${SITE_URL}/)`)
+  .replace('## Guide Pages (`guide/`)', '## Guide Pages (Raw Markdown at `/docs/<slug>.md`)');
+const agentMeta = [
+  '',
+  `- Website: ${SITE_URL}`,
+  `- Full single-file guide: ${SITE_URL}/llms-full.txt`,
+  `- Install (macOS / Linux): \`curl -LsSf ${SITE_URL}/install.sh | sh\``,
+  `- Install (Windows): \`irm ${SITE_URL}/install.ps1 | iex\``,
+  `- Repository & Releases: https://github.com/sprajs/plumb`,
+].join('\n');
+const webLlms = webLlmsBody.replace(
+  /(^> .+(?:\r?\n> .+)*)/m,
+  `$1\n${agentMeta}`,
+);
 fs.writeFileSync(path.join(SITE_ROOT, 'public', 'llms.txt'), webLlms, 'utf8');
 fs.writeFileSync(
   path.join(SITE_ROOT, 'public', 'llms-full.txt'),

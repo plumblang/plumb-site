@@ -253,6 +253,11 @@ Key stage notes:
   - `select mask covariate <pred>` — ignorable selection on independent covariates (e.g., `my_table["z"] > 0.05`).
   - `select truncate observed <pred>` — non-ignorable outcome selection (e.g., `select truncate observed x < 24.5 mag`, where `x` is the implicit variable denoting the current observed value at that stage, or a table column like `my_table["m_B"] < 24.5 mag`).
 - **Stage order:** `transform`, `bounded`, and `select` are applied in declared order (for example, placing `transform x => x - 0.012 mag` before vs after `select truncate observed x < 24.5 mag` changes which rows survive, and a `transform` after a `bounded` stage scales that systematic!). `noise` and `shared` Gaussian nuisances commute in the pooled covariance.
+- `derived from benchmark.common` names an opaque data source. Reusing the same tag across observations blocks an independence assumption. Reusing it across a model and its observation blocks circular calibration.
+- Use `CSV layout table` with a header and one axis. The optional `labels "id"` and `objects "object_id"` pins check row identities against the manifest. `layout matrix` reads numeric rows. `layout count_prefixed` reads the dimension followed by its square in entries. Declare matrix axes in order. A square CSV covariance can name its common axis once. Use comma (default) or space as the delimiter. Nonzero decimal covariance entries must fit the normal binary64 range.
+- A `FITS` artifact reads one finite binary32 or binary64 primary image. Use `axes A` for a value vector and `axes A, A` for a square covariance in row-major order. The coordinates in each manifest follow the on-disk data order.
+- Declare a catalogue of stable object IDs with `catalogue sky: "Survey object identifiers"`. Declare a data release with `release dr1: "First public data release" objects sky`. Bind an Axes artifact to it with `release dr1`. Each manifest item may give an `object` string from that catalogue. Rows with the same ID in the same release must agree on role, unit, coordinate and object. A release can declare `covariance C` over a manifest covering all its registered rows. A scalar can name the entire release in `derived from dr1`.
+- Comparisons report shared release rows as `Duplicate`, repeated lineage as `SharedLineage`, common catalogue objects as `SharedObjects`, and nonzero cross-covariance between disjoint release rows as `ReleaseCoupled`. The receipt records the class, count and up to eight identifiers.
 - A **lineage-only** `inference` (no `value` stage) can represent a shared posterior origin (like `planck_2018_base_lcdm_posterior` in `std.cosmology.cmb_bao`) so downstream marginals (`planck_2018_h0`, `planck_2018_rd`) share a common `derived from` parent and cannot be combined as independent Gaussians.
 
 ### `def` — Pure Functions & Expressions
@@ -413,7 +418,7 @@ compare network_check : obs_a, obs_b, obs_c ~ my_theory
   by consistency_graph
 ```
 
-Supported `accept` budgets include `chi2 <= B`, `chi2 < B`, `abs(pull) <= B`, `abs(z) <= B` (and reversed forms like `B >= chi2`). Always supply a dimensionless budget; dimensional budgets are refused.
+Supported `accept` budgets include `chi2 <= B`, `chi2 < B`, and `abs(pull) <= B` (and reversed forms like `B >= chi2`). Always supply a dimensionless budget; dimensional budgets are refused.
 
 Notes on `compare` bindings and multi-observable comparisons:
 - `at` only needs to bind parameters the evaluated arms actually read. Under `consistency_graph`, a parameter left unbound takes the default box its theory declares (`name in [lo, hi]`).
@@ -434,16 +439,26 @@ scope hubble_audit {
 
 If `first_check` does not pass (`Blocked`, `Conflict`, `NonIdentifiable`, `Unresolved`, etc.), `second_check` is automatically gated as `Blocked(BlockedByUpstream)`.
 
-A referee can freeze an observation and its acceptance budget before selecting a theory. A block can depend on a structural claim or another block in the same scope. In a multi-observation block, `obs.chi2` names the score for that observation and `chi2` names the joint score.
+A referee can freeze observations, acceptance budgets, and audit policies before selecting a theory. A block can depend on a structural claim or another block in the same scope. In a multi-observation block, `obs.chi2` names the score for that observation and `chi2` names the joint score.
 
 ```plumb
 scope distance_tests {
+  baseline reference_theory
+  limit price <= 3, free_parameters <= 3
+  alpha 0.05
+  allow calibration.reviewed
   check anchor: local_distance accept chi2 <= 9
   check pair: local_distance, distant_distance
     accept local_distance.chi2 <= 9, distant_distance.chi2 <= 4, chi2 <= 10
     after anchor
 }
 ```
+
+Frozen scope policies:
+- `baseline <theory>` — sets the reference theory used to measure a candidate's added `free_parameters` (when the candidate extends the baseline) and `dropped_assumptions`.
+- `limit price <= N, free_parameters <= M` — caps candidate complexity (`price = free_parameters + numeric_literals + dropped_assumptions`) and added free parameters. `plumb fmt` preserves canonical comma-separated `limit` clauses.
+- `alpha <p>` — records a decimal significance level strictly in `(0, 1)` on the frozen scope.
+- `allow <assumptions>` — explicitly authorizes listed library assumptions when asserted by a candidate theory or prediction under audit. Any library `MathematicalPremise` that is `discharged by` a passing library claim is also admitted automatically into conditioned audit blocks without requiring an `allow` entry.
 
 A candidate can declare its theory and referee immediately after the imports. Use the imported scope's full name.
 

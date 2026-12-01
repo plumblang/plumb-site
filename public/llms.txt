@@ -3,9 +3,15 @@
 > Plumb is a formal verification language for empirical and theoretical physics.
 > Declare scientific meaning in `.plumb`, import established results from `std`, and pin raw JSON tables and covariances with `plumb lock`. Use `plumb check` to see verdicts and `--out` to save them in `receipt.json`.
 
+- Website: https://plumb-lang.sh
+- Full single-file guide: https://plumb-lang.sh/llms-full.txt
+- Install (macOS / Linux): `curl -LsSf https://plumb-lang.sh/install.sh | sh`
+- Install (Windows): `irm https://plumb-lang.sh/install.ps1 | iex`
+- Repository & Releases: https://github.com/sprajs/plumb
+
 ## Use Lean 4 for General Formal Proofs (`by lean`)
 
-Plumb is **not** a general theorem prover or computer algebra system. Use Plumb's built-in checkers for physics plumbing (units, biases, covariance, epistemic cycles, intervals, quadrature, derivatives, piecewise/trig/hyperbolic models, and polynomial/scaling/SOS claims). Whenever a `claim` needs general formal proof beyond those built-in checkers — induction, differential geometry, representation theory, tensor identities, PDEs, functional analysis, or reusing locally vendored **Mathlib** / **Physlib** or custom Lake libraries — **use Lean 4 directly**:
+Plumb is **not** a general theorem prover or computer algebra system. Use Plumb's built-in checkers for physics plumbing (units, biases, covariance, epistemic cycles, intervals, quadrature, derivatives, piecewise/trig/hyperbolic models, and polynomial/scaling/SOS claims). Whenever a closed comparison `claim` (rational arithmetic, table folds, or identities lowered by Plumb) needs a machine-checked proof — or draws on a general proof inside a locally vendored **Mathlib** / **Physlib** or custom Lake project to prove that closed target and discharge a `MathematicalPremise` — **use Lean 4 directly**:
 - **Sidecar proof:** write `claim c : <prop> by lean "proofs/c.lean"`. Run `plumb lean goal <file.plumb> --claim c` to see the exact Lean target Plumb generates, and `plumb lean init <file.plumb> --claim c` to create the proof file.
 - **Existing Lake project:** write `claim c : <prop> by lean theorem Mod.thm from lake "formal" module Mod`. Local Lake projects build offline in the sandbox from pinned local sources (external libraries such as Mathlib/Physlib are not fetched over the network during `plumb check`).
 - **Premise discharge:** propagate verified results into downstream ledgers with `assumption math.x : MathematicalPremise states <prop> discharged by c` (inspected with `plumb trace`).
@@ -21,21 +27,27 @@ With the `plumb` binary installed, start with these commands.
 - `plumb doc --all` — print the complete user guide as one Markdown stream
 - `plumb doc --search <query>` — search all guide sections
 - `plumb doc --json` — export structured JSON documentation
-- `plumb explain <CODE>` — explain any diagnostic code (`P0001`–`P0403`)
+- Look for `overlap.class`, `overlap.count` and `overlap.first` in a joint dependence refusal.
+- Use `CSV layout table` with a header and one axis. The optional `labels "id"` and `objects "object_id"` pins check row identities against the manifest. `layout matrix` reads numeric rows. `layout count_prefixed` reads the dimension followed by its square in entries. Declare matrix axes in order. A square CSV covariance can name its common axis once. Use comma (default) or space as the delimiter. Nonzero decimal covariance entries must fit the normal binary64 range.
+- Gaussian comparisons with a covariance block above 64 rows or a decimal CSV covariance report certified `chi2.lo` and `chi2.hi`. A score enclosure crossing the budget can yield `unresolved bound_too_loose`.
+- A `FITS` artifact reads one finite binary32 or binary64 primary image. Use `axes A` for a value vector and `axes A, A` for a square covariance in row-major order. The coordinates in each manifest follow the on-disk data order.
+- Use `catalogue` and `release` for stable object and row identities. Bind an Axes manifest with `release NAME`; a release may declare `objects CATALOGUE` and `covariance MATRIX`.
+- `derived from benchmark.common` names an opaque data source. Reusing the same tag across observations blocks an independence assumption. Reusing it across a model and its observation blocks circular calibration.
+- `plumb explain <CODE>` — explain any diagnostic code (`P0001`–`P0406`)
 - `plumb list checkers` — list all 19 built-in `by <method>` verification methods (including `lean`)
 - `plumb lean goal <file.plumb> [--claim <name>]` / `plumb lean init` / `plumb doctor --lean` — inspect, scaffold, and diagnose Lean 4 proofs
 - `plumb parity <file.plumb> --theory <T> --scope <S> --points <pts.json>` — export exact per-block `chi2` & Gaussian `log_likelihood = -0.5 * chi2` at fixed points for external MCMC / fitter parity checks
 
-## Guide Pages (`/docs/`)
+## Guide Pages (Raw Markdown at `/docs/<slug>.md`)
 
-- [Mental Model: How Plumb Thinks](/docs/mental-model): Core philosophy, `.plumb` vs raw JSON vs lockfiles, built-in checkers vs. Lean 4 and external MCMC/fitters, four non-negotiable rules.
-- [Quickstart & Everyday Workflow](/docs/quickstart): Complete runnable `.plumb` example and CLI commands (`check`, `fmt`, `lock`, `trace`, `compare`, `validate`).
-- [The `.plumb` Language Reference](/docs/language): Complete v3 syntax (`let`, `if/then/else`, `deriv`, trig/hyperbolic/inverse builtins), closed unit table, strict JSON schemas (`Axes`, `Table`, `Matrix`), declared `role`s, observables, theories (`extends`, default parameter boxes), inline role predictions with scoped `assuming` clauses, `rule` declarations, Lean premise discharge, claims, compares, scopes.
-- [Uncertainties, Biases & Selection](/docs/biases-and-errors): Statistical `noise`/`shared` nuisances vs deterministic `bounded` systematics (`P0312`), pooling vs exact cancellation, `includes` rules (`P0315`), covariate masks vs outcome truncation.
-- [Stacking Modules, Lineage & Indirect Contradictions](/docs/composition-and-ladders): Multi-module stacking, rules composed onto roles, theory inheritance that drops a replaced prediction's grants, `derived from`, `conditioned on`, cycles (`P0330`), circular calibration, shared-posterior double counting, and `consistency_graph` Minimal Conflict Cores (MUS).
-- [Verdicts, Receipts & CLI Reference](/docs/verdicts-and-receipts): Every `Disposition`, `RefusalReason`, `expect` syntax, `receipt.json` schema, `plumb parity` for MCMC/fitters, and CLI exit codes (`0`/`2`/`3`).
-- [Built-In Checkers & Diagnostics](/docs/checkers-and-diagnostics): Exact claim & compare method names, Lean 4 proof workflow (`by lean`), and diagnostic troubleshooting table.
-- [Standard Library (`std/`) Reference](/docs/std-reference): All 24 modules, the verified 6-module astronomical & cosmological distance ladder, and Lean-backed proofs.
+- [Mental Model: How Plumb Thinks](https://plumb-lang.sh/docs/mental-model.md): Core philosophy, `.plumb` vs raw JSON vs lockfiles, built-in checkers vs. Lean 4 and external MCMC/fitters, four non-negotiable rules.
+- [Quickstart & Everyday Workflow](https://plumb-lang.sh/docs/quickstart.md): Complete runnable `.plumb` example and CLI commands (`check`, `fmt`, `lock`, `trace`, `compare`, `validate`).
+- [The `.plumb` Language Reference](https://plumb-lang.sh/docs/language.md): Complete v3 syntax (`let`, `if/then/else`, `deriv`, trig/hyperbolic/inverse builtins), closed unit table, strict JSON schemas (`Axes`, `Table`, `Matrix`), declared `role`s, observables, theories (`extends`, default parameter boxes), inline role predictions with scoped `assuming` clauses, `rule` declarations, Lean premise discharge, claims, compares, scopes.
+- [Uncertainties, Biases & Selection](https://plumb-lang.sh/docs/biases-and-errors.md): Statistical `noise`/`shared` nuisances vs deterministic `bounded` systematics (`P0312`), pooling vs exact cancellation, `includes` rules (`P0315`), covariate masks vs outcome truncation.
+- [Stacking Modules, Lineage & Indirect Contradictions](https://plumb-lang.sh/docs/composition-and-ladders.md): Multi-module stacking, rules composed onto roles, theory inheritance that drops a replaced prediction's grants, `derived from`, `conditioned on`, cycles (`P0330`), circular calibration, shared-posterior double counting, and `consistency_graph` Minimal Conflict Cores (MUS).
+- [Verdicts, Receipts & CLI Reference](https://plumb-lang.sh/docs/verdicts-and-receipts.md): Every `Disposition`, `RefusalReason`, `expect` syntax, `receipt.json` schema, `--parent` receipt hash-chaining, `audit_summary` (`status`, `next_action`, `complexity`, `unused_parameters`), `plumb parity` for MCMC/fitters, and CLI exit codes (`0`/`2`/`3`).
+- [Built-In Checkers & Diagnostics](https://plumb-lang.sh/docs/checkers-and-diagnostics.md): Exact claim & compare method names, Lean 4 proof workflow (`by lean`), and diagnostic troubleshooting table.
+- [Standard Library (`std/`) Reference](https://plumb-lang.sh/docs/std-reference.md): Module index, the verified 6-module astronomical & cosmological distance ladder, and Lean-backed proofs.
 
 ## Syntax and checks
 
@@ -43,7 +55,7 @@ With the `plumb` binary installed, start with these commands.
 - **Angle & expression contracts:** `sin`/`cos`/`tan` take `Angle` (`deg`, `rad`, `arcsec`, `mas`, `uas`; e.g., `sin(x * 1 rad)` for a dimensionless phase) and return `Dimensionless`; `atan`/`asin`/`acos` return `Angle`; `sinh`/`cosh`/`tanh` take and return `Dimensionless`. Local bindings use `let y = e in b`, piecewise uses `if p then a else b` (strict boolean guard, mandatory `else`), and symbolic derivatives use `deriv(x, e)` with dimension `dim(e) / dim(x)`.
 - Group declarations with `roles demo { ... }` and `assumptions StatisticalModel { ... }`. Write scalar Gaussian readings as `value +- sigma Unit` and theory parameter boxes as `name in [lo, hi] Unit`. Explicit interval bindings in `compare ... at` take a unit on each endpoint.
 - Use `theory T { assume ... }` to declare premises and `predict role = expression` to predict a role. Use `rule ... requires ... grants ...` to derive roles from other roles.
-- Set reference checks with `scope ... { check ... open ... }`. In the candidate module, `audit T against std.module.scope` runs the imported scope with `plumb check`.
+- Set reference checks and frozen policies with `scope ... { baseline ... limit price <= N, free_parameters <= M  alpha <p>  allow ... check ... open ... }`. In the candidate module, `audit T against std.module.scope` runs the imported scope with `plumb check`, emitting `audit_summary` (`status`, `next_action`, `complexity`, `exceeded_limits`, `unused_parameters`). Pass `--parent <receipt.json>` on `plumb check` / `plumb audit` to hash-chain attempts on the same scope.
 - Selective imports accept simple or dotted names, for example `import std.gauge (sm_family_charges as charges, math.sm_three_weyl_families)`.
 - Keep `PhysicalOntology` premises in `inference ... conditioned on <tag> requires <assumptions>` (`P0322`). Satisfy them through theory assumptions, an evaluated prediction, or an evaluated rule.
 - Keep `bounded` systematics outside `gaussian(...)` (`P0312`). Use `bounded_gaussian` or `consistency_graph`.

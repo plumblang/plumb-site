@@ -4,7 +4,37 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/install.sh",
+      "destination": "https://github.com/sprajs/plumb/releases/latest/download/plumb-installer.sh",
+      "permanent": false
+    },
+    {
+      "source": "/install.ps1",
+      "destination": "https://github.com/sprajs/plumb/releases/latest/download/plumb-installer.ps1",
+      "permanent": false
+    }
+  ],
   "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        {
+          "key": "Link",
+          "value": "<https://plumb-lang.sh/llms.txt>; rel=\"describedby\"; type=\"text/plain\", <https://plumb-lang.sh/llms-full.txt>; rel=\"alternate\"; type=\"text/plain\""
+        }
+      ]
+    },
+    {
+      "source": "/docs/:slug*.md",
+      "headers": [
+        { "key": "Content-Type", "value": "text/markdown; charset=utf-8" },
+        { "key": "Cache-Control", "value": "public, max-age=3600" }
+      ]
+    },
     {
       "source": "/llms.txt",
       "headers": [

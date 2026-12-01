@@ -29,7 +29,7 @@ const PLATFORMS: PlatformConfig[] = [
     label: 'macOS',
     script: {
       name: 'Install script',
-      tag: 'v0.1.0',
+      tag: 'pre-release',
       prompt: '$',
       cmd: `curl -LsSf https://${domain}/install.sh | sh`,
     },
@@ -48,7 +48,7 @@ const PLATFORMS: PlatformConfig[] = [
     label: 'Linux',
     script: {
       name: 'Install script',
-      tag: 'v0.1.0',
+      tag: 'pre-release',
       prompt: '$',
       cmd: `curl -LsSf https://${domain}/install.sh | sh`,
     },
@@ -67,7 +67,7 @@ const PLATFORMS: PlatformConfig[] = [
     label: 'Windows',
     script: {
       name: 'Install script',
-      tag: 'v0.1.0',
+      tag: 'pre-release',
       prompt: '>',
       cmd: `irm https://${domain}/install.ps1 | iex`,
     },
@@ -202,7 +202,7 @@ plumb validate`;
         <div class="group">
           <div class="group-head">
             <h2>Archives</h2>
-            <span class="tag">v0.1.0</span>
+            <span class="tag">pre-release</span>
           </div>
           <a
             class="archive-row"
