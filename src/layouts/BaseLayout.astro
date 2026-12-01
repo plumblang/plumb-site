@@ -8,11 +8,15 @@ import '@fontsource/source-serif-4/600.css';
 import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/400-italic.css';
 import '@fontsource/ibm-plex-mono/600.css';
-import 'katex/dist/katex.min.css';
 import '../styles/global.css';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import { SITE } from '../config/site';
+
+interface Breadcrumb {
+  name: string;
+  path: string;
+}
 
 interface Props {
   title?: string;
@@ -21,6 +25,9 @@ interface Props {
   wide?: boolean;
   frame?: 'column' | 'stage' | 'docs';
   headline?: string;
+  noindex?: boolean;
+  markdownHref?: string;
+  breadcrumbs?: Breadcrumb[];
 }
 
 const {
@@ -30,6 +37,9 @@ const {
   wide = false,
   frame,
   headline,
+  noindex = false,
+  markdownHref,
+  breadcrumbs,
 } = Astro.props;
 
 const containerFrame = frame ?? (wide ? 'docs' : 'column');
@@ -38,11 +48,21 @@ const path = Astro.url.pathname.replace(/\/+$/, '') || '/';
 const canonical = new URL(path, SITE.url).href;
 const ogImage = new URL('/og-card.png', SITE.url).href;
 const author = { '@type': 'Person', name: SITE.author.name, url: SITE.author.url };
+const website = {
+  '@type': 'WebSite',
+  '@id': `${SITE.url}/#website`,
+  name: SITE.name,
+  url: SITE.url,
+  description: SITE.description,
+};
 const software = {
   '@type': 'SoftwareApplication',
+  '@id': `${SITE.url}/#software`,
   name: SITE.name,
+  softwareVersion: SITE.version,
   description: SITE.description,
   url: SITE.url,
+  sameAs: [SITE.project.githubUrl],
   applicationCategory: 'DeveloperApplication',
   applicationSubCategory: 'Formal verification for physics',
   operatingSystem: 'macOS, Linux, Windows',
@@ -52,21 +72,39 @@ const software = {
   author,
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
 };
+const breadcrumbNode = breadcrumbs?.length
+  ? {
+      '@type': 'BreadcrumbList',
+      itemListElement: breadcrumbs.map((crumb, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: crumb.name,
+        item: new URL(crumb.path, SITE.url).href,
+      })),
+    }
+  : null;
+
 const jsonLd = path.startsWith('/docs')
   ? {
       '@context': 'https://schema.org',
-      '@type': 'TechArticle',
-      headline: headline ?? title,
-      description,
-      url: canonical,
-      inLanguage: 'en',
-      image: ogImage,
-      author,
-      license: SITE.licenseUrl,
-      isPartOf: { '@type': 'WebSite', name: `${SITE.name} Documentation`, url: new URL('/docs', SITE.url).href },
-      about: { '@type': 'SoftwareApplication', name: SITE.name, url: SITE.url, codeRepository: SITE.project.githubUrl },
+      '@graph': [
+        website,
+        {
+          '@type': 'TechArticle',
+          headline: headline ?? title,
+          description,
+          url: canonical,
+          inLanguage: 'en',
+          image: ogImage,
+          author,
+          license: SITE.licenseUrl,
+          isPartOf: { '@id': `${SITE.url}/#website` },
+          about: { '@id': `${SITE.url}/#software` },
+        },
+        ...(breadcrumbNode ? [breadcrumbNode] : []),
+      ],
     }
-  : { '@context': 'https://schema.org', ...software };
+  : { '@context': 'https://schema.org', '@graph': [website, software] };
 ---
 
 <!doctype html>
@@ -80,11 +118,17 @@ const jsonLd = path.startsWith('/docs')
     <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
-    <link rel="canonical" href={canonical} />
-    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    {!noindex && <link rel="canonical" href={canonical} />}
+    <meta
+      name="robots"
+      content={noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large, max-snippet:-1'}
+    />
     <meta name="author" content={SITE.author.name} />
     <link rel="alternate" type="text/plain" href="/llms.txt" title="Plumb Documentation Index" />
     <link rel="alternate" type="text/plain" href="/llms-full.txt" title="Plumb Complete Documentation" />
+    {markdownHref && <link rel="alternate" type="text/markdown" href={markdownHref} title="Markdown source" />}
     <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -114,11 +158,17 @@ const jsonLd = path.startsWith('/docs')
     </script>
   </head>
   <body>
+    <a class="skip-link" href="#main">Skip to content</a>
     <SiteHeader active={active} frame={containerFrame} />
-    <main>
+    <main id="main">
       <slot />
     </main>
     <SiteFooter frame={containerFrame} />
+
+    <script>
+      import { inject } from '@vercel/analytics';
+      inject();
+    </script>
 
     <script is:inline>
       (() => {

@@ -38,21 +38,21 @@
     "title": "Quickstart & Everyday Workflow",
     "chapter": "02",
     "section": "Fundamentals",
-    "href": "/docs/quickstart",
+    "href": "/docs",
     "snippet": "Your First .plumb File Save the following as demo.plumb. It declares a speed, records its Gaussian uncertainty in one line, and checks two predictions against the same \\chi^2 budget. <!-- plumb:check -- Run plumb check to see both verdicts. - check consistent evaluates \\chi^2 = ((300 - 305)/10)^2 = 1/4 \\le 4 - compared . - check conflict evaluates \\chi^2 = ((300 - 350)/10)^2 = 25 4 - conflict (declared budget exceeded) . - The command exits with code 0. Both verdicts are completed checks. - The prediction applies to any measurement of demo.speed. Everyday CLI Workflow 1. Format canonically 2. Lock a workspace (plumb.lock) Whenever your workspace has .plumb files and/or external JSON data files (artifact ... from \"...\"), generate or verify plumb.lock: If you edit a .plumb module or a data f"
   },
   {
     "title": "Your First .plumb File",
     "chapter": "02 · Quickstart",
     "section": "Fundamentals",
-    "href": "/docs/quickstart#your-first-plumb-file",
+    "href": "/docs#your-first-plumb-file",
     "snippet": "Save the following as demo.plumb. It declares a speed, records its Gaussian uncertainty in one line, and checks two predictions against the same \\chi^2 budget. <!-- plumb:check -- Run plumb check to see both verdicts. - check consistent evaluates \\chi^2 = ((300 - 305)/10)^2 = 1/4 \\le 4 - compared . - check conflict evaluates \\chi^2 = ((300 - 350)/10)^2 = 25 4 - conflict (declared budget exceeded) . - The command exits with code 0. Both verdicts are completed checks. - The prediction applies to any measurement of demo.speed."
   },
   {
     "title": "Everyday CLI Workflow",
     "chapter": "02 · Quickstart",
     "section": "Fundamentals",
-    "href": "/docs/quickstart#everyday-cli-workflow",
+    "href": "/docs#everyday-cli-workflow",
     "snippet": "1. Format canonically 2. Lock a workspace (plumb.lock) Whenever your workspace has .plumb files and/or external JSON data files (artifact ... from \"...\"), generate or verify plumb.lock: If you edit a .plumb module or a data file, plumb lock --check fails with exit code 2 until you deliberately re-run plumb lock (which bumps the module's revision and records supersedes). 3. Check and emit an immutable receipt This writes two files atomically inside runs/attempt-1/: - receipt.json (plumb.receipt/v1) — full machine-readable audit record with digests, verdicts, witnesses, and assumption ledgers. - report.md — human-readable Markdown summary. Plumb refuses to overwrite an existing attempt directory (exit code 2), preserving append-only audit history. 4. Inspect transitive assumptions (plumb tra"
   },
   {
@@ -66,7 +66,7 @@
     "title": "Lexical Rules & Comments",
     "chapter": "03 · Language Reference",
     "section": "Language & Semantics",
-    "href": "/docs/language#lexical-rules-comments",
+    "href": "/docs/language#lexical-rules--comments",
     "snippet": "- Line comments start with -- and run to the end of the line. - Identifiers use ASCII letters, digits, and (cannot start with a digit). - Qualified names join identifiers with . (e.g., ontology.cold dark matter, std.core.c). - Numbers support integers (42), decimals (73.04), and scientific notation (6.67430e-11). Use inf for infinity. - Always write explicit between a number and an identifier or function call (2 pi, never 2 pi — juxtaposition is rejected as P0107). - Attach unit exponents directly to the unit (2 kpc^2), or parenthesize the whole quantity ((2 kpc)^2). Writing 2 kpc ^ 2 with spaces is rejected (P0109)."
   },
   {
@@ -122,7 +122,7 @@
     "title": "Rule 4: Selection stages — Covariate Masks vs Outcome Truncation",
     "chapter": "04 · Uncertainties, Biases & Selection",
     "section": "Language & Semantics",
-    "href": "/docs/biases-and-errors#rule-4-selection-stages-covariate-masks-vs-outcome-truncation",
+    "href": "/docs/biases-and-errors#rule-4-selection-stages--covariate-masks-vs-outcome-truncation",
     "snippet": "Plumb enforces stage ordering and distinguishes two kinds of row selection: 1. Covariate mask (select mask covariate <expr ): Drops rows based only on independent covariates (e.g., R 2 kpc or z < 1.5). Safe for Gaussian likelihoods — unless the mask secretly reads the measured outcome column (directly, through a def, or through an aliased table file), in which case Plumb detects the leak and refuses with UnconsumedBias! 2. Outcome truncation (select truncate observed <expr ): Drops rows based on the noisy measured value itself (e.g., Malmquist magnitude cut x < 24.5 mag). A plain Gaussian likelihood (gaussian ldlt / bounded gaussian) cannot ignore outcome truncation and refuses with Blocked(UnconsumedBias)."
   },
   {
@@ -157,7 +157,7 @@
     "title": "Indirect Contradictions & Minimal Conflict Cores (consistency_graph)",
     "chapter": "05 · Composition & Ladders",
     "section": "Language & Semantics",
-    "href": "/docs/composition-and-ladders#indirect-contradictions-minimal-conflict-cores-consistencygraph",
+    "href": "/docs/composition-and-ladders#indirect-contradictions--minimal-conflict-cores-consistency_graph",
     "snippet": "When testing a network of measurements against a multi-parameter theory over a compact parameter box (at p in [lo, hi], ...), consistency graph checks whether one single shared parameter point satisfies all measurements simultaneously within the budget: - Feasible - Compared: Plumb finds and certifies a concrete witness point (p 1, p 2, ...) inside the box whose certified upper bound \\chi^2 {\\text{hi}} \\le \\text{budget} , and records the witness and bounds in the receipt's measures: - chi2 min.lo and chi2 min.hi — two-sided certified enclosure of the minimum joint \\chi^2 over the box (refined past the first feasible witness). - witness.<p , witness.<p .unit, at.<p .unit, and param.<p .lo / param.<p .hi / param.<p .unit — witnesses and surviving parameter ranges converted back to each param"
   },
   {
@@ -171,7 +171,7 @@
     "title": "Complete Table of Dispositions & expect Syntax",
     "chapter": "06 · Verdicts, Receipts & CLI",
     "section": "Verification & Tooling",
-    "href": "/docs/verdicts-and-receipts#complete-table-of-dispositions-expect-syntax",
+    "href": "/docs/verdicts-and-receipts#complete-table-of-dispositions--expect-syntax",
     "snippet": "You can assert the expected disposition right inside a claim or compare with expect ... (checked automatically by plumb validate): Disposition / Outcome expect syntax Meaning --- --- --- Evaluated(Compared) expect compared Empirical comparison succeeded and stayed within the acceptance budget. Evaluated(ConditionalResult) expect conditional result Theoretical or mathematical claim certified under its declared assumptions. Evaluated(Conflict) expect conflict exact witness<br expect conflict certified enclosure<br expect conflict declared budget exceeded Proven contradiction (exact point witness, certified enclosure across the full domain/box, or fixed-point budget exceeded). Evaluated(NonIdentifiable) expect non identifiable Exact structural degeneracy / unbounded direction along a nonzero "
   },
   {
@@ -192,7 +192,7 @@
     "title": "External MCMC & Fitter Parity (plumb parity)",
     "chapter": "06 · Verdicts, Receipts & CLI",
     "section": "Verification & Tooling",
-    "href": "/docs/verdicts-and-receipts#external-mcmc-fitter-parity-plumb-parity",
+    "href": "/docs/verdicts-and-receipts#external-mcmc--fitter-parity-plumb-parity",
     "snippet": "Before launching an external MCMC sampler (Cobaya, emcee, NumPyro, Stan) or numerical optimizer, export Plumb's exact per-block \\chi^2 and Gaussian log-likelihood (-0.5 chi2, excluding the normalization constant) at a few fixed parameter points (including an off-optimum point with nonzero shared nuisance response): points.json accepts either a single JSON parameter map ({\"H0\": \"70 km/s/Mpc\", \"Omega m\": \"0.3\"}) or an array of maps. Every point must specify all declared parameters of the theory as quoted quantity strings and stay inside each parameter's declared [lo, hi] box (missing or out-of-box parameters are refused with exit code 2). Unlike plumb audit --witness, plumb parity evaluates strictly at each fixed point without searching parameter boxes, so external scripts can confirm zero u"
   },
   {
@@ -206,7 +206,7 @@
     "title": "CLI Reference & Exit Codes",
     "chapter": "06 · Verdicts, Receipts & CLI",
     "section": "Verification & Tooling",
-    "href": "/docs/verdicts-and-receipts#cli-reference-exit-codes",
+    "href": "/docs/verdicts-and-receipts#cli-reference--exit-codes",
     "snippet": "All commands support --json for machine-readable output. Command Purpose --- --- plumb check <file.plumb [--out <dir ] [--parent <receipt.json ] [--std <dir ] Check a .plumb module, optionally chain to a verified parent receipt, and write an atomic receipt + report. plumb audit <file.plumb --theory <name --scope <name [--witness <file.json ] [--parent <receipt.json ] [--out <dir ] [--std <dir ] Test a theory against a frozen library scope and emit audit summary (status, next action, complexity). plumb parity <file.plumb --theory <name --scope <name --points <file.json [--std <dir ] Export exact per-block \\chi^2 and Gaussian log-likelihood at fixed parameter points for external MCMC/fitter parity checks. plumb fmt <file.plumb ... [--check] Format one or more .plumb modules into canonical la"
   },
   {
@@ -220,14 +220,14 @@
     "title": "Built-In Claim Checkers (claim ... by <method>)",
     "chapter": "07 · Checkers & Diagnostics",
     "section": "Verification & Tooling",
-    "href": "/docs/checkers-and-diagnostics#built-in-claim-checkers-claim-by-method",
+    "href": "/docs/checkers-and-diagnostics#built-in-claim-checkers-claim--by-method",
     "snippet": "Method Best for What it certifies --- --- --- exact rational Exact arithmetic identities & inline table sums/products Exact rational arithmetic (Q) with zero rounding error. exact enumeration Finite discrete checks (e.g., Bell/CHSH local vertices) Exhaustive exact evaluation over finite sets. exact symbolic Polynomial, radical-field, and domain-guarded transcendental identities Symbolic equality/inequality in exact polynomial/radical form, symbolic deriv, and domain-checked exp/ln/sqrt reductions. exact scaling Structural non-identifiability (forall s in (0, inf), invariant prediction under ...) Exact multiplicative scaling invariance (even through integrals like I flat). exact witness Existential or counterexample witnesses (witness x = ...) Exact evaluation of the supplied witness point."
   },
   {
     "title": "Built-In Compare Checkers (compare ... by <method>)",
     "chapter": "07 · Checkers & Diagnostics",
     "section": "Verification & Tooling",
-    "href": "/docs/checkers-and-diagnostics#built-in-compare-checkers-compare-by-method",
+    "href": "/docs/checkers-and-diagnostics#built-in-compare-checkers-compare--by-method",
     "snippet": "Method Best for What it certifies --- --- --- gaussian ldlt Point comparisons with Gaussian noise and shared Gaussian nuisances Checks positive definiteness and evaluates \\chi^2 with shared nuisances. Large and decimal covariance blocks support certified enclosures with bounded offsets. bounded gaussian Point comparisons with Gaussian noise + deterministic bounded systematics Exact LDL^T combined with box/vertex evaluation over bounded systematics (compared, conflict, or systematics limited). consistency graph Multi-observable networks over compact parameter boxes (at p in [lo, hi]) Certified joint feasibility witness with two-sided \\chi^2 {\\min} enclosure, declared-unit bounds/witnesses, and q dmap partition tension — OR proven Conflict(CertifiedEnclosure) with MARCO all-MUS minimal confl"
   },
   {
@@ -255,7 +255,7 @@
     "title": "The Astronomical & Cosmological Distance Ladder",
     "chapter": "08 · Standard Library (std/)",
     "section": "Verification & Tooling",
-    "href": "/docs/std-reference#the-astronomical-cosmological-distance-ladder",
+    "href": "/docs/std-reference#the-astronomical--cosmological-distance-ladder",
     "snippet": "The ladder brings geometric and early-universe evidence for H 0 into one comparison network. std.astronomy.parallax - Assumptions: calibration.gaia edr3 zp model, calibration.ngc4258 maser disk, calibration.lmc deb sb, stat.gaussian geometric, stat.box bound modeling. - Shared bounded systematic: gaia edr3 zp : abs(delta) <= 0.015 mas. - Functions: - parallax from mu(mu: mag): mas - distance from mu(mu: mag): Mpc - Roles: astro.distance megamaser : Mpc, astro.modulus lmc : mag. - Measurements (zero PhysicalOntology): - ngc4258 maser: astro.distance megamaser: 7.576 \\pm 0.082\\text{ (stat)} \\pm 0.076\\text{ (bounded sys) Mpc} . - lmc deb: astro.modulus lmc: 18.477 \\pm 0.004\\text{ (stat)} \\pm 0.026\\text{ (bounded sys) mag} . std.astronomy.cepheids - Assumptions: calibration.hst wfc3 photometry"
   },
   {

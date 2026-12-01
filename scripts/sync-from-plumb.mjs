@@ -1,7 +1,9 @@
 #!/usr/bin/env node
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import GithubSlugger from 'github-slugger';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SITE_ROOT = path.resolve(__dirname, '..');
@@ -9,9 +11,21 @@ const PLUMB_ROOT = process.env.PLUMB_REPO
   ? path.resolve(process.env.PLUMB_REPO)
   : path.resolve(SITE_ROOT, '..', 'plumb');
 
+const refIdx = process.argv.indexOf('--ref');
+const GIT_REF = refIdx !== -1 ? process.argv[refIdx + 1] : process.env.PLUMB_REF || null;
+
 if (!fs.existsSync(path.join(PLUMB_ROOT, 'guide'))) {
   console.error(`Cannot find Plumb repository at ${PLUMB_ROOT}. Set PLUMB_REPO=/path/to/plumb.`);
   process.exit(1);
+}
+
+function readPlumbFile(relPath) {
+  if (GIT_REF) {
+    return execFileSync('git', ['-C', PLUMB_ROOT, 'show', `${GIT_REF}:${relPath}`], {
+      encoding: 'utf8',
+    });
+  }
+  return fs.readFileSync(path.join(PLUMB_ROOT, relPath), 'utf8');
 }
 
 const CHAPTERS = [
@@ -95,24 +109,29 @@ function ensureDir(dir) {
   fs.mkdirSync(dir, { recursive: true });
 }
 
+function docWebPath(slug) {
+  return slug === 'quickstart' ? '/docs' : `/docs/${slug}`;
+}
+
 function rewriteLinks(md) {
   return md
     .replace(/\]\((?:\.\/|guide\/)?(0[1-8]-[a-z0-9-]+\.md)(#[^)]+)?\)/g, (_, file, hash = '') => {
       const slug = FILE_TO_SLUG.get(file);
-      return slug ? `](/docs/${slug}${hash})` : `](${file}${hash})`;
+      return slug ? `](${docWebPath(slug)}${hash})` : `](${file}${hash})`;
     })
     .replace(/\]\((?:\.\/|guide\/)?SUMMARY\.md\)/g, '](/docs)')
     .replace(/\]\(\.\.\/llms\.txt\)/g, '](/llms.txt)')
     .replace(/\]\(\.\.\/README\.md\)/g, '](/)');
 }
 
-function slugifyHeading(text) {
-  return text
-    .toLowerCase()
+function headingPlainText(rawHeading) {
+  return rawHeading
+    .replace(/^\d+(\.\d+)*\.?\s+/, '')
     .replace(/`([^`]+)`/g, '$1')
-    .replace(/[^a-z0-9\s-]/g, '')
-    .trim()
-    .replace(/\s+/g, '-');
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/\*([^*]+)\*/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .trim();
 }
 
 function stripMarkdownForSearch(md) {
@@ -128,9 +147,10 @@ function stripMarkdownForSearch(md) {
 // 1. Sync TextMate grammar (Plumb lexer)
 const syntaxDir = path.join(SITE_ROOT, 'src', 'syntax');
 ensureDir(syntaxDir);
-fs.copyFileSync(
-  path.join(PLUMB_ROOT, 'editors', 'vscode', 'syntaxes', 'plumb.tmLanguage.json'),
+fs.writeFileSync(
   path.join(syntaxDir, 'plumb.tmLanguage.json'),
+  readPlumbFile('editors/vscode/syntaxes/plumb.tmLanguage.json'),
+  'utf8',
 );
 
 // 2. Sync brand assets (preserve site monochrome #0A0A0A / #EDEDED on SVGs)
@@ -165,7 +185,7 @@ const searchEntries = [];
 const llmsFullChunks = [];
 
 for (const chapter of CHAPTERS) {
-  const raw = fs.readFileSync(path.join(PLUMB_ROOT, 'guide', chapter.file), 'utf8');
+  const raw = readPlumbFile(`guide/${chapter.file}`);
   llmsFullChunks.push(raw.trim());
 
   const titleMatch = raw.match(/^#\s+(.+)$/m);
@@ -193,27 +213,34 @@ for (const chapter of CHAPTERS) {
 
   fs.writeFileSync(path.join(docsOutDir, `${chapter.slug}.md`), frontmatter + rewritten, 'utf8');
 
-  // Index chapter + H2 sections for instant client-side docs search
+  // Index chapter + H2 sections using github-slugger to match Astro's exact heading IDs
+  const chapterHref = docWebPath(chapter.slug);
   searchEntries.push({
     title: cleanTitle,
     chapter: `0${chapter.order}`,
     section: chapter.section,
-    href: `/docs/${chapter.slug}`,
+    href: chapterHref,
     snippet: stripMarkdownForSearch(rewritten).slice(0, 800),
   });
 
-  const h2Matches = [...rewritten.matchAll(/^##\s+(.+)$/gm)];
-  for (let i = 0; i < h2Matches.length; i++) {
-    const match = h2Matches[i];
-    const heading = match[1].replace(/`([^`]+)`/g, '$1').trim();
+  const slugger = new GithubSlugger();
+  // Walk all headings (H2-H6) in document order so duplicate-heading suffixes match rehype-slug
+  const allHeadings = [...rewritten.matchAll(/^(#{2,6})\s+(.+)$/gm)];
+  for (let i = 0; i < allHeadings.length; i++) {
+    const match = allHeadings[i];
+    const depth = match[1].length;
+    const plain = headingPlainText(match[2]);
+    const id = slugger.slug(plain);
+    if (depth !== 2) continue;
     const start = match.index + match[0].length;
-    const end = i + 1 < h2Matches.length ? h2Matches[i + 1].index : rewritten.length;
+    const nextH2 = allHeadings.slice(i + 1).find((m) => m[1].length === 2);
+    const end = nextH2 ? nextH2.index : rewritten.length;
     const bodySlice = stripMarkdownForSearch(rewritten.slice(start, end)).slice(0, 800);
     searchEntries.push({
-      title: heading,
+      title: plain,
       chapter: `0${chapter.order} · ${chapter.shortTitle}`,
       section: chapter.section,
-      href: `/docs/${chapter.slug}#${slugifyHeading(match[1])}`,
+      href: `${chapterHref}#${id}`,
       snippet: bodySlice,
     });
   }
@@ -221,7 +248,7 @@ for (const chapter of CHAPTERS) {
 
 // 4. Sync llms.txt (with absolute web Markdown doc routes) & generate llms-full.txt + search index
 const SITE_URL = 'https://plumb-lang.sh';
-const rawLlms = fs.readFileSync(path.join(PLUMB_ROOT, 'llms.txt'), 'utf8');
+const rawLlms = readPlumbFile('llms.txt');
 const webLlmsBody = rawLlms
   .replace(/\]\((?:\.\/|guide\/)?(0[1-8]-[a-z0-9-]+\.md)(#[^)]+)?\)/g, (_, file, hash = '') => {
     const slug = FILE_TO_SLUG.get(file);

@@ -8,15 +8,20 @@ export async function getStaticPaths() {
   const docs = (await getCollection('docs')).sort(
     (a, b) => (a.id === 'quickstart' ? 0 : a.data.order) - (b.id === 'quickstart' ? 0 : b.data.order),
   );
-  return docs.map((entry, idx) => ({
-    params: { slug: entry.id },
-    props: {
-      entry,
-      docs,
-      prev: idx > 0 ? docs[idx - 1] : undefined,
-      next: idx + 1 < docs.length ? docs[idx + 1] : undefined,
-    },
-  }));
+  return docs
+    .filter((entry) => entry.id !== 'quickstart')
+    .map((entry) => {
+      const idx = docs.findIndex((d) => d.id === entry.id);
+      return {
+        params: { slug: entry.id },
+        props: {
+          entry,
+          docs,
+          prev: idx > 0 ? docs[idx - 1] : undefined,
+          next: idx + 1 < docs.length ? docs[idx + 1] : undefined,
+        },
+      };
+    });
 }
 
 const { entry, docs, prev, next } = Astro.props;

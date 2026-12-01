@@ -1,5 +1,6 @@
 ---
 import type { CollectionEntry } from 'astro:content';
+import 'katex/dist/katex.min.css';
 import BaseLayout from './BaseLayout.astro';
 
 interface Heading {
@@ -36,9 +37,24 @@ const tocLabel = (text: string) =>
     .replace(/\s*\([^)]*\)\s*$/, '')
     .trim();
 const toc = headings.filter((h) => h.depth === 2).map((h) => ({ slug: h.slug, label: tocLabel(h.text) }));
+const breadcrumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'Documentation', path: '/docs' },
+  ...(currentSlug && currentSlug !== 'quickstart'
+    ? [{ name: title, path: `/docs/${currentSlug}` }]
+    : []),
+];
 ---
 
-<BaseLayout title={`${title} — Plumb`} description={description} headline={title} active="docs" wide>
+<BaseLayout
+  title={`${title} — Plumb`}
+  description={description}
+  headline={title}
+  active="docs"
+  wide
+  markdownHref={currentSlug ? `/docs/${currentSlug}.md` : undefined}
+  breadcrumbs={breadcrumbs}
+>
   <div class="docs-frame docs-grid">
     <aside class="sidebar" aria-label="Documentation">
       <div class="sidebar-inner">

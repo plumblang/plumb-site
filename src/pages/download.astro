@@ -6,6 +6,7 @@ import Arrow from '../components/Arrow.astro';
 import { SITE } from '../config/site';
 
 const domain = new URL(SITE.url).host;
+const tag = SITE.releaseTag;
 
 interface CmdItem {
   name: string;
@@ -18,8 +19,9 @@ interface PlatformConfig {
   id: 'macos' | 'linux' | 'windows';
   label: string;
   script: CmdItem;
-  managers: CmdItem[];
+  upcomingManagers: string[];
   archives: string;
+  cargoGit: CmdItem;
   rustup: { prompt: string; cmd: string };
 }
 
@@ -29,15 +31,18 @@ const PLATFORMS: PlatformConfig[] = [
     label: 'macOS',
     script: {
       name: 'Install script',
-      tag: 'pre-release',
+      tag,
       prompt: '$',
       cmd: `curl -LsSf https://${domain}/install.sh | sh`,
     },
-    managers: [
-      { name: 'Homebrew', tag: 'v0.1.0', prompt: '$', cmd: 'brew install sprajs/tap/plumb' },
-      { name: 'Cargo', tag: 'v0.1.0', prompt: '$', cmd: 'cargo install plumb' },
-    ],
+    upcomingManagers: ['Homebrew (tap)', 'crates.io (plumb-lang)', 'npm (plumb-lang)'],
     archives: 'Apple Silicon (arm64) · Intel (x86_64)',
+    cargoGit: {
+      name: 'Cargo (from Git tag)',
+      tag,
+      prompt: '$',
+      cmd: `cargo install --locked --git ${SITE.project.githubUrl} --tag ${tag}`,
+    },
     rustup: {
       prompt: '$',
       cmd: `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`,
@@ -48,15 +53,18 @@ const PLATFORMS: PlatformConfig[] = [
     label: 'Linux',
     script: {
       name: 'Install script',
-      tag: 'pre-release',
+      tag,
       prompt: '$',
       cmd: `curl -LsSf https://${domain}/install.sh | sh`,
     },
-    managers: [
-      { name: 'Homebrew', tag: 'v0.1.0', prompt: '$', cmd: 'brew install sprajs/tap/plumb' },
-      { name: 'Cargo', tag: 'v0.1.0', prompt: '$', cmd: 'cargo install plumb' },
-    ],
-    archives: 'x86_64 · aarch64',
+    upcomingManagers: ['Homebrew (Linuxbrew)', 'crates.io (plumb-lang)', 'npm (plumb-lang)'],
+    archives: 'x86_64 · aarch64 (gnu + static musl)',
+    cargoGit: {
+      name: 'Cargo (from Git tag)',
+      tag,
+      prompt: '$',
+      cmd: `cargo install --locked --git ${SITE.project.githubUrl} --tag ${tag}`,
+    },
     rustup: {
       prompt: '$',
       cmd: `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`,
@@ -67,16 +75,18 @@ const PLATFORMS: PlatformConfig[] = [
     label: 'Windows',
     script: {
       name: 'Install script',
-      tag: 'pre-release',
+      tag,
       prompt: '>',
       cmd: `irm https://${domain}/install.ps1 | iex`,
     },
-    managers: [
-      { name: 'WinGet', tag: 'v0.1.0', prompt: '>', cmd: 'winget install sprajs.plumb' },
-      { name: 'Scoop', tag: 'v0.1.0', prompt: '>', cmd: 'scoop install plumb' },
-      { name: 'Cargo', tag: 'v0.1.0', prompt: '>', cmd: 'cargo install plumb' },
-    ],
-    archives: 'x86_64 · ARM64',
+    upcomingManagers: ['WinGet', 'Scoop', 'crates.io (plumb-lang)', 'npm (plumb-lang)'],
+    archives: 'x86_64 · ARM64 (.zip + .msi)',
+    cargoGit: {
+      name: 'Cargo (from Git tag)',
+      tag,
+      prompt: '>',
+      cmd: `cargo install --locked --git ${SITE.project.githubUrl} --tag ${tag}`,
+    },
     rustup: {
       prompt: '>',
       cmd: 'winget install Rustlang.Rustup',
@@ -84,7 +94,7 @@ const PLATFORMS: PlatformConfig[] = [
   },
 ];
 
-const BUILD = `git clone https://github.com/sprajs/plumb
+const BUILD = `git clone ${SITE.project.githubUrl}
 cd plumb
 cargo install --locked --path .
 plumb validate`;
@@ -99,7 +109,10 @@ plumb validate`;
     <header class="dl-head">
       <h1>Download</h1>
       <div class="meta">
-        <span>Latest: <strong>pre-release</strong> <span class="tag">(v0.1.0 upcoming)</span></span>
+        <span>
+          Latest: <a href={SITE.project.latestReleaseUrl} target="_blank" rel="noopener noreferrer"><strong>{tag}</strong></a>
+          <span class="tag">(pre-0.1.0)</span>
+        </span>
         <div class="meta-links">
           <a href={SITE.project.releasesUrl} target="_blank" rel="noopener noreferrer">
             Releases <Arrow dir="out" />
@@ -166,53 +179,63 @@ plumb validate`;
         </div>
 
         <div class="group">
-          <div class="pm-grid">
-            {p.managers.map((m) => (
-              <div class="pm-item">
-                <div class="group-head">
-                  <h2>{m.name}</h2>
-                  <span class="tag">{m.tag}</span>
-                </div>
-                <div class="cmd-row" data-cmd-row data-cmd={m.cmd}>
-                  <button
-                    type="button"
-                    class="cmd-trigger"
-                    data-cmd-trigger
-                    aria-label={`Copy ${m.name} command`}
-                    title="Click to copy"
-                  >
-                    <span class="cmd-prompt" aria-hidden="true">{m.prompt}</span>
-                    <code class="cmd-code">{m.cmd}</code>
-                  </button>
-                  <button
-                    type="button"
-                    class="copy-btn cmd-copy"
-                    data-cmd-copy
-                    aria-label={`Copy ${m.name} command`}
-                    title="Copy"
-                  >
-                    <CopyIcon />
-                  </button>
-                </div>
-              </div>
-            ))}
+          <div class="group-head">
+            <h2>Archives &amp; checksums</h2>
+            <span class="tag">{tag}</span>
+          </div>
+          <a
+            class="archive-row"
+            href={SITE.project.latestReleaseUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span class="archive-platforms">{p.archives}</span>
+            <span class="archive-action">GitHub Release ({tag}) <Arrow dir="out" /></span>
+          </a>
+          <p class="verify-note">
+            Every release ships with <code>sha256.sum</code> and GitHub build provenance attestations
+            (verify downloaded archives with <code>gh attestation verify &lt;file&gt; --repo sprajs/plumb</code>).
+          </p>
+        </div>
+
+        <div class="group">
+          <div class="group-head">
+            <h2>{p.cargoGit.name}</h2>
+            <span class="tag">{p.cargoGit.tag}</span>
+          </div>
+          <div class="cmd-row" data-cmd-row data-cmd={p.cargoGit.cmd}>
+            <button
+              type="button"
+              class="cmd-trigger"
+              data-cmd-trigger
+              aria-label="Copy Cargo Git install command"
+              title="Click to copy"
+            >
+              <span class="cmd-prompt" aria-hidden="true">{p.cargoGit.prompt}</span>
+              <code class="cmd-code">{p.cargoGit.cmd}</code>
+            </button>
+            <button
+              type="button"
+              class="copy-btn cmd-copy"
+              data-cmd-copy
+              aria-label="Copy Cargo Git install command"
+              title="Copy"
+            >
+              <CopyIcon />
+            </button>
           </div>
         </div>
 
         <div class="group">
           <div class="group-head">
-            <h2>Archives</h2>
-            <span class="tag">pre-release</span>
+            <h2>Package managers</h2>
+            <span class="tag">coming soon</span>
           </div>
-          <a
-            class="archive-row"
-            href={SITE.project.releasesUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <span class="archive-platforms">{p.archives}</span>
-            <span class="archive-action">GitHub Releases <Arrow dir="out" /></span>
-          </a>
+          <div class="upcoming-row" aria-label="Upcoming package managers">
+            {p.upcomingManagers.map((name) => (
+              <span class="upcoming-chip">{name}</span>
+            ))}
+          </div>
         </div>
 
         <div class="group">
@@ -439,14 +462,28 @@ plumb validate`;
     color: var(--muted);
   }
 
-  .pm-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 18px 20px;
+  .verify-note {
+    margin: 10px 0 0;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--muted);
   }
 
-  .pm-item {
-    min-width: 0;
+  .upcoming-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+  }
+
+  .upcoming-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 11px;
+    border: 1px dashed var(--rule-strong);
+    border-radius: var(--radius);
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
   }
 
   .cmd-row {
