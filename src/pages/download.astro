@@ -19,6 +19,7 @@ interface PlatformConfig {
   id: 'macos' | 'linux' | 'windows';
   label: string;
   script: CmdItem;
+  manager: CmdItem;
   upcomingManagers: string[];
   archives: string;
   cargoGit: CmdItem;
@@ -35,7 +36,13 @@ const PLATFORMS: PlatformConfig[] = [
       prompt: '$',
       cmd: `curl -LsSf https://${domain}/install.sh | sh`,
     },
-    upcomingManagers: ['Homebrew (tap)', 'crates.io (plumb-lang)', 'npm (plumb-lang)'],
+    manager: {
+      name: 'Homebrew',
+      tag,
+      prompt: '$',
+      cmd: 'brew install sprajs/tap/plumb',
+    },
+    upcomingManagers: ['crates.io (plumb-lang)', 'npm (plumb-lang)'],
     archives: 'Apple Silicon (arm64) · Intel (x86_64)',
     cargoGit: {
       name: 'Cargo (from Git tag)',
@@ -57,7 +64,13 @@ const PLATFORMS: PlatformConfig[] = [
       prompt: '$',
       cmd: `curl -LsSf https://${domain}/install.sh | sh`,
     },
-    upcomingManagers: ['Homebrew (Linuxbrew)', 'crates.io (plumb-lang)', 'npm (plumb-lang)'],
+    manager: {
+      name: 'Homebrew',
+      tag,
+      prompt: '$',
+      cmd: 'brew install sprajs/tap/plumb',
+    },
+    upcomingManagers: ['crates.io (plumb-lang)', 'npm (plumb-lang)'],
     archives: 'x86_64 · aarch64 (gnu + static musl)',
     cargoGit: {
       name: 'Cargo (from Git tag)',
@@ -79,7 +92,13 @@ const PLATFORMS: PlatformConfig[] = [
       prompt: '>',
       cmd: `irm https://${domain}/install.ps1 | iex`,
     },
-    upcomingManagers: ['WinGet', 'Scoop', 'crates.io (plumb-lang)', 'npm (plumb-lang)'],
+    manager: {
+      name: 'Scoop',
+      tag,
+      prompt: '>',
+      cmd: 'scoop bucket add sprajs https://github.com/sprajs/scoop-bucket && scoop install sprajs/plumb',
+    },
+    upcomingManagers: ['WinGet', 'crates.io (plumb-lang)', 'npm (plumb-lang)'],
     archives: 'x86_64 · ARM64 (.zip + .msi)',
     cargoGit: {
       name: 'Cargo (from Git tag)',
@@ -171,6 +190,34 @@ plumb validate`;
               class="copy-btn cmd-copy"
               data-cmd-copy
               aria-label="Copy install command"
+              title="Copy"
+            >
+              <CopyIcon />
+            </button>
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="group-head">
+            <h2>{p.manager.name}</h2>
+            <span class="tag">{p.manager.tag}</span>
+          </div>
+          <div class="cmd-row" data-cmd-row data-cmd={p.manager.cmd}>
+            <button
+              type="button"
+              class="cmd-trigger"
+              data-cmd-trigger
+              aria-label={`Copy ${p.manager.name} install command`}
+              title="Click to copy"
+            >
+              <span class="cmd-prompt" aria-hidden="true">{p.manager.prompt}</span>
+              <code class="cmd-code">{p.manager.cmd}</code>
+            </button>
+            <button
+              type="button"
+              class="copy-btn cmd-copy"
+              data-cmd-copy
+              aria-label={`Copy ${p.manager.name} install command`}
               title="Copy"
             >
               <CopyIcon />
