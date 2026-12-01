@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">Plumb — Precision Monolith</title>
+  <rect width="128" height="128" fill="#F6F5F0"/>
+  <svg x="16" y="16" width="96" height="96" viewBox="8 8 112 112">
+  <path fill="#14171C" d="M8 8H59V43H55V50L43 59V64L64 104L85 64V59L73 50V43H69V8H120V120H8Z"/>
+  </svg>
+</svg>

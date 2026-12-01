@@ -1,0 +1,218 @@
+#!/usr/bin/env node
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const SITE_ROOT = path.resolve(__dirname, '..');
+const PLUMB_ROOT = process.env.PLUMB_REPO
+  ? path.resolve(process.env.PLUMB_REPO)
+  : path.resolve(SITE_ROOT, '..', 'plumb');
+
+if (!fs.existsSync(path.join(PLUMB_ROOT, 'guide'))) {
+  console.error(`Cannot find Plumb repository at ${PLUMB_ROOT}. Set PLUMB_REPO=/path/to/plumb.`);
+  process.exit(1);
+}
+
+const CHAPTERS = [
+  {
+    file: '01-mental-model.md',
+    slug: 'mental-model',
+    order: 1,
+    section: 'Fundamentals',
+    shortTitle: 'Mental Model',
+    description:
+      'How Plumb separates scientific meaning, raw data, and integrity hashes to catch hidden epistemic and statistical plumbing.',
+  },
+  {
+    file: '02-quickstart.md',
+    slug: 'quickstart',
+    order: 2,
+    section: 'Fundamentals',
+    shortTitle: 'Quickstart',
+    description:
+      'Write, format, lock, check, and trace your first .plumb module from scratch in five minutes.',
+  },
+  {
+    file: '03-language.md',
+    slug: 'language',
+    order: 3,
+    section: 'Language & Semantics',
+    shortTitle: 'Language Reference',
+    description:
+      'Complete lexical rules, physical units, declarations, expressions, and JSON data artifact schemas for .plumb.',
+  },
+  {
+    file: '04-biases-and-errors.md',
+    slug: 'biases-and-errors',
+    order: 4,
+    section: 'Language & Semantics',
+    shortTitle: 'Uncertainties & Biases',
+    description:
+      'The explicit affine forward model separating statistical covariance, shared nuisances, deterministic bounds, and selection.',
+  },
+  {
+    file: '05-composition-and-ladders.md',
+    slug: 'composition-and-ladders',
+    order: 5,
+    section: 'Language & Semantics',
+    shortTitle: 'Composition & Ladders',
+    description:
+      'Stacking modules across rungs, provenance lineage, refusing circular calibration, and Minimal Conflict Cores (MUS).',
+  },
+  {
+    file: '06-verdicts-and-receipts.md',
+    slug: 'verdicts-and-receipts',
+    order: 6,
+    section: 'Verification & Tooling',
+    shortTitle: 'Verdicts, Receipts & CLI',
+    description:
+      'Every algebraic disposition, expect syntax, tamper-evident receipt.json structure, and full CLI command reference.',
+  },
+  {
+    file: '07-checkers-and-diagnostics.md',
+    slug: 'checkers-and-diagnostics',
+    order: 7,
+    section: 'Verification & Tooling',
+    shortTitle: 'Checkers & Diagnostics',
+    description:
+      'Built-in claim and comparison kernels, Lean 4 certificate integration, and diagnostic error codes (P0xxx).',
+  },
+  {
+    file: '08-std-reference.md',
+    slug: 'std-reference',
+    order: 8,
+    section: 'Verification & Tooling',
+    shortTitle: 'Standard Library (std/)',
+    description:
+      'Reference for the lockfile-pinned physical constants, metrology, astronomy, cosmology, quantum, and particle modules.',
+  },
+];
+
+const FILE_TO_SLUG = new Map(CHAPTERS.map((c) => [c.file, c.slug]));
+
+function ensureDir(dir) {
+  fs.mkdirSync(dir, { recursive: true });
+}
+
+function rewriteLinks(md) {
+  return md
+    .replace(/\]\((?:\.\/)?(0[1-8]-[a-z0-9-]+\.md)(#[^)]+)?\)/g, (_, file, hash = '') => {
+      const slug = FILE_TO_SLUG.get(file);
+      return slug ? `](/docs/${slug}${hash})` : `](${file}${hash})`;
+    })
+    .replace(/\]\((?:\.\/)?SUMMARY\.md\)/g, '](/docs)')
+    .replace(/\]\(\.\.\/llms\.txt\)/g, '](/llms.txt)')
+    .replace(/\]\(\.\.\/README\.md\)/g, '](/)');
+}
+
+function slugifyHeading(text) {
+  return text
+    .toLowerCase()
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/[^a-z0-9\s-]/g, '')
+    .trim()
+    .replace(/\s+/g, '-');
+}
+
+function stripMarkdownForSearch(md) {
+  return md
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/[#>*_~$|]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+// 1. Sync TextMate grammar (Plumb lexer)
+const syntaxDir = path.join(SITE_ROOT, 'src', 'syntax');
+ensureDir(syntaxDir);
+fs.copyFileSync(
+  path.join(PLUMB_ROOT, 'editors', 'vscode', 'syntaxes', 'plumb.tmLanguage.json'),
+  path.join(syntaxDir, 'plumb.tmLanguage.json'),
+);
+
+// 2. Sync brand assets
+const brandDir = path.join(SITE_ROOT, 'public', 'brand');
+ensureDir(brandDir);
+const logoSrcDir = path.join(PLUMB_ROOT, 'assets', 'logo');
+for (const entry of fs.readdirSync(logoSrcDir)) {
+  fs.copyFileSync(path.join(logoSrcDir, entry), path.join(brandDir, entry));
+}
+fs.copyFileSync(path.join(logoSrcDir, 'plumb-icon.svg'), path.join(SITE_ROOT, 'public', 'favicon.svg'));
+fs.copyFileSync(path.join(logoSrcDir, 'favicon.ico'), path.join(SITE_ROOT, 'public', 'favicon.ico'));
+
+// 3. Sync guide chapters -> src/content/docs/*.md + search index + llms-full.txt
+const docsOutDir = path.join(SITE_ROOT, 'src', 'content', 'docs');
+ensureDir(docsOutDir);
+
+const searchEntries = [];
+const llmsFullChunks = [];
+
+for (const chapter of CHAPTERS) {
+  const raw = fs.readFileSync(path.join(PLUMB_ROOT, 'guide', chapter.file), 'utf8');
+  llmsFullChunks.push(raw.trim());
+
+  const titleMatch = raw.match(/^#\s+(.+)$/m);
+  const rawTitle = titleMatch ? titleMatch[1].trim() : chapter.shortTitle;
+  const cleanTitle = rawTitle.replace(/^\d+\.\s+/, '').replace(/`([^`]+)`/g, '$1');
+  const bodyWithoutH1 = raw.replace(/^#\s+.+\r?\n+/, '');
+  const rewritten = rewriteLinks(bodyWithoutH1);
+
+  const frontmatter = [
+    '---',
+    `title: ${JSON.stringify(cleanTitle)}`,
+    `shortTitle: ${JSON.stringify(chapter.shortTitle)}`,
+    `chapter: ${chapter.order}`,
+    `order: ${chapter.order}`,
+    `section: ${JSON.stringify(chapter.section)}`,
+    `description: ${JSON.stringify(chapter.description)}`,
+    '---',
+    '',
+  ].join('\n');
+
+  fs.writeFileSync(path.join(docsOutDir, `${chapter.slug}.md`), frontmatter + rewritten, 'utf8');
+
+  // Index chapter + H2 sections for instant client-side docs search
+  searchEntries.push({
+    title: cleanTitle,
+    chapter: `0${chapter.order}`,
+    section: chapter.section,
+    href: `/docs/${chapter.slug}`,
+    snippet: stripMarkdownForSearch(rewritten).slice(0, 800),
+  });
+
+  const h2Matches = [...rewritten.matchAll(/^##\s+(.+)$/gm)];
+  for (let i = 0; i < h2Matches.length; i++) {
+    const match = h2Matches[i];
+    const heading = match[1].replace(/`([^`]+)`/g, '$1').trim();
+    const start = match.index + match[0].length;
+    const end = i + 1 < h2Matches.length ? h2Matches[i + 1].index : rewritten.length;
+    const bodySlice = stripMarkdownForSearch(rewritten.slice(start, end)).slice(0, 800);
+    searchEntries.push({
+      title: heading,
+      chapter: `0${chapter.order} · ${chapter.shortTitle}`,
+      section: chapter.section,
+      href: `/docs/${chapter.slug}#${slugifyHeading(match[1])}`,
+      snippet: bodySlice,
+    });
+  }
+}
+
+// 4. Sync llms.txt & generate llms-full.txt + search index
+fs.copyFileSync(path.join(PLUMB_ROOT, 'llms.txt'), path.join(SITE_ROOT, 'public', 'llms.txt'));
+fs.writeFileSync(
+  path.join(SITE_ROOT, 'public', 'llms-full.txt'),
+  llmsFullChunks.join('\n\n---\n\n') + '\n',
+  'utf8',
+);
+fs.writeFileSync(
+  path.join(SITE_ROOT, 'public', 'docs-search.json'),
+  JSON.stringify(searchEntries, null, 2),
+  'utf8',
+);
+
+console.log(
+  `Synced ${CHAPTERS.length} docs chapters, Plumb TextMate grammar, brand assets, llms.txt, llms-full.txt, and ${searchEntries.length} search entries.`,
+);

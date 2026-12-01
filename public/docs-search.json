@@ -1,0 +1,247 @@
+[
+  {
+    "title": "Mental Model: How Plumb Thinks",
+    "chapter": "01",
+    "section": "Fundamentals",
+    "href": "/docs/mental-model",
+    "snippet": "Plumb is a formal verification language and strict referee for empirical and theoretical physics . In real physics, major errors rarely come from basic arithmetic. They happen in the hidden plumbing around a calculation: - Smuggling a theory's ontology (such as cold dark matter or a fiducial cosmological template) into a \"raw\" measurement, then testing a competing theory against it. - Adding a deterministic worst-case systematic bound ( \\delta \\le 0.02\\text{ mag} ) in quadrature with random Gaussian noise. - Forgetting that two measurements share a calibration zero-point — or double-counting a nuisance already baked into a covariance matrix. - Testing a model on data that was already used to calibrate it ( circular calibration ), or combining two published marginals from the same posterior"
+  },
+  {
+    "title": "The Three-File Separation",
+    "chapter": "01 · Mental Model",
+    "section": "Fundamentals",
+    "href": "/docs/mental-model#the-three-file-separation",
+    "snippet": "Plumb keeps scientific meaning , raw numbers , and integrity hashes strictly separate: Layer File type What belongs here --- --- --- Scientific meaning .plumb Units, physical constants, assumptions, shared nuisances, bounded systematics, declared roles, measurements, model-conditioned inferences, theories, bridges, reductions, claims, comparisons, and scopes. Raw numeric data .json Strictly raw bulk data: ordered axis manifests (Axes), numeric data tables (Table), covariance matrices (Matrix), and external Lean proof certificates (LeanCertificate). No prose or hidden physics assumptions. Integrity lockfile plumb.lock / std/lock.json Exact-byte SHA-256 digests and byte lengths for every .plumb module and referenced data artifact, generated and checked with plumb lock. Your .plumb files stay"
+  },
+  {
+    "title": "Four Non-Negotiable Rules Plumb Enforces",
+    "chapter": "01 · Mental Model",
+    "section": "Fundamentals",
+    "href": "/docs/mental-model#four-non-negotiable-rules-plumb-enforces",
+    "snippet": "1. Phenomena first, ontology explicit. A raw measurement can never carry a PhysicalOntology assumption (like dark matter or universal metric coupling). Model-dependent summaries must be declared as inference ... conditioned on ... requires ..., and any theory compared against them must explicitly grants those assumptions. 2. Random noise \\ne deterministic bounds. Statistical uncertainties (noise, nuisance) combine via exact covariance algebra ( LDL^T ). Deterministic worst-case bounds (bounded) are never added in quadrature to a covariance; they are evaluated across their full interval box. 3. Track lineage, cancel shared biases, refuse loops. Shared biases pool coherently when measurements are combined and cancel cleanly when measurements are differenced. Structural cycles, circular calib"
+  },
+  {
+    "title": "Built-In Documentation for Humans and AI Agents",
+    "chapter": "01 · Mental Model",
+    "section": "Fundamentals",
+    "href": "/docs/mental-model#built-in-documentation-for-humans-and-ai-agents",
+    "snippet": "Everything in this guide is embedded directly into the plumb CLI:"
+  },
+  {
+    "title": "Quickstart & Everyday Workflow",
+    "chapter": "02",
+    "section": "Fundamentals",
+    "href": "/docs/quickstart",
+    "snippet": "Your First .plumb File Save the following as demo.plumb. It imports exact SI/IAU constants from std.core, declares the role a quantity plays (demo.speed, a speed in km/s), records a raw scalar measurement of that role with Gaussian uncertainty, defines a one-parameter theory, bridges the theory onto the role, and checks agreement under a \\chi^2 budget: <!-- plumb:check -- Run Plumb on it: - check consistent evaluates \\chi^2 = ((300 - 305)/10)^2 = 1/4 \\le 4 - compared . - check conflict evaluates \\chi^2 = ((300 - 350)/10)^2 = 25 4 - conflict (declared budget exceeded) . - Both return exit code 0, because a proven scientific conflict is a valid completed audit result (not a crash!). - The bridge targets the role , never a dataset: any other measurement declared Scalar[demo.speed] is predicte"
+  },
+  {
+    "title": "Your First .plumb File",
+    "chapter": "02 · Quickstart",
+    "section": "Fundamentals",
+    "href": "/docs/quickstart#your-first-plumb-file",
+    "snippet": "Save the following as demo.plumb. It imports exact SI/IAU constants from std.core, declares the role a quantity plays (demo.speed, a speed in km/s), records a raw scalar measurement of that role with Gaussian uncertainty, defines a one-parameter theory, bridges the theory onto the role, and checks agreement under a \\chi^2 budget: <!-- plumb:check -- Run Plumb on it: - check consistent evaluates \\chi^2 = ((300 - 305)/10)^2 = 1/4 \\le 4 - compared . - check conflict evaluates \\chi^2 = ((300 - 350)/10)^2 = 25 4 - conflict (declared budget exceeded) . - Both return exit code 0, because a proven scientific conflict is a valid completed audit result (not a crash!). - The bridge targets the role , never a dataset: any other measurement declared Scalar[demo.speed] is predicted by the same bridge wi"
+  },
+  {
+    "title": "Everyday CLI Workflow",
+    "chapter": "02 · Quickstart",
+    "section": "Fundamentals",
+    "href": "/docs/quickstart#everyday-cli-workflow",
+    "snippet": "1. Format canonically 2. Lock a workspace (plumb.lock) Whenever your workspace has .plumb files and/or external JSON data files (artifact ... from \"...\"), generate or verify plumb.lock: If you edit a .plumb module or a data file, plumb lock --check fails with exit code 2 until you deliberately re-run plumb lock (which bumps the module's revision and records supersedes). 3. Check and emit an immutable receipt This writes two files atomically inside runs/attempt-1/: - receipt.json (plumb.receipt/v1) — full machine-readable audit record with digests, verdicts, witnesses, and assumption ledgers. - report.md — human-readable Markdown summary. Plumb refuses to overwrite an existing attempt directory (exit code 2), preserving append-only audit history. 4. Inspect transitive assumptions (plumb tra"
+  },
+  {
+    "title": "The .plumb Language Reference",
+    "chapter": "03",
+    "section": "Language & Semantics",
+    "href": "/docs/language",
+    "snippet": "This is the complete syntax reference for .plumb modules. Lexical Rules & Comments - Line comments start with -- and run to the end of the line. - Identifiers use ASCII letters, digits, and (cannot start with a digit). - Qualified names join identifiers with . (e.g., ontology.cold dark matter, std.core.c). - Numbers support integers (42), decimals (73.04), and scientific notation (6.67430e-11). Use inf for infinity. - Always write explicit between a number and an identifier or function call (2 pi, never 2 pi — juxtaposition is rejected as P0107). - Attach unit exponents directly to the unit (2 kpc^2), or parenthesize the whole quantity ((2 kpc)^2). Writing 2 kpc ^ 2 with spaces is rejected (P0109). Imports Place import statements at the top of a file, before any declarations. Workspace mod"
+  },
+  {
+    "title": "Lexical Rules & Comments",
+    "chapter": "03 · Language Reference",
+    "section": "Language & Semantics",
+    "href": "/docs/language#lexical-rules-comments",
+    "snippet": "- Line comments start with -- and run to the end of the line. - Identifiers use ASCII letters, digits, and (cannot start with a digit). - Qualified names join identifiers with . (e.g., ontology.cold dark matter, std.core.c). - Numbers support integers (42), decimals (73.04), and scientific notation (6.67430e-11). Use inf for infinity. - Always write explicit between a number and an identifier or function call (2 pi, never 2 pi — juxtaposition is rejected as P0107). - Attach unit exponents directly to the unit (2 kpc^2), or parenthesize the whole quantity ((2 kpc)^2). Writing 2 kpc ^ 2 with spaces is rejected (P0109)."
+  },
+  {
+    "title": "Imports",
+    "chapter": "03 · Language Reference",
+    "section": "Language & Semantics",
+    "href": "/docs/language#imports",
+    "snippet": "Place import statements at the top of a file, before any declarations. Workspace modules resolve relative to the workspace root (e.g., import helpers.models loads helpers/models.plumb). Standard library modules always begin with std. and cannot be shadowed by workspace files. Important notes on imports: - Imports are transitive and diamond-safe (if module C imports B which imports A, C sees A's exports, and importing both A and B deduplicates cleanly without P0121). - Selective import lists (import m (a, b as c)) accept unqualified identifiers only . Use a full import m when importing dotted assumption names (such as ontology.cold dark matter or stat.gaussian errors). - Importing a module brings its declarations into scope without adding its claim/compare obligations to the importing modul"
+  },
+  {
+    "title": "Built-In Units (Closed Table)",
+    "chapter": "03 · Language Reference",
+    "section": "Language & Semantics",
+    "href": "/docs/language#built-in-units-closed-table",
+    "snippet": "Plumb uses an explicit closed unit table so symbols like m (metre), mag (magnitude), Mpc (megaparsec), and MHz (megahertz) never collide. Automatic SI prefixes (like cm, mm, nm, ms) are not implicitly synthesized — express them in terms of the units below (e.g., 1e-3 s or 1e-2 m). Dimension Allowed unit symbols --- --- Dimensionless 1 (use Dimensionless in type annotations) Length m, km, um, AU, pc, kpc, Mpc, l Pl Time s, d (86400 s), yr (Julian year, 31557600 s) Frequency Hz, MHz, GHz Mass kg Energy J, eV, MeV, GeV, TeV Magnitude mag Temperature K Angle arcsec, mas, uas Compound units combine symbols with , /, and integer powers ^n: e.g., km/s/Mpc, kg m^2/s, m^3/kg/s^2, m/s^2."
+  },
+  {
+    "title": "Declarations",
+    "chapter": "03 · Language Reference",
+    "section": "Language & Semantics",
+    "href": "/docs/language#declarations",
+    "snippet": "convention — Exact Adopted Constants Conventions are exact point values (no uncertainty propagated). For empirical physical constants with uncertainties, use measurement (like m e codata2022 and G codata2022 in std.core). assumption — Typed Epistemic Premises Every assumption must declare one of five exact kinds: - PhysicalOntology — postulates physical entities or couplings (forbidden on raw measurement!) - RegimeApproximation — validity regime (flat FLRW, weak field, low redshift, etc.) - CalibrationAndInstrument — telescope/detector/anchor calibration model - StatisticalModel — likelihood or error distribution assumption - MathematicalPremise — mathematical regularity or remainder premise artifact — External Raw Data Files External data files are declared by path relative to the workspa"
+  },
+  {
+    "title": "Uncertainties, Biases & Selection",
+    "chapter": "04",
+    "section": "Language & Semantics",
+    "href": "/docs/biases-and-errors",
+    "snippet": "Every observable in Plumb carries an explicit affine forward model from physical truth to recorded numbers: x = \\mu + A\\epsilon + S u + W \\delta - \\mu is the central value (after any deterministic transform). - A\\epsilon is independent statistical noise (noise gaussian(...)). - S u are shared Gaussian nuisances (nuisance attached via shared ... along ...). - W \\delta are deterministic bounded systematics (bounded attached inline or via top-level shared ... along ...). Rule 1: Deterministic Bounds Never Enter Statistical Covariance (P0312) If a systematic error only has a worst-case limit (\"this calibration drift is at most \\pm 0.02\\text{ mag} \"), it is not a Gaussian random variable. Plumb forbids placing a bounded symbol inside a gaussian(...) covariance (P0312). Instead: - Use gaussian l"
+  },
+  {
+    "title": "Rule 1: Deterministic Bounds Never Enter Statistical Covariance (P0312)",
+    "chapter": "04 · Uncertainties & Biases",
+    "section": "Language & Semantics",
+    "href": "/docs/biases-and-errors#rule-1-deterministic-bounds-never-enter-statistical-covariance-p0312",
+    "snippet": "If a systematic error only has a worst-case limit (\"this calibration drift is at most \\pm 0.02\\text{ mag} \"), it is not a Gaussian random variable. Plumb forbids placing a bounded symbol inside a gaussian(...) covariance (P0312). Instead: - Use gaussian ldlt when there are no bounded systematics (only statistical noise + shared Gaussian nuisances). - Use bounded gaussian (or consistency graph) when bounded systematics are present. Plumb evaluates the exact best-case and worst-case \\chi^2 across the bounded box: - If every point in the box satisfies the budget - compared . - If no point in the box satisfies the budget - conflict . - If the box straddles the budget (some systematic shifts pass, others fail) - systematics limited , naming the exact limited by systematic(s)!"
+  },
+  {
+    "title": "Rule 2: Shared Biases Pool Coherently and Cancel Exactly",
+    "chapter": "04 · Uncertainties & Biases",
+    "section": "Language & Semantics",
+    "href": "/docs/biases-and-errors#rule-2-shared-biases-pool-coherently-and-cancel-exactly",
+    "snippet": "Plumb tracks every shared nuisance and top-level bounded systematic by its canonical defining symbol (even across module imports and as aliases). - When combining two measurements jointly (compare obs a, obs b theory): Shared Gaussian nuisances add the full rank-1 cross-covariance \\sigma^2 S S^T across both blocks (including off-diagonal terms!). Shared bounded systematics share one single \\delta coordinate across both observables. - When differencing two measurements (inference diff ... value obs b - obs a or compare obs b obs a): Their response vectors subtract! If both carry shared zp phot along 1 and shared ceph metal sys along 1, then 1 - 1 = 0 : both shared systematics cancel completely and exactly . Here is a complete runnable example demonstrating all three cases — coherent pooling"
+  },
+  {
+    "title": "Rule 3: Never Double-Count Nuisances (includes vs shared)",
+    "chapter": "04 · Uncertainties & Biases",
+    "section": "Language & Semantics",
+    "href": "/docs/biases-and-errors#rule-3-never-double-count-nuisances-includes-vs-shared",
+    "snippet": "Sometimes a published covariance matrix already marginalizes over a calibration nuisance. Declare that on the matrix artifact (and/or inside the JSON matrix's \"includes\" array): Plumb then enforces two automatic protections: 1. Same observable (P0315): Declaring shared zp cal on an observable whose covariance already includes zp cal is a compile-time error. 2. Cross-observable (UnknownDatasetDependence): Combining, stacking, or directly comparing Observable A (whose covariance includes zp cal, hiding its sensitivity vector) with Observable B (which either shared zp cal or also includes zp cal) is refused because the cross-covariance between A and B cannot be reconstructed. To combine them honestly, use statistical-only covariances plus explicit shared zp cal along ... on both!"
+  },
+  {
+    "title": "Rule 4: Selection Stages — Covariate Masks vs Outcome Truncation",
+    "chapter": "04 · Uncertainties & Biases",
+    "section": "Language & Semantics",
+    "href": "/docs/biases-and-errors#rule-4-selection-stages-covariate-masks-vs-outcome-truncation",
+    "snippet": "Plumb enforces stage ordering and distinguishes two kinds of row selection: 1. Covariate mask (select mask covariate <expr ): Drops rows based only on independent covariates (e.g., R 2 kpc or z < 1.5). Safe for Gaussian likelihoods — unless the mask secretly reads the measured outcome column (directly, through a def, or through an aliased table file), in which case Plumb detects the leak and refuses with UnconsumedBias! 2. Outcome truncation (select truncate observed <expr ): Drops rows based on the noisy measured value itself (e.g., Malmquist magnitude cut x < 24.5 mag). A plain Gaussian likelihood (gaussian ldlt / bounded gaussian) cannot ignore outcome truncation and refuses with Blocked(UnconsumedBias)."
+  },
+  {
+    "title": "Stacking Modules, Lineage & Indirect Contradictions",
+    "chapter": "05",
+    "section": "Language & Semantics",
+    "href": "/docs/composition-and-ladders",
+    "snippet": "Plumb is built so scientific knowledge stacks cleanly across modules — just like theorems stack in a proof assistant. Compositional Stacking Across Modules A module can import verified upstream modules, reuse their constants, formulas, assumptions, shared systematics, and observables, and stack new derived observables or comparisons on top: - Affine observable stacking: Write value obs b - obs a or value 2 obs a + obs b. Plumb automatically propagates noise covariances, pools or cancels shared nuisances and bounded systematics, and inherits every upstream assumption and valid when premise. - Explicit lineage (derived from): When a published summary (like SH0ES shoes 2022 h0) was inferred from earlier rungs (shoes 2022 mb0, shoes hubble flow aB, ngc4258 maser, lmc deb), declare derived from"
+  },
+  {
+    "title": "Compositional Stacking Across Modules",
+    "chapter": "05 · Composition & Ladders",
+    "section": "Language & Semantics",
+    "href": "/docs/composition-and-ladders#compositional-stacking-across-modules",
+    "snippet": "A module can import verified upstream modules, reuse their constants, formulas, assumptions, shared systematics, and observables, and stack new derived observables or comparisons on top: - Affine observable stacking: Write value obs b - obs a or value 2 obs a + obs b. Plumb automatically propagates noise covariances, pools or cancels shared nuisances and bounded systematics, and inherits every upstream assumption and valid when premise. - Explicit lineage (derived from): When a published summary (like SH0ES shoes 2022 h0) was inferred from earlier rungs (shoes 2022 mb0, shoes hubble flow aB, ngc4258 maser, lmc deb), declare derived from .... Plumb transitively collects every upstream assumption into the finding's AssumptionLedger and blocks downstream checks if an upstream obligation faile"
+  },
+  {
+    "title": "Roles Connect Models to Data",
+    "chapter": "05 · Composition & Ladders",
+    "section": "Language & Semantics",
+    "href": "/docs/composition-and-ladders#roles-connect-models-to-data",
+    "snippet": "A bridge targets a role , not a dataset, so stacking a new record onto an existing model needs no new bridge: declare the record with the role it measures and compare. Two mechanisms extend this across modules. Reductions: Reaching a Role the Theory Does Not Bridge A reduction is a reviewed map from roles to roles. When a comparison needs a role that no bridge of the theory targets, Plumb composes reductions from the roles the theory does produce (at most six deep), puts every reduction's grants on the ledger, and records the chain in bridge id. Here the theory only knows an expansion rate and an extra-radiation parameter; two reductions carry them to the measured product H 0 r d : <!-- plumb:check -- A bridge of the theory always outranks a reduction; two reductions that both reach the ro"
+  },
+  {
+    "title": "Automatic Graph Protections",
+    "chapter": "05 · Composition & Ladders",
+    "section": "Language & Semantics",
+    "href": "/docs/composition-and-ladders#automatic-graph-protections",
+    "snippet": "Before running statistics, Plumb builds a unified dependency graph across all loaded modules and enforces three strict guards: 1. Structural Cycles (P0330) Imports, defs, conventions, theories (including extends), bridges, reductions, observables, derived from, invariant claim targets, and scope ... after dependencies must form a DAG. Any loop — direct or spanning multiple files — is rejected at check time with P0330. 2. Circular Calibration (CircularCalibration) You cannot test a theory or observable against data that already fed into the model side. Plumb traces every underlying data leaf (exact content SHA-256 + column for tables, or defining symbol origin for literal observables) on both the observed side and the model side. If they overlap (for example, comparing cal anchor against a "
+  },
+  {
+    "title": "Indirect Contradictions & Minimal Conflict Cores (consistency_graph)",
+    "chapter": "05 · Composition & Ladders",
+    "section": "Language & Semantics",
+    "href": "/docs/composition-and-ladders#indirect-contradictions-minimal-conflict-cores-consistencygraph",
+    "snippet": "When testing a network of measurements against a multi-parameter theory over a compact parameter box (at p in [lo, hi], ...), consistency graph checks whether one single shared parameter point satisfies all measurements simultaneously within the budget: - Feasible - Compared: Plumb finds and certifies a concrete witness point (p 1, p 2, ...) inside the box whose certified upper bound \\chi^2 {\\text{hi}} \\le \\text{budget} , and records the witness in the receipt's measures. - Infeasible - Conflict(CertifiedEnclosure) + Minimal Conflict Core (MUS): Using exact convex QP primal/dual lower bounds plus outward-rounded interval branch-and-bound, Plumb proves \\min {\\theta \\in \\text{box}} \\chi^2(\\theta) \\text{budget} everywhere in the box — and then runs deterministic deletion-based minimization (m"
+  },
+  {
+    "title": "Verdicts, Receipts & CLI Reference",
+    "chapter": "06",
+    "section": "Verification & Tooling",
+    "href": "/docs/verdicts-and-receipts",
+    "snippet": "Plumb never collapses a physics audit into a single pass/fail percentage. Every obligation (claim, compare, or open) receives one explicit Disposition . Complete Table of Dispositions & expect Syntax You can assert the expected disposition right inside a claim or compare with expect ... (checked automatically by plumb validate): Disposition / Outcome expect syntax Meaning --- --- --- Evaluated(Compared) expect compared Empirical comparison succeeded and stayed within the acceptance budget. Evaluated(ConditionalResult) expect conditional result Theoretical or mathematical claim certified under its declared assumptions. Evaluated(Conflict) expect conflict exact witness<br expect conflict certified enclosure<br expect conflict declared budget exceeded Proven contradiction (exact point witness"
+  },
+  {
+    "title": "Complete Table of Dispositions & expect Syntax",
+    "chapter": "06 · Verdicts, Receipts & CLI",
+    "section": "Verification & Tooling",
+    "href": "/docs/verdicts-and-receipts#complete-table-of-dispositions-expect-syntax",
+    "snippet": "You can assert the expected disposition right inside a claim or compare with expect ... (checked automatically by plumb validate): Disposition / Outcome expect syntax Meaning --- --- --- Evaluated(Compared) expect compared Empirical comparison succeeded and stayed within the acceptance budget. Evaluated(ConditionalResult) expect conditional result Theoretical or mathematical claim certified under its declared assumptions. Evaluated(Conflict) expect conflict exact witness<br expect conflict certified enclosure<br expect conflict declared budget exceeded Proven contradiction (exact point witness, certified enclosure across the full domain/box, or fixed-point budget exceeded). Evaluated(NonIdentifiable) expect non identifiable Exact structural degeneracy / unbounded direction along a nonzero "
+  },
+  {
+    "title": "Receipt Format (plumb.receipt/v1)",
+    "chapter": "06 · Verdicts, Receipts & CLI",
+    "section": "Verification & Tooling",
+    "href": "/docs/verdicts-and-receipts#receipt-format-plumbreceiptv1",
+    "snippet": "Running plumb check target.plumb --out runs/attempt-1 writes: - runs/attempt-1/receipt.json - runs/attempt-1/report.md A receipt has two strictly separated parts: 1. envelope (AttemptEnvelope) — run metadata: attempt id, timestamp utc, plumb version, target, std lock sha256, inputs sha256, ir sha256, body sha256, and execution. 2. body (AuditBody, plumb.audit body/v1) — 100% deterministic across machines and timestamps: ir sha256, coverage (CoverageMatrix with exact counts per disposition class), findings (each with disposition, assumptions ledger, active biases, checker id, bridge id, and measures such as chi2, chi2.lo, chi2.hi, witness. , at.<param .lo, at.<param .hi, conflict core, conflict core.minimal, conflict core.size, conflict core.assumptions, chi2 min.lo, core.chi2 min.lo), and "
+  },
+  {
+    "title": "Comparing Two Receipts (plumb compare)",
+    "chapter": "06 · Verdicts, Receipts & CLI",
+    "section": "Verification & Tooling",
+    "href": "/docs/verdicts-and-receipts#comparing-two-receipts-plumb-compare",
+    "snippet": "plumb compare left/receipt.json right/receipt.json checks the union of all obligation IDs across both receipts (exiting 0 with per-obligation COMPARABLE or REFUSED lines, or structured JSON with --json). An obligation is Comparable when both receipts evaluated it to Compared on the exact same dataset (matching axis sha256, observation sha256, covariance sha256, conditioning, metric, unit, and active biases), while allowing candidate predictions (prediction sha256) to differ. Typical 2-model pattern: 1. Put shared artifacts and observables in data module.plumb. 2. Create model a.plumb and model b.plumb, each doing import data module and declaring compare main fit: my obs ... with the same obligation name main fit. 3. Run plumb check model a.plumb --out runs/a, plumb check model b.plumb --ou"
+  },
+  {
+    "title": "CLI Reference & Exit Codes",
+    "chapter": "06 · Verdicts, Receipts & CLI",
+    "section": "Verification & Tooling",
+    "href": "/docs/verdicts-and-receipts#cli-reference-exit-codes",
+    "snippet": "All commands support --json for machine-readable output. Command Purpose --- --- plumb check <file.plumb [--out <dir ] [--std <dir ] Check a .plumb module and optionally write an atomic receipt + report. plumb fmt <file.plumb ... [--check] Format one or more .plumb modules into canonical layout. plumb lock [path] [--check] Generate or verify plumb.lock (or std/lock.json for std). plumb validate [path] Verify lockfiles, strict JSON schemas, every module, and every expect. plumb trace <receipt.json [obligation] Print the full transitive assumption & bias chain for a receipt. plumb compare <left.json <right.json Run the comparability gate across two receipts. plumb show <receipt.json \\ checker \\ std.<module Summarize a receipt, describe a checker, or print a std module verbatim. plumb list ch"
+  },
+  {
+    "title": "Built-In Checkers & Diagnostics",
+    "chapter": "07",
+    "section": "Verification & Tooling",
+    "href": "/docs/checkers-and-diagnostics",
+    "snippet": "Built-In Claim Checkers (claim ... := by <method ) Method Best for What it certifies --- --- --- exact rational Exact arithmetic identities & inline table sums/products Exact rational arithmetic (Q) with zero rounding error. exact enumeration Finite discrete checks (e.g., Bell/CHSH local vertices) Exhaustive exact evaluation over finite sets. exact symbolic Polynomial & radical-field identities Symbolic equality/inequality in exact polynomial/radical form. exact scaling Structural non-identifiability (forall s in (0, inf), invariant bridge under ...) Exact multiplicative scaling invariance (even through integrals like I flat). exact witness Existential or counterexample witnesses (witness x := ...) Exact evaluation of the supplied witness point. sos certificate Global polynomial positivity"
+  },
+  {
+    "title": "Built-In Claim Checkers (claim ... := by <method>)",
+    "chapter": "07 · Checkers & Diagnostics",
+    "section": "Verification & Tooling",
+    "href": "/docs/checkers-and-diagnostics#built-in-claim-checkers-claim-by-method",
+    "snippet": "Method Best for What it certifies --- --- --- exact rational Exact arithmetic identities & inline table sums/products Exact rational arithmetic (Q) with zero rounding error. exact enumeration Finite discrete checks (e.g., Bell/CHSH local vertices) Exhaustive exact evaluation over finite sets. exact symbolic Polynomial & radical-field identities Symbolic equality/inequality in exact polynomial/radical form. exact scaling Structural non-identifiability (forall s in (0, inf), invariant bridge under ...) Exact multiplicative scaling invariance (even through integrals like I flat). exact witness Existential or counterexample witnesses (witness x := ...) Exact evaluation of the supplied witness point. sos certificate Global polynomial positivity Sum-of-squares positivity certificate. finite mono"
+  },
+  {
+    "title": "Built-In Compare Checkers (compare ... := by <method>)",
+    "chapter": "07 · Checkers & Diagnostics",
+    "section": "Verification & Tooling",
+    "href": "/docs/checkers-and-diagnostics#built-in-compare-checkers-compare-by-method",
+    "snippet": "Method Best for What it certifies --- --- --- gaussian ldlt Point comparisons with Gaussian noise + shared Gaussian nuisances (no bounded systematics) Exact rational/interval LDL^T SPD check and \\chi^2 / pull evaluation; refuses unconsumed bounded systematics or outcome truncation. bounded gaussian Point comparisons with Gaussian noise + deterministic bounded systematics Exact LDL^T combined with box/vertex evaluation over bounded systematics (compared, conflict, or systematics limited). consistency graph Multi-observable networks over compact parameter boxes (at p in [lo, hi]) Certified joint feasibility witness OR proven Conflict(CertifiedEnclosure) with deterministic Minimal Conflict Core (MUS). gaussian bound Scalar Gaussian upper/lower bound tests (e.g., Bell/CHSH without post-selecti"
+  },
+  {
+    "title": "Common Diagnostic Codes (plumb explain <CODE>)",
+    "chapter": "07 · Checkers & Diagnostics",
+    "section": "Verification & Tooling",
+    "href": "/docs/checkers-and-diagnostics#common-diagnostic-codes-plumb-explain-code",
+    "snippet": "Code Name Quick fix --- --- --- P0107 Juxtaposition Insert between a number and an identifier or call (2 pi, not 2 pi). P0108 MixedChain Keep comparison chains monotonic (0 <= x <= 1) or join with and. P0109 LooseUnit Attach exponents directly to the unit (2 kpc^2) or parenthesize ((2 kpc)^2). P0120 UnresolvedName Check spelling/qualification or add the missing import. A Scalar[...] role, bridge target, or reduction input must be a declared role. P0121 DuplicateDefinition Rename the colliding symbol (watch out for std.core constants like c, h, G when import std.core is active — or use selective imports!). P0124 UnknownUnit Use a symbol from the closed unit table in plumb doc language (e.g., 1e-2 m instead of cm). P0207 MethodGoalMismatch Pick a verification method matching your goal shape "
+  },
+  {
+    "title": "Standard Library (std/) Reference",
+    "chapter": "08",
+    "section": "Verification & Tooling",
+    "href": "/docs/std-reference",
+    "snippet": "Plumb ships an independently verified, lockfile-pinned standard library (std/, verified by std/lock.json and embedded inside the plumb binary). To inspect the exact verbatim source of any std module from the CLI at any time, run: Core & Domain Foundations Module What it provides --- --- std.core Exact SI 2019 & IAU conventions (c : m/s, h : kg m^2/s, hbar : kg m^2/s, k B : J/K, AU : m, pc : m), CODATA 2022 point conventions (m e : kg, G : m^3/kg/s^2), roles codata.electron mass : kg and codata.newton G : m^3/kg/s^2 with their empirical CODATA 2022 measurements (m e codata2022, G codata2022), and assumptions (calibration.codata 2022, stat.codata gaussian). std.cosmology Imports std.core; defines E flat (z: Dimensionless) (Omega m: Dimensionless): Dimensionless and I flat (z: Dimensionless) "
+  },
+  {
+    "title": "Core & Domain Foundations",
+    "chapter": "08 · Standard Library (std/)",
+    "section": "Verification & Tooling",
+    "href": "/docs/std-reference#core-domain-foundations",
+    "snippet": "Module What it provides --- --- std.core Exact SI 2019 & IAU conventions (c : m/s, h : kg m^2/s, hbar : kg m^2/s, k B : J/K, AU : m, pc : m), CODATA 2022 point conventions (m e : kg, G : m^3/kg/s^2), roles codata.electron mass : kg and codata.newton G : m^3/kg/s^2 with their empirical CODATA 2022 measurements (m e codata2022, G codata2022), and assumptions (calibration.codata 2022, stat.codata gaussian). std.cosmology Imports std.core; defines E flat (z: Dimensionless) (Omega m: Dimensionless): Dimensionless and I flat (z: Dimensionless) (Omega m: Dimensionless): Dimensionless; declares roles cosmo.hubble constant : km/s/Mpc, cosmo.drag horizon : Mpc, cosmo.omega m : Dimensionless, and the BAO distance ratios bao.d m over r d, bao.d h over r d, bao.d v over r d (all Dimensionless). std.ato"
+  },
+  {
+    "title": "The Astronomical & Cosmological Distance Ladder",
+    "chapter": "08 · Standard Library (std/)",
+    "section": "Verification & Tooling",
+    "href": "/docs/std-reference#the-astronomical-cosmological-distance-ladder",
+    "snippet": "Plumb's std/ builds both branches of the Hubble constant ( H 0 ) ladder cleanly from first principles: std.astronomy.parallax - Assumptions: calibration.gaia edr3 zp model, calibration.ngc4258 maser disk, calibration.lmc deb sb, stat.gaussian geometric, stat.box bound modeling. - Shared bounded systematic: gaia edr3 zp : abs(delta) <= 0.015 mas. - Functions: - parallax from mu (mu: mag): mas - distance from mu (mu: mag): Mpc - Roles: astro.distance megamaser : Mpc, astro.modulus lmc : mag. - Measurements (zero PhysicalOntology): - ngc4258 maser: Scalar[astro.distance megamaser]: 7.576 \\pm 0.082\\text{ (stat)} \\pm 0.076\\text{ (bounded sys) Mpc} . - lmc deb: Scalar[astro.modulus lmc]: 18.477 \\pm 0.004\\text{ (stat)} \\pm 0.026\\text{ (bounded sys) mag} . std.astronomy.cepheids - Assumptions: cal"
+  },
+  {
+    "title": "Stacking Your Own Check on std/",
+    "chapter": "08 · Standard Library (std/)",
+    "section": "Verification & Tooling",
+    "href": "/docs/std-reference#stacking-your-own-check-on-std",
+    "snippet": "You can import any std/ module directly without copying numbers or data files: <!-- plumb:check --"
+  }
+]

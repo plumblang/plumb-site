@@ -1,0 +1,631 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import BaseLayout from './BaseLayout.astro';
+
+interface Heading {
+  depth: number;
+  slug: string;
+  text: string;
+}
+
+interface Props {
+  title: string;
+  description: string;
+  chapter?: number;
+  section?: string;
+  currentSlug?: string;
+  docs: CollectionEntry<'docs'>[];
+  headings?: Heading[];
+  prev?: CollectionEntry<'docs'>;
+  next?: CollectionEntry<'docs'>;
+}
+
+const {
+  title,
+  description,
+  chapter,
+  section,
+  currentSlug,
+  docs,
+  headings = [],
+  prev,
+  next,
+} = Astro.props;
+
+const sortedDocs = [...docs].sort((a, b) => a.data.order - b.data.order);
+const groups = ['Fundamentals', 'Language & Semantics', 'Verification & Tooling'].map((name) => ({
+  name,
+  items: sortedDocs.filter((d) => d.data.section === name),
+}));
+const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
+---
+
+<BaseLayout title={`${title} — Plumb Docs`} description={description} active="docs">
+  <div class="container-wide docs-shell">
+    <!-- Left sidebar -->
+    <aside class="docs-sidebar" aria-label="Documentation navigation">
+      <div class="docs-sidebar-sticky">
+        <div class="docs-search">
+          <label for="docs-search-input" class="sr-only">Search documentation</label>
+          <input
+            id="docs-search-input"
+            type="search"
+            placeholder="Search docs… (/)"
+            autocomplete="off"
+          />
+          <div id="docs-search-results" class="search-results" hidden></div>
+        </div>
+
+        <nav class="docs-nav">
+          <a
+            href="/docs"
+            class:list={['docs-nav-overview', !currentSlug && 'is-active']}
+          >
+            <span class="mono nav-ch">00</span>
+            <span>Documentation Index</span>
+          </a>
+
+          {groups.map((group) => (
+            <div class="docs-nav-group">
+              <div class="docs-nav-group-label mono">{group.name}</div>
+              <ul>
+                {group.items.map((item) => (
+                  <li>
+                    <a
+                      href={`/docs/${item.id}`}
+                      class:list={['docs-nav-link', currentSlug === item.id && 'is-active']}
+                    >
+                      <span class="mono nav-ch">0{item.data.chapter}</span>
+                      <span>{item.data.shortTitle}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </nav>
+
+        <div class="docs-agent-box">
+          <div class="mono docs-agent-label">AI Agents &amp; Offline</div>
+          <div class="docs-agent-links">
+            <a href="/llms.txt" class="mono">/llms.txt</a>
+            <a href="/llms-full.txt" class="mono">/llms-full.txt</a>
+          </div>
+          <p>Also embedded offline via <code>plumb doc</code>.</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main documentation column -->
+    <article class="docs-main">
+      <header class="docs-header">
+        <div class="docs-breadcrumb mono">
+          <a href="/docs">Docs</a>
+          {section && (
+            <>
+              <span>/</span>
+              <span>{section}</span>
+            </>
+          )}
+          {chapter !== undefined && (
+            <>
+              <span>/</span>
+              <span>Chapter 0{chapter}</span>
+            </>
+          )}
+        </div>
+        <h1>{title}</h1>
+        <p class="docs-lead">{description}</p>
+      </header>
+
+      <div class="prose" data-doc-prose>
+        <slot />
+      </div>
+
+      {(prev || next) && (
+        <nav class="docs-pager" aria-label="Chapter pagination">
+          {prev ? (
+            <a href={`/docs/${prev.id}`} class="pager-card pager-prev">
+              <span class="mono pager-dir">← Previous · 0{prev.data.chapter}</span>
+              <span class="pager-title">{prev.data.shortTitle}</span>
+            </a>
+          ) : (
+            <div />
+          )}
+          {next ? (
+            <a href={`/docs/${next.id}`} class="pager-card pager-next">
+              <span class="mono pager-dir">Next · 0{next.data.chapter} →</span>
+              <span class="pager-title">{next.data.shortTitle}</span>
+            </a>
+          ) : (
+            <div />
+          )}
+        </nav>
+      )}
+    </article>
+
+    <!-- Right On-This-Page TOC -->
+    <aside class="docs-toc" aria-label="On this page">
+      {tocHeadings.length > 0 && (
+        <div class="docs-toc-sticky">
+          <div class="mono docs-toc-title">On this page</div>
+          <ul>
+            {tocHeadings.map((h) => (
+              <li class:list={[h.depth === 3 && 'is-sub']}>
+                <a href={`#${h.slug}`}>{h.text}</a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </aside>
+  </div>
+</BaseLayout>
+
+<script is:inline>
+  (() => {
+    // 1. Decorate Shiki markdown <pre> blocks inside docs prose with language bar + Copy button
+    const prose = document.querySelector('[data-doc-prose]');
+    if (prose) {
+      prose.querySelectorAll('pre.astro-code, pre.shiki').forEach((pre) => {
+        if (pre.closest('.code-frame') || pre.closest('.doc-code-wrap')) return;
+        const lang = pre.getAttribute('data-language') || 'text';
+        const codeText = pre.textContent || '';
+        const wrap = document.createElement('div');
+        wrap.className = 'doc-code-wrap';
+
+        const bar = document.createElement('div');
+        bar.className = 'doc-code-bar';
+
+        const label = document.createElement('span');
+        label.textContent = lang;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'copy-btn';
+        btn.textContent = 'Copy';
+        btn.setAttribute('data-copy', codeText.trimEnd());
+
+        bar.appendChild(label);
+        bar.appendChild(btn);
+        pre.parentNode?.insertBefore(wrap, pre);
+        wrap.appendChild(bar);
+        wrap.appendChild(pre);
+      });
+    }
+
+    // 2. Client-side instant documentation search
+    const input = document.getElementById('docs-search-input');
+    const resultsEl = document.getElementById('docs-search-results');
+    if (!input || !resultsEl) return;
+
+    let indexPromise = null;
+    const loadIndex = () => {
+      if (!indexPromise) {
+        indexPromise = fetch('/docs-search.json')
+          .then((r) => r.json())
+          .catch(() => []);
+      }
+      return indexPromise;
+    };
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === '/' && document.activeElement?.tagName !== 'INPUT') {
+        e.preventDefault();
+        input.focus();
+      } else if (e.key === 'Escape' && document.activeElement === input) {
+        input.blur();
+        resultsEl.hidden = true;
+      }
+    });
+
+    input.addEventListener('focus', () => {
+      loadIndex();
+    });
+
+    input.addEventListener('input', async () => {
+      const q = input.value.trim().toLowerCase();
+      if (!q) {
+        resultsEl.hidden = true;
+        resultsEl.innerHTML = '';
+        return;
+      }
+      const items = await loadIndex();
+      const terms = q.split(/\s+/).filter(Boolean);
+      const matches = items
+        .map((item) => {
+          const hayTitle = item.title.toLowerCase();
+          const hayBody = `${item.chapter} ${item.snippet}`.toLowerCase();
+          let score = 0;
+          for (const t of terms) {
+            if (hayTitle.includes(t)) score += 4;
+            else if (hayBody.includes(t)) score += 1;
+            else return null;
+          }
+          return { item, score };
+        })
+        .filter(Boolean)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 7);
+
+      resultsEl.innerHTML = '';
+      if (matches.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'search-empty';
+        empty.textContent = 'No matching sections.';
+        resultsEl.appendChild(empty);
+      } else {
+        for (const { item } of matches) {
+          const a = document.createElement('a');
+          a.href = item.href;
+          a.className = 'search-hit';
+          const meta = document.createElement('span');
+          meta.className = 'mono search-hit-meta';
+          meta.textContent = item.chapter;
+          const title = document.createElement('span');
+          title.className = 'search-hit-title';
+          title.textContent = item.title;
+          a.appendChild(meta);
+          a.appendChild(title);
+          resultsEl.appendChild(a);
+        }
+      }
+      resultsEl.hidden = false;
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!(e.target instanceof Element)) return;
+      if (!e.target.closest('.docs-search')) {
+        resultsEl.hidden = true;
+      }
+    });
+  })();
+</script>
+
+<style>
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    border: 0;
+  }
+
+  .docs-shell {
+    display: grid;
+    grid-template-columns: 256px minmax(0, 1fr) 216px;
+    gap: 2.75rem;
+    align-items: start;
+    padding-block: 2.5rem 4.5rem;
+  }
+
+  /* Left sidebar */
+  .docs-sidebar-sticky {
+    position: sticky;
+    top: 5.25rem;
+    max-height: calc(100vh - 6.5rem);
+    overflow-y: auto;
+    padding-right: 0.75rem;
+  }
+
+  .docs-search {
+    position: relative;
+    margin-bottom: 1.4rem;
+  }
+
+  .docs-search input {
+    width: 100%;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.78rem;
+    padding: 0.52rem 0.7rem;
+    border: 1px solid var(--rule);
+    background: var(--bg-elevated);
+    color: var(--fg);
+    outline: none;
+  }
+
+  .docs-search input:focus {
+    border-color: var(--rule-strong);
+  }
+
+  .search-results {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% + 4px);
+    z-index: 30;
+    border: 1px solid var(--rule-strong);
+    background: var(--bg-elevated);
+    max-height: 20rem;
+    overflow-y: auto;
+  }
+
+  :global(.search-hit) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.12rem;
+    padding: 0.55rem 0.7rem;
+    border-bottom: 1px solid var(--rule-subtle);
+    text-decoration: none;
+  }
+
+  :global(.search-hit:last-child) {
+    border-bottom: none;
+  }
+
+  :global(.search-hit:hover) {
+    background: var(--bg-subtle);
+  }
+
+  :global(.search-hit-meta) {
+    font-size: 0.66rem;
+    color: var(--fg-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  :global(.search-hit-title) {
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--fg);
+  }
+
+  :global(.search-empty) {
+    padding: 0.65rem 0.75rem;
+    font-size: 0.8rem;
+    color: var(--fg-faint);
+  }
+
+  .docs-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  .docs-nav-overview,
+  .docs-nav-link {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    font-size: 0.86rem;
+    color: var(--fg-muted);
+    text-decoration: none;
+    padding: 0.34rem 0.55rem;
+    border-left: 2px solid transparent;
+    transition: color 100ms ease, border-color 100ms ease, background-color 100ms ease;
+  }
+
+  .docs-nav-overview:hover,
+  .docs-nav-link:hover {
+    color: var(--fg);
+    background: var(--bg-subtle);
+  }
+
+  .docs-nav-overview.is-active,
+  .docs-nav-link.is-active {
+    color: var(--fg);
+    font-weight: 500;
+    border-left-color: var(--rule-strong);
+    background: var(--bg-elevated);
+  }
+
+  .nav-ch {
+    font-size: 0.72rem;
+    color: var(--fg-faint);
+    flex-shrink: 0;
+  }
+
+  .docs-nav-group-label {
+    font-size: 0.68rem;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--fg-faint);
+    padding: 0 0.55rem 0.35rem;
+  }
+
+  .docs-nav-group ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.12rem;
+  }
+
+  .docs-agent-box {
+    margin-top: 1.75rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--rule);
+  }
+
+  .docs-agent-label {
+    font-size: 0.68rem;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--fg-faint);
+    margin-bottom: 0.45rem;
+  }
+
+  .docs-agent-links {
+    display: flex;
+    gap: 0.75rem;
+    margin-bottom: 0.45rem;
+  }
+
+  .docs-agent-links a {
+    font-size: 0.76rem;
+    color: var(--fg);
+  }
+
+  .docs-agent-box p {
+    margin: 0;
+    font-size: 0.78rem;
+    color: var(--fg-muted);
+  }
+
+  .docs-agent-box code {
+    font-size: 0.85em;
+  }
+
+  /* Main content column */
+  .docs-main {
+    min-width: 0;
+    max-width: 78ch;
+  }
+
+  .docs-header {
+    padding-bottom: 1.6rem;
+    margin-bottom: 2rem;
+    border-bottom: 1px solid var(--rule-strong);
+  }
+
+  .docs-breadcrumb {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--fg-faint);
+    margin-bottom: 0.7rem;
+  }
+
+  .docs-breadcrumb a {
+    text-decoration: none;
+  }
+
+  .docs-breadcrumb a:hover {
+    color: var(--fg);
+  }
+
+  .docs-header h1 {
+    margin: 0 0 0.75rem;
+    font-size: clamp(1.75rem, 3vw, 2.35rem);
+    font-weight: 600;
+    line-height: 1.12;
+    letter-spacing: -0.028em;
+  }
+
+  .docs-lead {
+    margin: 0;
+    font-size: 1rem;
+    color: var(--fg-muted);
+    line-height: 1.6;
+  }
+
+  /* Pagination */
+  .docs-pager {
+    margin-top: 3.5rem;
+    padding-top: 1.75rem;
+    border-top: 1px solid var(--rule);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .pager-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--rule);
+    background: var(--bg-elevated);
+    text-decoration: none;
+    transition: border-color 120ms ease;
+  }
+
+  .pager-card:hover {
+    border-color: var(--rule-strong);
+  }
+
+  .pager-next {
+    text-align: right;
+  }
+
+  .pager-dir {
+    font-size: 0.7rem;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--fg-faint);
+  }
+
+  .pager-title {
+    font-size: 0.94rem;
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  /* Right TOC */
+  .docs-toc-sticky {
+    position: sticky;
+    top: 5.25rem;
+    max-height: calc(100vh - 6.5rem);
+    overflow-y: auto;
+    border-left: 1px solid var(--rule);
+    padding-left: 1rem;
+  }
+
+  .docs-toc-title {
+    font-size: 0.68rem;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--fg-faint);
+    margin-bottom: 0.75rem;
+  }
+
+  .docs-toc ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .docs-toc li.is-sub {
+    padding-left: 0.7rem;
+  }
+
+  .docs-toc a {
+    font-size: 0.79rem;
+    line-height: 1.4;
+    color: var(--fg-muted);
+    text-decoration: none;
+  }
+
+  .docs-toc a:hover {
+    color: var(--fg);
+  }
+
+  @media (max-width: 1180px) {
+    .docs-shell {
+      grid-template-columns: 240px minmax(0, 1fr);
+    }
+
+    .docs-toc {
+      display: none;
+    }
+  }
+
+  @media (max-width: 860px) {
+    .docs-shell {
+      grid-template-columns: 1fr;
+      gap: 2rem;
+    }
+
+    .docs-sidebar-sticky {
+      position: static;
+      max-height: none;
+      padding-right: 0;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .docs-pager {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

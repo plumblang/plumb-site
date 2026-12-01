@@ -1,0 +1,769 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CodeFrame from '../components/CodeFrame.astro';
+import { SITE } from '../config/site';
+import { CASE_STUDIES, EXAMPLE_TABS, FOUR_PRINCIPLES, HERO_SNIPPET } from '../data/showcase';
+
+const pillClass = (kind: string) =>
+  kind === 'compared'
+    ? 'verdict-pill verdict-pill--compared'
+    : kind === 'conflict'
+      ? 'verdict-pill verdict-pill--conflict'
+      : 'verdict-pill verdict-pill--blocked';
+---
+
+<BaseLayout active="home">
+  <!-- 00 · HERO / WHAT IS PLUMB -->
+  <section class="hero" id="what-is-plumb">
+    <div class="container">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">00 · Formal Verification for Physics</p>
+          <h1>A strict referee for empirical and theoretical physics.</h1>
+          <p class="hero-lead">
+            <strong>Plumb</strong> is a verification language built for physicists and their AI
+            agents. Major errors in physics rarely come from arithmetic—they live in hidden
+            plumbing: smuggled theory ontology, deterministic bounds folded into random variance,
+            untracked shared biases, and circular calibration.
+          </p>
+          <p class="hero-sub">
+            Plumb makes every assumption, physical unit, covariance, bounded systematic, bridge, and
+            comparison explicit in <code>.plumb</code> modules—and emits deterministic,
+            tamper-evident verdicts instead of synthetic scores.
+          </p>
+
+          <div class="hero-actions">
+            <a href="/download" class="btn btn-primary">
+              Download <span class="btn-tag">placeholder</span>
+            </a>
+            <a href="/docs" class="btn btn-secondary">Read Documentation →</a>
+          </div>
+
+          <dl class="hero-facts">
+            <div>
+              <dt>Source</dt>
+              <dd><code>.plumb</code> modules + lockfile-pinned JSON data</dd>
+            </div>
+            <div>
+              <dt>Kernels</dt>
+              <dd>Exact rationals, intervals, LDLᵀ, certified quadrature, MUS</dd>
+            </div>
+            <div>
+              <dt>License</dt>
+              <dd>{SITE.license} · Open Source</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="hero-code-col">
+          <CodeFrame code={HERO_SNIPPET.code} filename={HERO_SNIPPET.filename} lang="plumb" />
+          <div class="receipt-strip">
+            <div class="receipt-head">
+              <span class="verdict-pill verdict-pill--conflict">Conflict · certified_enclosure</span>
+              <span class="mono receipt-cmd">plumb check std/cosmology/hubble_ladder.plumb</span>
+            </div>
+            <p class="receipt-body tabular">
+              <code>planck_vs_shoes_h0</code> — exact marginal minimum
+              <code>chi2 = 322624 / 13117 ≈ 24.596 &gt; 16</code> certified over the entire box
+              <code>H0 ∈ [60, 80] km/s/Mpc</code>.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 01 · FOUR NON-NEGOTIABLE GUARANTEES -->
+  <section class="section-block">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <p class="eyebrow">01 · What It Enforces</p>
+          <h2>Four rules, checked mechanically.</h2>
+        </div>
+        <p>
+          Scientific meaning lives entirely in <code>.plumb</code> files stacked on an independently
+          verified standard library (<code>std/</code>). External JSON files hold raw numbers only,
+          pinned by exact-byte SHA-256 hashes in <code>plumb.lock</code>.
+        </p>
+      </div>
+
+      <div class="principles-grid">
+        {FOUR_PRINCIPLES.map((item) => (
+          <article class="principle-card">
+            <span class="principle-index mono">{item.index}</span>
+            <h3>{item.title}</h3>
+            <p>{item.body}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 · INTERACTIVE EXAMPLES -->
+  <section class="section-block" id="examples">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <p class="eyebrow">02 · Examples</p>
+          <h2>See the language at work.</h2>
+        </div>
+        <p>
+          Every snippet below is valid Plumb syntax highlighted directly by the compiler’s TextMate
+          grammar—showing how assumptions, bounded systematics, exact rational claims, and lineage
+          refusals read in practice.
+        </p>
+      </div>
+
+      <div class="example-tabs" data-example-tabs>
+        <div class="tab-list" role="tablist" aria-label="Plumb language examples">
+          {EXAMPLE_TABS.map((tab, idx) => (
+            <button
+              type="button"
+              role="tab"
+              class:list={['tab-btn', idx === 0 && 'is-active']}
+              aria-selected={idx === 0 ? 'true' : 'false'}
+              aria-controls={`panel-${tab.id}`}
+              id={`tab-${tab.id}`}
+              data-tab-target={tab.id}
+            >
+              <span class="mono tab-num">{tab.index}</span>
+              <span>{tab.label}</span>
+            </button>
+          ))}
+        </div>
+
+        <div class="tab-panels">
+          {EXAMPLE_TABS.map((tab, idx) => (
+            <div
+              role="tabpanel"
+              id={`panel-${tab.id}`}
+              aria-labelledby={`tab-${tab.id}`}
+              class:list={['tab-panel', idx !== 0 && 'is-hidden']}
+              data-tab-panel={tab.id}
+            >
+              <div class="example-layout">
+                <div class="example-notes">
+                  <p class="example-summary">{tab.summary}</p>
+                  <div class="verdict-box">
+                    <span class={pillClass(tab.verdict.kind)}>{tab.verdict.badge}</span>
+                    <p>{tab.verdict.detail}</p>
+                  </div>
+                  <a href="/docs/language" class="text-link mono">
+                    Explore full syntax in the Language Reference →
+                  </a>
+                </div>
+                <div class="example-code">
+                  <CodeFrame code={tab.code} filename={tab.filename} lang="plumb" />
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 · CASE STUDIES ACROSS FOUR FIELDS -->
+  <section class="section-block" id="case-studies">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <p class="eyebrow">03 · Case Studies</p>
+          <h2>Four fields, verified end-to-end.</h2>
+        </div>
+        <p>
+          Plumb ships working modules across cosmology, quantum foundations, particle physics, and
+          quantum gravity. Each case study below is excerpted directly from the repository’s
+          verified suite.
+        </p>
+      </div>
+
+      <div class="case-list">
+        {CASE_STUDIES.map((cs) => (
+          <article class="case-row">
+            <div class="case-meta">
+              <div class="case-eyebrow">
+                <span class="mono case-num">{cs.index}</span>
+                <span class="mono case-field">{cs.field}</span>
+              </div>
+              <h3>{cs.title}</h3>
+              <p class="case-question">{cs.question}</p>
+
+              <div class="case-trap">
+                <span class="mono case-label">Hidden plumbing trap</span>
+                <p>{cs.plumbingTrap}</p>
+              </div>
+
+              <div class="case-verdicts">
+                <div class="case-verdict-item">
+                  <span class={pillClass(cs.verdict.kind)}>{cs.verdict.badge}</span>
+                  <p>{cs.verdict.detail}</p>
+                </div>
+                {cs.secondaryVerdict && (
+                  <div class="case-verdict-item">
+                    <span class={pillClass(cs.secondaryVerdict.kind)}>
+                      {cs.secondaryVerdict.badge}
+                    </span>
+                    <p>{cs.secondaryVerdict.detail}</p>
+                  </div>
+                )}
+              </div>
+
+              <a
+                href={`${SITE.project.githubUrl}/blob/main/${cs.sourceFile}`}
+                class="text-link mono"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                View {cs.sourceFile} on GitHub ↗
+              </a>
+            </div>
+
+            <div class="case-code">
+              <CodeFrame code={cs.code} filename={cs.sourceFile} lang="plumb" />
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 · DOWNLOAD PLACEHOLDER + DOCS / AGENT ACCESS -->
+  <section class="section-block" id="download">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <p class="eyebrow">04 · Install &amp; Documentation</p>
+          <h2>Pre-release binaries coming soon.</h2>
+        </div>
+        <p>
+          Plumb is currently pre-<code>0.1.0</code>. Standalone macOS, Linux, and Windows installers
+          will publish here on the first tagged release. Today, you can build the CLI from source
+          with Cargo or read the complete language guide online.
+        </p>
+      </div>
+
+      <div class="install-grid">
+        <div class="install-card">
+          <div class="install-card-head">
+            <span class="mono eyebrow">Installer · Placeholder</span>
+            <span class="verdict-pill verdict-pill--blocked">{SITE.versionStatus}</span>
+          </div>
+          <h3>Prebuilt single binary</h3>
+          <p>
+            Once <code>v0.1.0</code> ships, install without Rust via shell installer, Homebrew, or
+            WinGet.
+          </p>
+          <CodeFrame
+            lang="sh"
+            filename="placeholder — available at v0.1.0"
+            code={`# Placeholder installer URL (pending v0.1.0 release & domain)
+curl -LsSf https://${SITE.domain}/install.sh | sh`}
+          />
+          <div class="install-card-actions">
+            <a href="/download" class="btn btn-primary">Download Page →</a>
+            <a
+              href={SITE.project.releasesUrl}
+              class="btn btn-secondary"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              GitHub Releases ↗
+            </a>
+          </div>
+        </div>
+
+        <div class="install-card">
+          <div class="install-card-head">
+            <span class="mono eyebrow">Available Today</span>
+            <span class="verdict-pill verdict-pill--compared">Source Build</span>
+          </div>
+          <h3>Build from source &amp; read the guide</h3>
+          <p>
+            Every chapter of the online documentation is also embedded directly in the binary via
+            <code>plumb doc</code> and exported for AI agents at <code>/llms.txt</code>.
+          </p>
+          <CodeFrame
+            lang="sh"
+            filename="terminal"
+            code={`git clone ${SITE.project.githubUrl}.git
+cd plumb
+cargo run --locked --bin plumb -- validate
+cargo run --locked --bin plumb -- doc quickstart`}
+          />
+          <div class="install-card-actions">
+            <a href="/docs" class="btn btn-secondary">Full Documentation →</a>
+            <a href="/llms.txt" class="btn btn-secondary">/llms.txt</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script is:inline>
+  (() => {
+    const root = document.querySelector('[data-example-tabs]');
+    if (!root) return;
+    const buttons = root.querySelectorAll('[data-tab-target]');
+    const panels = root.querySelectorAll('[data-tab-panel]');
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-tab-target');
+        buttons.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('is-active', active);
+          b.setAttribute('aria-selected', String(active));
+        });
+        panels.forEach((p) => {
+          p.classList.toggle('is-hidden', p.getAttribute('data-tab-panel') !== target);
+        });
+      });
+    });
+  })();
+</script>
+
+<style>
+  .hero {
+    padding-block: 4.5rem 5rem;
+  }
+
+  .hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+    gap: 3rem;
+    align-items: start;
+  }
+
+  .hero-copy h1 {
+    margin: 0.65rem 0 1.25rem;
+    font-size: clamp(2.15rem, 4vw, 3.2rem);
+    font-weight: 600;
+    line-height: 1.07;
+    letter-spacing: -0.032em;
+  }
+
+  .hero-lead {
+    margin: 0 0 1rem;
+    font-size: 1.04rem;
+    line-height: 1.65;
+    color: var(--fg);
+  }
+
+  .hero-sub {
+    margin: 0 0 1.75rem;
+    font-size: 0.95rem;
+    color: var(--fg-muted);
+    line-height: 1.65;
+  }
+
+  .hero-sub code {
+    font-size: 0.85em;
+    background: var(--bg-subtle);
+    border: 1px solid var(--rule-subtle);
+    padding: 0.08rem 0.3rem;
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 2.25rem;
+  }
+
+  .btn-tag {
+    font-size: 0.66rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    opacity: 0.7;
+    border-left: 1px solid currentColor;
+    padding-left: 0.48rem;
+  }
+
+  .hero-facts {
+    margin: 0;
+    padding-top: 1.4rem;
+    border-top: 1px solid var(--rule);
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+
+  .hero-facts dt {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--fg-faint);
+    margin-bottom: 0.3rem;
+  }
+
+  .hero-facts dd {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--fg-muted);
+    line-height: 1.45;
+  }
+
+  .hero-code-col {
+    min-width: 0;
+  }
+
+  .receipt-strip {
+    border: 1px solid var(--rule);
+    border-top: none;
+    background: var(--bg-elevated);
+    padding: 1rem 1.15rem;
+  }
+
+  .receipt-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    margin-bottom: 0.6rem;
+  }
+
+  .receipt-cmd {
+    font-size: 0.72rem;
+    color: var(--fg-faint);
+  }
+
+  .receipt-body {
+    margin: 0;
+    font-size: 0.84rem;
+    color: var(--fg-muted);
+    line-height: 1.55;
+  }
+
+  .receipt-body code {
+    font-size: 0.84em;
+    color: var(--fg);
+  }
+
+  /* Four principles grid */
+  .principles-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-top: 1px solid var(--rule-strong);
+    border-left: 1px solid var(--rule);
+  }
+
+  .principle-card {
+    padding: 1.6rem 1.4rem;
+    border-right: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+    background: var(--bg-elevated);
+  }
+
+  .principle-index {
+    display: inline-block;
+    font-size: 0.74rem;
+    color: var(--fg-faint);
+    margin-bottom: 0.85rem;
+  }
+
+  .principle-card h3 {
+    margin: 0 0 0.65rem;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.015em;
+  }
+
+  .principle-card p {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--fg-muted);
+    line-height: 1.6;
+  }
+
+  /* Example tabs */
+  .tab-list {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border: 1px solid var(--rule);
+    border-bottom: none;
+    background: var(--bg-subtle);
+  }
+
+  .tab-btn {
+    appearance: none;
+    border: none;
+    border-right: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+    background: transparent;
+    color: var(--fg-muted);
+    font-family: inherit;
+    font-size: 0.84rem;
+    font-weight: 500;
+    text-align: left;
+    padding: 0.9rem 1rem;
+    display: flex;
+    align-items: baseline;
+    gap: 0.55rem;
+    cursor: pointer;
+    transition: background-color 120ms ease, color 120ms ease;
+  }
+
+  .tab-btn:last-child {
+    border-right: none;
+  }
+
+  .tab-btn:hover {
+    color: var(--fg);
+    background: var(--bg-elevated);
+  }
+
+  .tab-btn.is-active {
+    background: var(--bg-elevated);
+    color: var(--fg);
+    border-bottom-color: transparent;
+    box-shadow: inset 0 2px 0 var(--rule-strong);
+  }
+
+  .tab-num {
+    font-size: 0.72rem;
+    color: var(--fg-faint);
+  }
+
+  .tab-panels {
+    border: 1px solid var(--rule);
+    border-top: none;
+    background: var(--bg-elevated);
+    padding: 1.75rem;
+  }
+
+  .tab-panel.is-hidden {
+    display: none;
+  }
+
+  .example-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr);
+    gap: 2rem;
+    align-items: start;
+  }
+
+  .example-summary {
+    margin: 0 0 1.25rem;
+    font-size: 0.94rem;
+    color: var(--fg);
+    line-height: 1.65;
+  }
+
+  .verdict-box {
+    border-left: 2px solid var(--rule-strong);
+    padding: 0.65rem 0 0.65rem 1rem;
+    margin-bottom: 1.4rem;
+  }
+
+  .verdict-box p {
+    margin: 0.55rem 0 0;
+    font-size: 0.85rem;
+    color: var(--fg-muted);
+    line-height: 1.55;
+  }
+
+  .example-code {
+    min-width: 0;
+  }
+
+  .text-link {
+    display: inline-block;
+    font-size: 0.78rem;
+    color: var(--fg);
+    text-decoration: none;
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 0.15rem;
+  }
+
+  .text-link:hover {
+    border-bottom-color: var(--rule-strong);
+  }
+
+  /* Case studies */
+  .case-list {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--rule-strong);
+  }
+
+  .case-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.22fr);
+    gap: 2.5rem;
+    padding-block: 2.75rem;
+    border-bottom: 1px solid var(--rule);
+    align-items: start;
+  }
+
+  .case-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    margin-bottom: 0.55rem;
+  }
+
+  .case-num {
+    font-size: 0.74rem;
+    color: var(--fg-faint);
+  }
+
+  .case-field {
+    font-size: 0.72rem;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    padding: 0.12rem 0.48rem;
+    border: 1px solid var(--rule);
+    color: var(--fg);
+  }
+
+  .case-meta h3 {
+    margin: 0 0 0.75rem;
+    font-size: 1.32rem;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+
+  .case-question {
+    margin: 0 0 1.15rem;
+    font-size: 0.94rem;
+    color: var(--fg);
+    line-height: 1.62;
+  }
+
+  .case-trap {
+    padding: 0.8rem 1rem;
+    background: var(--bg-elevated);
+    border: 1px solid var(--rule);
+    margin-bottom: 1.15rem;
+  }
+
+  .case-label {
+    display: block;
+    font-size: 0.69rem;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--fg-faint);
+    margin-bottom: 0.3rem;
+  }
+
+  .case-trap p {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--fg-muted);
+    line-height: 1.55;
+  }
+
+  .case-verdicts {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .case-verdict-item p {
+    margin: 0.35rem 0 0;
+    font-size: 0.84rem;
+    color: var(--fg-muted);
+    line-height: 1.5;
+  }
+
+  .case-code {
+    min-width: 0;
+  }
+
+  /* Install grid */
+  .install-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.75rem;
+  }
+
+  .install-card {
+    border: 1px solid var(--rule);
+    background: var(--bg-elevated);
+    padding: 1.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.95rem;
+    min-width: 0;
+  }
+
+  .install-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .install-card h3 {
+    margin: 0;
+    font-size: 1.18rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+
+  .install-card p {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--fg-muted);
+    line-height: 1.6;
+  }
+
+  .install-card code {
+    font-size: 0.84em;
+    background: var(--bg-subtle);
+    border: 1px solid var(--rule-subtle);
+    padding: 0.08rem 0.28rem;
+  }
+
+  .install-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.7rem;
+    margin-top: auto;
+    padding-top: 0.35rem;
+  }
+
+  @media (max-width: 1020px) {
+    .hero-grid,
+    .example-layout,
+    .case-row,
+    .install-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .principles-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .tab-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 640px) {
+    .hero {
+      padding-block: 3rem 3.5rem;
+    }
+
+    .hero-facts,
+    .principles-grid,
+    .tab-list {
+      grid-template-columns: 1fr;
+    }
+
+    .tab-btn {
+      border-right: none;
+    }
+
+    .tab-panels {
+      padding: 1.15rem;
+    }
+  }
+</style>
