@@ -33,7 +33,7 @@ function rehypeShortCodeNoWrap() {
 }
 
 export default defineConfig({
-  site: 'https://plumb-lang.org',
+  site: 'https://plumb-lang.sh',
   output: 'static',
   devToolbar: { enabled: false },
   image: {
