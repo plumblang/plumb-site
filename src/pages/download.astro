@@ -19,10 +19,9 @@ interface PlatformConfig {
   id: 'macos' | 'linux' | 'windows';
   label: string;
   script: CmdItem;
-  manager: CmdItem;
+  managers: CmdItem[];
   upcomingManagers: string[];
   archives: string;
-  cargoGit: CmdItem;
   rustup: { prompt: string; cmd: string };
 }
 
@@ -36,20 +35,12 @@ const PLATFORMS: PlatformConfig[] = [
       prompt: '$',
       cmd: `curl -LsSf https://${domain}/install.sh | sh`,
     },
-    manager: {
-      name: 'Homebrew',
-      tag,
-      prompt: '$',
-      cmd: 'brew install sprajs/tap/plumb',
-    },
-    upcomingManagers: ['crates.io (plumb-lang)', 'npm (plumb-lang)'],
+    managers: [
+      { name: 'Homebrew', tag, prompt: '$', cmd: 'brew install sprajs/tap/plumb' },
+      { name: 'Cargo', tag, prompt: '$', cmd: 'cargo install plumb-lang' },
+    ],
+    upcomingManagers: ['npm (plumb-lang)'],
     archives: 'Apple Silicon (arm64) · Intel (x86_64)',
-    cargoGit: {
-      name: 'Cargo (from Git tag)',
-      tag,
-      prompt: '$',
-      cmd: `cargo install --locked --git ${SITE.project.githubUrl} --tag ${tag}`,
-    },
     rustup: {
       prompt: '$',
       cmd: `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`,
@@ -64,20 +55,12 @@ const PLATFORMS: PlatformConfig[] = [
       prompt: '$',
       cmd: `curl -LsSf https://${domain}/install.sh | sh`,
     },
-    manager: {
-      name: 'Homebrew',
-      tag,
-      prompt: '$',
-      cmd: 'brew install sprajs/tap/plumb',
-    },
-    upcomingManagers: ['crates.io (plumb-lang)', 'npm (plumb-lang)'],
+    managers: [
+      { name: 'Homebrew', tag, prompt: '$', cmd: 'brew install sprajs/tap/plumb' },
+      { name: 'Cargo', tag, prompt: '$', cmd: 'cargo install plumb-lang' },
+    ],
+    upcomingManagers: ['npm (plumb-lang)'],
     archives: 'x86_64 · aarch64 (gnu + static musl)',
-    cargoGit: {
-      name: 'Cargo (from Git tag)',
-      tag,
-      prompt: '$',
-      cmd: `cargo install --locked --git ${SITE.project.githubUrl} --tag ${tag}`,
-    },
     rustup: {
       prompt: '$',
       cmd: `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`,
@@ -92,20 +75,17 @@ const PLATFORMS: PlatformConfig[] = [
       prompt: '>',
       cmd: `irm https://${domain}/install.ps1 | iex`,
     },
-    manager: {
-      name: 'Scoop',
-      tag,
-      prompt: '>',
-      cmd: 'scoop bucket add sprajs https://github.com/sprajs/scoop-bucket && scoop install sprajs/plumb',
-    },
-    upcomingManagers: ['WinGet', 'crates.io (plumb-lang)', 'npm (plumb-lang)'],
+    managers: [
+      {
+        name: 'Scoop',
+        tag,
+        prompt: '>',
+        cmd: 'scoop bucket add sprajs https://github.com/sprajs/scoop-bucket && scoop install sprajs/plumb',
+      },
+      { name: 'Cargo', tag, prompt: '>', cmd: 'cargo install plumb-lang' },
+    ],
+    upcomingManagers: ['WinGet', 'npm (plumb-lang)'],
     archives: 'x86_64 · ARM64 (.zip + .msi)',
-    cargoGit: {
-      name: 'Cargo (from Git tag)',
-      tag,
-      prompt: '>',
-      cmd: `cargo install --locked --git ${SITE.project.githubUrl} --tag ${tag}`,
-    },
     rustup: {
       prompt: '>',
       cmd: 'winget install Rustlang.Rustup',
@@ -198,30 +178,36 @@ plumb validate`;
         </div>
 
         <div class="group">
-          <div class="group-head">
-            <h2>{p.manager.name}</h2>
-            <span class="tag">{p.manager.tag}</span>
-          </div>
-          <div class="cmd-row" data-cmd-row data-cmd={p.manager.cmd}>
-            <button
-              type="button"
-              class="cmd-trigger"
-              data-cmd-trigger
-              aria-label={`Copy ${p.manager.name} install command`}
-              title="Click to copy"
-            >
-              <span class="cmd-prompt" aria-hidden="true">{p.manager.prompt}</span>
-              <code class="cmd-code">{p.manager.cmd}</code>
-            </button>
-            <button
-              type="button"
-              class="copy-btn cmd-copy"
-              data-cmd-copy
-              aria-label={`Copy ${p.manager.name} install command`}
-              title="Copy"
-            >
-              <CopyIcon />
-            </button>
+          <div class="pm-grid">
+            {p.managers.map((m) => (
+              <div class="pm-item">
+                <div class="group-head">
+                  <h2>{m.name}</h2>
+                  <span class="tag">{m.tag}</span>
+                </div>
+                <div class="cmd-row" data-cmd-row data-cmd={m.cmd}>
+                  <button
+                    type="button"
+                    class="cmd-trigger"
+                    data-cmd-trigger
+                    aria-label={`Copy ${m.name} install command`}
+                    title="Click to copy"
+                  >
+                    <span class="cmd-prompt" aria-hidden="true">{m.prompt}</span>
+                    <code class="cmd-code">{m.cmd}</code>
+                  </button>
+                  <button
+                    type="button"
+                    class="copy-btn cmd-copy"
+                    data-cmd-copy
+                    aria-label={`Copy ${m.name} install command`}
+                    title="Copy"
+                  >
+                    <CopyIcon />
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
 
@@ -247,35 +233,7 @@ plumb validate`;
 
         <div class="group">
           <div class="group-head">
-            <h2>{p.cargoGit.name}</h2>
-            <span class="tag">{p.cargoGit.tag}</span>
-          </div>
-          <div class="cmd-row" data-cmd-row data-cmd={p.cargoGit.cmd}>
-            <button
-              type="button"
-              class="cmd-trigger"
-              data-cmd-trigger
-              aria-label="Copy Cargo Git install command"
-              title="Click to copy"
-            >
-              <span class="cmd-prompt" aria-hidden="true">{p.cargoGit.prompt}</span>
-              <code class="cmd-code">{p.cargoGit.cmd}</code>
-            </button>
-            <button
-              type="button"
-              class="copy-btn cmd-copy"
-              data-cmd-copy
-              aria-label="Copy Cargo Git install command"
-              title="Copy"
-            >
-              <CopyIcon />
-            </button>
-          </div>
-        </div>
-
-        <div class="group">
-          <div class="group-head">
-            <h2>Package managers</h2>
+            <h2>More channels</h2>
             <span class="tag">coming soon</span>
           </div>
           <div class="upcoming-row" aria-label="Upcoming package managers">
@@ -507,6 +465,16 @@ plumb validate`;
     font-size: 12px;
     font-weight: 400;
     color: var(--muted);
+  }
+
+  .pm-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 20px;
+  }
+
+  .pm-item {
+    min-width: 0;
   }
 
   .verify-note {
