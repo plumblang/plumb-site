@@ -143,17 +143,19 @@ const monochromeSvg = (svg) =>
     .replaceAll('#14171c', '#0A0A0A')
     .replaceAll('#F5F4F0', '#EDEDED')
     .replaceAll('#f5f4f0', '#EDEDED');
-for (const entry of fs.readdirSync(logoSrcDir)) {
-  const srcPath = path.join(logoSrcDir, entry);
-  const dstPath = path.join(brandDir, entry);
-  if (entry.endsWith('.svg')) {
-    fs.writeFileSync(dstPath, monochromeSvg(fs.readFileSync(srcPath, 'utf8')), 'utf8');
-  } else {
-    fs.copyFileSync(srcPath, dstPath);
+if (fs.existsSync(logoSrcDir)) {
+  for (const entry of fs.readdirSync(logoSrcDir)) {
+    const srcPath = path.join(logoSrcDir, entry);
+    const dstPath = path.join(brandDir, entry);
+    if (entry.endsWith('.svg')) {
+      fs.writeFileSync(dstPath, monochromeSvg(fs.readFileSync(srcPath, 'utf8')), 'utf8');
+    } else {
+      fs.copyFileSync(srcPath, dstPath);
+    }
   }
+  fs.copyFileSync(path.join(brandDir, 'plumb-icon.svg'), path.join(SITE_ROOT, 'public', 'favicon.svg'));
+  fs.copyFileSync(path.join(logoSrcDir, 'favicon.ico'), path.join(SITE_ROOT, 'public', 'favicon.ico'));
 }
-fs.copyFileSync(path.join(brandDir, 'plumb-icon.svg'), path.join(SITE_ROOT, 'public', 'favicon.svg'));
-fs.copyFileSync(path.join(logoSrcDir, 'favicon.ico'), path.join(SITE_ROOT, 'public', 'favicon.ico'));
 
 // 3. Sync guide chapters -> src/content/docs/*.md + search index + llms-full.txt
 const docsOutDir = path.join(SITE_ROOT, 'src', 'content', 'docs');

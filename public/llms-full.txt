@@ -1,6 +1,6 @@
 # 1. Mental Model: How Plumb Thinks
 
-Plumb checks empirical and theoretical physics comparisons exactly — built to work alongside **Lean 4** and accelerate AI agents' work in physics the same way Lean accelerated mathematical research.
+Plumb is a **formal verification language and strict referee for empirical and theoretical physics**.
 
 In real physics, major errors rarely come from basic arithmetic. They happen in the **hidden plumbing** around a calculation:
 
@@ -11,7 +11,7 @@ In real physics, major errors rarely come from basic arithmetic. They happen in 
 - Quietly dropping rows based on the observed outcome (Malmquist / selection bias) under a plain Gaussian likelihood, or permuting data table rows out of order.
 - Missing an **indirect contradiction** where every pair of measurements agrees, yet no single shared set of parameters satisfies the whole network at once.
 
-Plumb prevents these mistakes by making every physical fact, assumption, error model, theory, bridge, and comparison explicit in **`.plumb` files**, stacked cleanly on top of a verified standard library (`std/`).
+Plumb makes assumptions, error models, theories, predictions, and comparisons explicit in **`.plumb` files** that can build on the standard library (`std/`).
 
 ## The Three-File Separation
 
@@ -19,25 +19,26 @@ Plumb keeps **scientific meaning**, **raw numbers**, and **integrity hashes** st
 
 | Layer | File type | What belongs here |
 | --- | --- | --- |
-| **Scientific meaning** | `*.plumb` | Units, physical constants, assumptions, shared nuisances, bounded systematics, declared roles, measurements, model-conditioned inferences, theories, bridges, reductions, claims, comparisons, and scopes. |
-| **Raw numeric data** | `*.json` | Strictly raw bulk data: ordered axis manifests (`Axes`), numeric data tables (`Table`), covariance matrices (`Matrix`), and external Lean proof certificates (`LeanCertificate`). No prose or hidden physics assumptions. |
-| **Integrity lockfile** | `plumb.lock` / `std/lock.json` | Exact-byte SHA-256 digests and byte lengths for every `.plumb` module and referenced data artifact, generated and checked with `plumb lock`. |
+| **Scientific meaning** | `*.plumb`, `*.lean` | Units, physical constants, assumptions, shared nuisances, bounded systematics, declared roles, measurements, model-conditioned inferences, theories, predictions, rules, claims, comparisons, scopes, and optional Lean 4 proof sources (including inside `std/`). |
+| **Raw numeric data** | `*.json` | Strictly raw bulk data: ordered axis manifests (`Axes`), numeric data tables (`Table`), and covariance matrices (`Matrix`). No prose or hidden physics assumptions. |
+| **Integrity lockfile** | `plumb.lock` / `std/lock.json` | Exact-byte SHA-256 digests and byte lengths for every `.plumb` module, referenced Lean proof source, and data artifact, generated and checked with `plumb lock`. |
 
 Your `.plumb` files stay readable and clean (`artifact desi_values : Table from "data/desi.table.json" ...`), while `plumb lock` freezes the exact bytes so nothing can drift silently.
 
 ## Four Non-Negotiable Rules Plumb Enforces
 
-1. **Phenomena first, ontology explicit.** A raw `measurement` can never carry a `PhysicalOntology` assumption (like dark matter or universal metric coupling). Model-dependent summaries must be declared as `inference ... conditioned on ... requires ...`, and any theory compared against them must explicitly `grants` those assumptions.
+1. **State the ontology explicitly.** Declare model-dependent summaries with `inference ... conditioned on ... requires ...`. A comparison must satisfy those premises through the theory's `assume`, a prediction's `assuming`, or an evaluated rule's `grants`. Raw `measurement` declarations exclude `PhysicalOntology` premises.
 2. **Random noise $\ne$ deterministic bounds.** Statistical uncertainties (`noise`, `nuisance`) combine via exact covariance algebra ($LDL^T$). Deterministic worst-case bounds (`bounded`) are never added in quadrature to a covariance; they are evaluated across their full interval box.
 3. **Track lineage, cancel shared biases, refuse loops.** Shared biases pool coherently when measurements are combined and cancel cleanly when measurements are differenced. Structural cycles, circular calibration, and aliased/shared-posterior double counting are caught and refused automatically.
-4. **Honest verdicts, never fake scores.** Plumb never prints a vague "% verified" score. Every obligation receives an explicit verdict (`Compared`, `ConditionalResult`, `Conflict`, `NonIdentifiable`, `SystematicsLimited`, `Blocked(...)`, `OutOfScope`, `Unassessed`, or `Unresolved`) inside a deterministic, tamper-evident `receipt.json`.
+4. **One verdict per check.** The receipt records whether each check is `Compared`, `ConditionalResult`, `Conflict`, `NonIdentifiable`, `SystematicsLimited`, `Blocked`, `OutOfScope`, `Unassessed`, or `Unresolved`.
 
-## Designed to Work with Lean 4
+## Built-In Checkers, Lean 4, and External Fitters
 
-Plumb does **not** reinvent a general theorem prover or computer algebra system — it is designed to work alongside **Lean 4** (including **Mathlib** and **Physlib**) to accelerate agents' work in physics the way Lean accelerated mathematical research:
+Plumb stays fast and lightweight by focusing its own core on physics verification while connecting cleanly to established tools:
 
-- **Use Plumb's built-in checkers** for empirical comparisons, shared-bias pooling and cancellation, epistemic and cycle auditing, certified intervals and quadrature, and targeted exact rational, polynomial/radical, scaling, SOS, and asymptotic claims.
-- **Use Lean 4 (`:= by lean <cert>`)** whenever a claim requires general formal mathematical proof beyond those built-in checkers — such as induction, differential geometry, group or representation theory, tensor identities, PDEs, functional analysis, or reusing **Mathlib** / **Physlib**. Export the claim with `plumb export-lean`, prove the theorem in Lean 4, and connect the resulting `LeanCertificate` into `.plumb`. See `plumb doc lean` (`07-checkers-and-diagnostics.md`).
+- **Built-in Plumb checkers** handle empirical comparisons, shared-bias algebra, epistemic/cycle auditing, certified intervals, quadrature, symbolic derivatives, piecewise/trig/hyperbolic expressions, and targeted polynomial/radical/scaling/SOS claims.
+- **Lean 4 (`by lean`)** handles general formal mathematical proofs (induction, differential geometry, representation theory, tensor identities, PDEs, functional analysis, or locally vendored **Mathlib** / **Physlib**). Write `by lean "proofs/c.lean"` or reference a local Lake theorem (`by lean theorem Mod.thm from lake "formal" module Mod`; local Lake projects build offline in the sandbox from pinned local sources), and optionally discharge a `MathematicalPremise` with `states ... discharged by <claim>`. Plumb generates the authoritative Lean target, checks statement agreement and transitive axioms (isolated `lake comparator` export verification when available, or kernel-environment replay), pins `.lean` sources in `plumb.lock`, and caches verified proofs locally so warm runs take milliseconds (`plumb doctor --lean` reports backend and cache status; see `plumb doc lean`).
+- **External MCMC & optimizers** (Cobaya, emcee, NumPyro, Stan, SciPy, etc.) stay outside Plumb's kernel: use `plumb parity` before sampling to confirm exact per-block $\chi^2$ and log-likelihood agreement at fixed parameter points, run your sampler as usual, and pass joint draws back through `plumb audit --witness` for independent certification.
 
 ## Built-In Documentation for Humans and AI Agents
 
@@ -57,40 +58,35 @@ plumb doc --json           # structured JSON export for tools and agents
 
 ## Your First `.plumb` File
 
-Save the following as `demo.plumb`. It imports exact SI/IAU constants from `std.core`, declares the **role** a quantity plays (`demo.speed`, a speed in km/s), records a raw scalar measurement of that role with Gaussian uncertainty, defines a one-parameter theory, bridges the theory onto the role, and checks agreement under a $\chi^2$ budget:
+Save the following as `demo.plumb`. It declares a speed, records its Gaussian uncertainty in one line, and checks two predictions against the same $\chi^2$ budget.
 
 <!-- plumb:check -->
 ```plumb
-import std.core
-
 assumption stat.gaussian_demo: StatisticalModel "Independent Gaussian measurement error."
 
 role demo.speed: km/s "Speed of the demo carrier."
 
-measurement obs_speed: Scalar[demo.speed]
-  value 300 km/s
-  noise gaussian(sigma := 10 km/s) assuming stat.gaussian_demo
+measurement obs_speed: demo.speed = 300 +- 10 km/s assuming stat.gaussian_demo
 
-theory constant_speed
-  param v: km/s
-
-bridge speed_bridge: constant_speed -> demo.speed
-  => v
+theory constant_speed {
+  v: km/s
+  predict demo.speed = v
+}
 
 compare check_consistent: obs_speed ~ constant_speed
-  at v := 305 km/s
+  at v = 305 km/s
   accept chi2 <= 4
   expect compared
-  := by gaussian_ldlt
+  by gaussian_ldlt
 
 compare check_conflict: obs_speed ~ constant_speed
-  at v := 350 km/s
+  at v = 350 km/s
   accept chi2 <= 4
   expect conflict declared_budget_exceeded
-  := by gaussian_ldlt
+  by gaussian_ldlt
 ```
 
-Run Plumb on it:
+Run `plumb check` to see both verdicts.
 
 ```sh
 plumb check demo.plumb
@@ -98,8 +94,8 @@ plumb check demo.plumb
 
 - `check_consistent` evaluates $\chi^2 = ((300 - 305)/10)^2 = 1/4 \le 4$ -> **`compared`**.
 - `check_conflict` evaluates $\chi^2 = ((300 - 350)/10)^2 = 25 > 4$ -> **`conflict (declared_budget_exceeded)`**.
-- Both return exit code `0`, because a proven scientific conflict is a valid completed audit result (not a crash!).
-- The bridge targets the **role**, never a dataset: any other measurement declared `Scalar[demo.speed]` is predicted by the same bridge with no further wiring.
+- The command exits with code `0`. Both verdicts are completed checks.
+- The prediction applies to any measurement of `demo.speed`.
 
 ## Everyday CLI Workflow
 
@@ -144,7 +140,7 @@ plumb trace runs/attempt-1/receipt.json my_compare_name
 
 ### 5. Compare two receipts safely (`plumb compare`)
 
-To compare two candidate models against the exact same dataset, put your shared data and observables in `data_module.plumb`, then create two model modules (`model_a.plumb`, `model_b.plumb`) that `import data_module` and define the same `compare` obligation name(s) targeting the same observable(s). Importing `data_module` brings in its declarations without re-running its own obligations.
+To compare two candidate models against the exact same dataset, put your shared data and observables in `data_module.plumb`, then create two model modules (`model_a.plumb`, `model_b.plumb`) that `import data_module` and define the same `compare` check name(s) targeting the same observable(s). Importing `data_module` brings in its declarations without re-running its own checks.
 
 ```sh
 plumb check my_project/model_a.plumb --out runs/model-a
@@ -152,7 +148,7 @@ plumb check my_project/model_b.plumb --out runs/model-b
 plumb compare runs/model-a/receipt.json runs/model-b/receipt.json
 ```
 
-`plumb compare` allows the candidate predictions (`prediction_sha256`) to differ while refusing if the two receipts differ in axis order, observation digest, covariance digest, conditioning, metric, units, active bias stack, or obligation set.
+`plumb compare` allows the candidate predictions (`prediction_sha256`) to differ while refusing if the two receipts differ in axis order, observation digest, covariance digest, conditioning, metric, units, active bias stack, or check set.
 
 ### 6. Validate an entire locked project (`plumb validate`)
 
@@ -168,7 +164,7 @@ plumb doc                       # built-in user guide topics
 plumb doc language              # syntax reference
 plumb doc std.astronomy.cepheids  # inspect any built-in std module source verbatim
 plumb doc --search "bias"       # search built-in docs
-plumb list checkers             # list all built-in `:= by <method>` verification checkers
+plumb list checkers             # list all built-in `by <method>` verification checkers
 plumb explain P0312             # explain a specific diagnostic code
 ```
 
@@ -198,47 +194,63 @@ import std.cosmology.cmb_bao
 
 -- Selective import (only specific names, with optional `as` alias)
 import std.astronomy.cepheids (zp_phot, ceph_metal_sys as metal_sys)
+import std.gauge (sm_family_charges, math.sm_three_weyl_families)
 ```
 
 Workspace modules resolve relative to the workspace root (e.g., `import helpers.models` loads `helpers/models.plumb`). Standard library modules always begin with `std.` and cannot be shadowed by workspace files.
 
-Important notes on imports:
 - Imports are **transitive** and **diamond-safe** (if module `C` imports `B` which imports `A`, `C` sees `A`'s exports, and importing both `A` and `B` deduplicates cleanly without `P0121`).
-- Selective import lists (`import m (a, b as c)`) accept **unqualified identifiers only**. Use a full `import m` when importing dotted assumption names (such as `ontology.cold_dark_matter` or `stat.gaussian_errors`).
-- Importing a module brings its declarations into scope without adding its `claim`/`compare` obligations to the importing module's receipt or coverage (upstream obligations referenced via `derived from` or `scope ... after` are evaluated strictly for gating).
+- Selective imports accept simple and dotted names. Each selection also loads the declarations it depends on. An alias after `as` is a single identifier.
+- Importing a module makes its declarations available. Reference upstream checks through `derived from` or `scope ... after` to make their results prerequisites.
 
 ## Built-In Units (Closed Table)
 
-Plumb uses an **explicit closed unit table** so symbols like `m` (metre), `mag` (magnitude), `Mpc` (megaparsec), and `MHz` (megahertz) never collide. Automatic SI prefixes (like `cm`, `mm`, `nm`, `ms`) are **not** implicitly synthesized — express them in terms of the units below (e.g., `1e-3 s` or `1e-2 m`).
+Plumb accepts the unit symbols in this table. For a prefix absent from the table, write the scale explicitly, such as `1e-3 s` for a millisecond.
 
 | Dimension | Allowed unit symbols |
 | --- | --- |
 | Dimensionless | `1` (use `Dimensionless` in type annotations) |
-| Length | `m`, `km`, `um`, `AU`, `pc`, `kpc`, `Mpc`, `l_Pl` |
-| Time | `s`, `d` (86400 s), `yr` (Julian year, 31557600 s) |
+| Length | `m`, `cm`, `km`, `um`, `nm`, `AU`, `pc`, `kpc`, `Mpc`, `l_Pl` |
+| Time | `s`, `d` (86400 s), `yr` (Julian year, 31557600 s), `Gyr` (a billion Julian years) |
 | Frequency | `Hz`, `MHz`, `GHz` |
-| Mass | `kg` |
+| Mass | `kg`, `g`, `Msun` |
 | Energy | `J`, `eV`, `MeV`, `GeV`, `TeV` |
+| Force / Power / Pressure | `N`, `W`, `Pa` |
+| Electromagnetism | `A`, `C`, `V`, `Ohm`, `T` |
+| Amount | `mol` |
 | Magnitude | `mag` |
 | Temperature | `K` |
-| Angle | `arcsec`, `mas`, `uas` |
+| Angle | `arcsec`, `mas`, `uas`, `deg` (`3600 arcsec`), `rad` (`648000 / pi` arcsec) |
 
-Compound units combine symbols with `*`, `/`, and integer powers `^n`: e.g., `km/s/Mpc`, `kg*m^2/s`, `m^3/kg/s^2`, `m/s^2`.
+Join compound unit symbols without spaces, as in `km/s/Mpc`, `kg*m^2/s`, or `m/s^2`. Write reciprocal units as `1/yr` or `yr^-1`, for example `2 1/yr` or `2 yr^-1`. The `Msun` scale is the IAU 2015 nominal `GM_sun` divided by the adopted CODATA 2022 value of `G`.
+
+### Expressions, Built-In Functions & Control Forms
+
+- **Elementary functions:**
+  - `abs(x)`, `sqrt(x)`, `min(a, b)`, `max(a, b)`, `mod(a, b)`
+  - `exp(x)`, `ln(x)`, `log10(x)`, `sinh(x)`, `cosh(x)`, `tanh(x)` (`Dimensionless -> Dimensionless`)
+  - `sin(a)`, `cos(a)`, `tan(a)` (`Angle -> Dimensionless`; pass a dimensionless phase as `sin(p * 1 rad)`)
+  - `atan(x)`, `asin(x)`, `acos(x)` (`Dimensionless -> Angle`; divide by `1 rad` for a dimensionless radian count)
+- **Local lexical bindings:** `let y = e in b` (nonrecursive; `e` resolves in the outer scope, `b` in the extended scope, shared within the same evaluation environment).
+- **Piecewise expressions:** `if p then a else b` (mandatory `else`; `p` must be a comparison/boolean predicate; both arms must have compatible scalar dimensions; derivative/quadrature kernels enforce local smoothness across branch boundaries).
+- **Symbolic derivatives:** `deriv(x, e)` differentiates with respect to an independent scalar coordinate `x` (formal parameter, quantified variable, integral variable, or typed theory parameter) before call-site substitution, with dimension `dim(e) / dim(x)`.
+- **Folds & integrals:** `sum(r in tbl, ...)`, `prod(r in tbl, ...)`, `integral(u in range(lo, hi), ...)`.
 
 ## Declarations
 
 ### `convention` — Exact Adopted Constants
 
 ```plumb
-convention c    : m/s := 299792458 m/s "SI 2019 exact definition"
-convention H100 : km/s/Mpc := 100 km/s/Mpc "Reference Hubble scale"
+convention c    : m/s = 299792458 m/s "SI 2019 exact definition"
+convention H100 : km/s/Mpc = 100 km/s/Mpc "Reference Hubble scale"
 ```
 
 Conventions are exact point values (no uncertainty propagated). For empirical physical constants with uncertainties, use `measurement` (like `m_e_codata2022` and `G_codata2022` in `std.core`).
 
 ### `assumption` — Typed Epistemic Premises
 
-Every assumption must declare one of five exact kinds:
+Each assumption has one of five kinds.
+
 - `PhysicalOntology` — postulates physical entities or couplings (forbidden on raw `measurement`!)
 - `RegimeApproximation` — validity regime (flat FLRW, weak field, low redshift, etc.)
 - `CalibrationAndInstrument` — telescope/detector/anchor calibration model
@@ -251,7 +263,19 @@ assumption regime.low_z_cosmography    : RegimeApproximation
 assumption calibration.hst_wfc3        : CalibrationAndInstrument
 assumption stat.gaussian_errors        : StatisticalModel
 assumption math.smooth_integrand       : MathematicalPremise
+
+-- Optional: discharge a MathematicalPremise from a verified claim (Lean or built-in):
+assumption math.hypercharge_sum : MathematicalPremise "Multiplicity-weighted hypercharges sum to zero."
+  states sum(f in sm_family_charges, f["d3"] * f["d2"] * f["Y"]) == 0
+  discharged by grav_u1
+
+assumptions StatisticalModel {
+  stat.gaussian_clock "Gaussian laboratory clock uncertainty"
+  stat.independent_clocks "Independent laboratory clock readings"
+}
 ```
+
+Use `assumptions <Kind> { ... }` to group assumptions of one kind. Each entry keeps its full name and can carry a short description.
 
 ### `artifact` — External Raw Data Files
 
@@ -263,8 +287,6 @@ artifact my_table : Table  from "data/my.table.json"  axes my_axes rows 3
 artifact my_cov   : Matrix from "data/my.cov.json"    axes my_axes
 -- Optional: declare nuisances already baked into a covariance matrix:
 artifact full_cov : Matrix from "data/full.cov.json"  axes my_axes includes zp_cal
--- Optional: Lean 4 certificate artifact:
-artifact my_cert  : LeanCertificate from "certs/proof.json"
 ```
 
 #### Strict JSON Schemas for Data Artifacts
@@ -285,7 +307,7 @@ All JSON artifacts reject duplicate keys and unknown fields. **All numeric entri
 ```
 Two fields connect a row to the model side:
 - `"role"` names a **declared `role`** (see below). Write its full dotted path (`"demo.flux"`). A bare name without a dot (`"flux"`, `"Flux"`) is also accepted when it is the last segment of exactly one declared role, compared without regard to ASCII case. A row whose role is not declared, or whose bare name fits several declared roles, is `P0302`; a role whose dimension differs from the observable's unit is `P0301`.
-- `"coordinate"` (`"z=0.1"`) supplies the row's coordinate: the name before `=` (`z`) is the variable a bridge arm binds (`| demo.flux, z => ...`).
+- `"coordinate"` (`"z=0.1"`) supplies the row's coordinate: the name before `=` (`z`) is the variable a prediction arm binds (`demo.flux(z) = ...`).
 
 **2. `Table` (`plumb.table/v0`):**
 ```json
@@ -318,47 +340,39 @@ Two fields connect a row to the model side:
 }
 ```
 
-**4. `LeanCertificate` (`plumb.lean_certificate/v0`):**
-```json
-{
-  "schema_version": "plumb.lean_certificate/v0",
-  "theorem": "Plumb.Export.my_theorem",
-  "goal_sha256": "<64-hex digest from `plumb export-lean`>",
-  "toolchain": "leanprover/lean4:v4.21.0",
-  "olean_sha256": "<exact sha256 hex of compiled .olean>"
-}
-```
-Use `LeanCertificate` with `:= by lean <cert>` whenever a `claim` requires general formal mathematical proof in Lean 4 (including Mathlib / Physlib) beyond Plumb's built-in checkers. See `plumb doc lean` (`guide/07-checkers-and-diagnostics.md`).
-
 ### Inline `table` — Small Tables Directly in `.plumb`
 
 For small symbolic or exact rational tables (e.g., particle quantum numbers), you can declare an inline `table`:
 
 ```plumb
-table sm_generation (name, mult, Y)
-  | Q_L, 6,  1/6
-  | u_R, 3, -2/3
-  | d_R, 3,  1/3
-  | L_L, 2, -1/2
-  | e_R, 1,  1
+table sm_generation(mult, Y)
+  | Q_L => 6, 1 / 6
+  | u_c => 3, -2 / 3
+  | d_c => 3, 1 / 3
+  | L_L => 2, -1 / 2
+  | e_c => 1, 1
 ```
 
 ### `role` — What a Quantity Is
 
-A `role` is the declared identity of a measurable quantity: a dotted name, a unit (or `Dimensionless`), and an optional description. Observables record a role, and bridges and reductions produce one. Units alone never identify a quantity — $D_M/r_d$ and $D_H/r_d$ are both pure numbers — so every role must be declared before anything uses it (`P0120` otherwise).
+A `role` identifies a measurable quantity by name. For example, $D_M/r_d$ and $D_H/r_d$ are distinct roles with the same dimension. Observables record roles. Predictions and rules produce them. A role has an optional unit and description and defaults to `Dimensionless`.
 
 ```plumb
 role cosmo.hubble_constant : km/s/Mpc "Present-day expansion rate H0."
-role bao.d_m_over_r_d      : Dimensionless
+
+roles bao {
+  d_m_over_r_d "Transverse comoving distance over drag horizon"
+  d_h_over_r_d "Hubble distance over drag horizon"
+}
 ```
 
-Roles are imported like any other declaration, and an imported role keeps one identity under every name it is reached by. `std` declares the roles its records use (see `plumb doc std`); declare your own for anything else.
+`roles <prefix> { ... }` adds the prefix to each entry, giving `bao.d_m_over_r_d` and `bao.d_h_over_r_d` above. An imported role keeps its identity under aliases. Use `plumb doc std` to find roles in the standard library.
 
 ### `nuisance` and Top-Level `bounded`
 
 ```plumb
 -- Shared Gaussian statistical nuisance (can be attached via `shared` to multiple observables)
-nuisance zp_phot : mag ~ gaussian(sigma := 0.015 mag)
+nuisance zp_phot : mag ~ gaussian(sigma = 0.015 mag)
   assuming calibration.hst_wfc3, stat.gaussian_errors
 
 -- Shared deterministic worst-case bound (NEVER added in quadrature to covariance)
@@ -368,34 +382,41 @@ bounded ceph_metal_sys : abs(delta) <= 0.020 mag
 
 ### `measurement`, `inference`, and `prediction`
 
-All three declare observables with shape `Scalar[<role>]`, `Scalar[<role>, <unit>]`, or `Vector[<axes_artifact>, <unit>]`:
+All three declare observables with shape `<role>`, `<role> as <unit>`, or `Vector[<axes_artifact>, <unit>]`:
 
-- `Scalar[<role>]` takes its unit from the declared role. `Scalar[<role>, <unit>]` states the unit, which may be any unit of the role's dimension (a `Mpc` role recorded in `kpc`); another dimension is `P0301`.
+- `<role>` takes its unit from the declared role. `<role> as <unit>` states the unit, which may be any unit of the role's dimension (a `Mpc` role recorded in `kpc`); another dimension is `P0301`.
 - `Vector[<axes_artifact>, <unit>]` has one row per item of the axis manifest, and every row names its own declared role.
 
 - **`measurement`**: Raw empirical data. **Cannot** carry `PhysicalOntology` assumptions (`P0322`).
 - **`inference`**: Model-conditioned or derived summary. **May** carry `PhysicalOntology` via `conditioned on ... requires ...`.
 - **`prediction`**: Benchmark or synthetic prediction. **Must** declare `derived from ...` (`P0321`).
 
+Write a scalar Gaussian reading as `value +- sigma Unit` so one unit applies to both numbers. Append `assuming` to name the statistical premise. Omit the unit for a dimensionless quantity. Add a braced block after the reading when you need extra clauses such as `conditioned on`, `derived from`, or `bounded`.
+
+```plumb
+measurement length: lab.length = 2.4 +- 0.1 m assuming stat.gaussian_errors
+```
+
 Available stages inside an observable block (order matters — it is the forward model from physical truth to recorded data):
 
 ```plumb
-inference example_obs : Vector[my_axes, mag]
+inference example_obs : Vector[my_axes, mag] {
   value          my_table["m_B"]
   transform      x => x - 0.012 mag
   shared         zp_phot along ones
   shared         ceph_metal_sys along 1
   bounded        local_dust : abs(delta) <= 0.02 mag along my_table["dust"]
-  noise          gaussian(cov := my_cov) assuming stat.gaussian_errors
+  noise          gaussian(cov = my_cov) assuming stat.gaussian_errors
   select         mask covariate my_table["z"] > 0.05
   derived from   upstream_anchor
   conditioned on fiducial_fit requires ontology.cold_dark_matter, regime.near_fiducial
     valid when abs(predicted / fiducial - 1) <= 0.1
   assuming       calibration.hst_wfc3
+}
 ```
 
 Key stage notes:
-- `noise` supports `gaussian(sigma := <expr>)`, `gaussian(cov := <matrix>)`, `published_limit(confidence := <p>)`, and `postselected(efficiency := <eta>)`.
+- `noise` supports `gaussian(sigma = <expr>)`, `gaussian(cov = <matrix>)`, `published_null(sigma = <expr>, p_value = <p>)`, and `published_limit(confidence = <p>)`. Post-selected coincidence efficiency is declared with `select truncate latent coincidence(efficiency = <eta>)`.
 - `select` supports:
   - `select mask covariate <pred>` — ignorable selection on independent covariates (e.g., `my_table["z"] > 0.05`).
   - `select truncate observed <pred>` — non-ignorable outcome selection (e.g., `select truncate observed x < 24.5 mag`, where `x` is the implicit variable denoting the current observed value at that stage, or a table column like `my_table["m_B"] < 24.5 mag`).
@@ -405,10 +426,10 @@ Key stage notes:
 ### `def` — Pure Functions & Expressions
 
 ```plumb
-def E_flat (z : Dimensionless) (Omega_m : Dimensionless) : Dimensionless :=
+def E_flat(z : Dimensionless, Omega_m : Dimensionless) : Dimensionless =
   sqrt(1 + Omega_m * ((1 + z)^3 - 1))
 
-def I_flat (z : Dimensionless) (Omega_m : Dimensionless) : Dimensionless :=
+def I_flat(z : Dimensionless, Omega_m : Dimensionless) : Dimensionless =
   integral(u in range(0, z), 1 / E_flat(u, Omega_m))
 ```
 
@@ -417,90 +438,102 @@ Supported expression forms:
 - Comparisons & logic: `==`, `!=`, `<`, `<=`, `>`, `>=`, `and`, `or`, `not`
 - Built-in constants & math: `pi`, `inf`, `ones`, `sqrt(x)`, `abs(x)`, `exp(x)`, `ln(x)`, `log10(x)`
 - Indexing: `my_table["col_name"]`
-- Binders & aggregations: `integral(u in range(a, b), body)`, `sum(row in my_table, body)`, `prod(...)`, `let x := e1 in e2`, `if cond then e1 else e2`
+- Binders & aggregations: `integral(u in range(a, b), body)`, `sum(row in my_table, body)`, `prod(...)`, `let x = e1 in e2`, `if cond then e1 else e2`
 
-### `theory` — Parameters, Grants, Definitions, and `extends`
+Circular functions take an angle. For example, `sin(90 deg)` is exactly `1`, and one degree equals 3600 arcseconds. `tan(a)` requires an angle range free of poles. The principal inverse functions `asin`, `acos`, and `atan` return angles. The hyperbolic functions `sinh`, `cosh`, and `tanh` take and return dimensionless values.
+
+Use `deriv(x, e)` for a partial derivative with respect to an independent scalar coordinate. Its unit is the unit of `e` divided by the unit of `x`. For example, `deriv(a, sin(a)) * 1 rad` equals `cos(a)`. A derivative at a pole, a domain hole, or an unresolved branch boundary cannot be certified.
+
+### `theory` — Parameters, Assumptions, Definitions, and `extends`
 
 ```plumb
-theory flat_lcdm
-  param H0      : km/s/Mpc in [50 km/s/Mpc, 90 km/s/Mpc]
-  param Omega_m : Dimensionless
-  param r_d     : Mpc
-  grants ontology.cold_dark_matter, regime.flat_lcdm_background
-  def H_at (z : Dimensionless) : km/s/Mpc := H0 * E_flat(z, Omega_m)
+theory flat_lcdm {
+  H0 in [50, 90] km/s/Mpc
+  Omega_m
+  r_d     : Mpc
+  assume ontology.cold_dark_matter, regime.flat_lcdm_background
+  def H_at(z : Dimensionless) : km/s/Mpc = H0 * E_flat(z, Omega_m)
+}
 ```
 
-- `param <name> : <type> [in [<lo>, <hi>]]` declares a free parameter. The optional `in [lo, hi]` is its **default box**: a `consistency_graph` comparison that does not bind the parameter in `at` searches that box (and records it on the ledger as a premise the theory introduced). An explicit `at` binding replaces it.
-- `grants <assumption>, ...` lists the premises the theory itself vouches for.
+- Declare a free parameter as `name` or `name: Unit`. Give it a default box with `name in [lo, hi]` for dimensionless values or `name in [lo, hi] Unit` for a shared unit. A `consistency_graph` comparison uses the default box when it has no explicit `at` binding for that parameter.
+- `assume <assumption>, ...` lists the premises the theory itself vouches for.
 - `def` members are functions and constants of the theory.
 
 A theory may **extend** another:
 
 ```plumb
-theory early_shift extends flat_lcdm
-  param eps : Dimensionless in [0, 0.1]
-  grants ontology.cand.early_shift
-  def H_at (z : Dimensionless) : km/s/Mpc := (1 + eps) * H0 * E_flat(z, Omega_m)
+theory early_shift extends flat_lcdm {
+  eps : Dimensionless in [0, 0.1]
+  assume ontology.cand.early_shift
+  def H_at(z : Dimensionless) : km/s/Mpc = (1 + eps) * H0 * E_flat(z, Omega_m)
+}
 ```
 
-The child inherits the parent's parameters, defs, grants, and bridges. A member the child declares replaces the inherited member of that name (a `def` may replace a `param` and the reverse) and must keep its argument count and dimension (`P0301`). Inheritance is closed under its consequences:
+The child inherits the parent's parameters, definitions, assumptions, and predictions. A replacement keeps the inherited member's argument count and dimension (`P0301`). A definition can replace a parameter or vice versa.
 
-- An inherited bridge is evaluated **in the child**: it reads the child's members, including the ones the child replaced.
-- If the child replaces anything an inherited bridge reads, that bridge still predicts, but it **no longer grants** what it granted for the parent. The child must grant those premises itself, or the comparison is refused with `IncompatibleConditioning`. Redeclaring a parameter with the same type (to narrow its default box) replaces nothing.
-- If the child declares its own bridge onto a role, the parent's bridge — and its grants — are not inherited for that role.
+- An inherited prediction is evaluated **in the child**: it reads the child's members, including the ones the child replaced.
+- If the child replaces a member that a prediction reads, the child must supply any required premises that came from that prediction's `assuming` clause. Narrowing a parameter box with the same type preserves those premises.
+- A child prediction for a role takes precedence over the parent's prediction and premises for that role.
 - `extends` chains must not cycle (`P0330`).
 
-### `bridge` — From a Theory to Roles
+### `predict` — From a Theory to Roles
 
-A bridge states what a theory predicts for one or more **roles**. It never names a dataset: every observable that records one of its roles is predicted by it.
+Write `predict <role> = <expression>` inside a theory to supply a value for that role. A named group can predict several roles together.
 
 ```plumb
--- One role: `=> body` is the whole bridge.
-bridge lcdm_h0 : flat_lcdm -> cosmo.hubble_constant
-  grants regime.low_z_cosmography
-  => H0
+theory background extends flat_lcdm {
+  predict cosmo.hubble_constant = H0
+    assuming regime.low_z_cosmography
 
--- Several roles: one `|` arm per role, with optional row binders (here the coordinate `z`).
-bridge lcdm_bao : flat_lcdm -> bao.d_m_over_r_d, bao.d_h_over_r_d, bao.d_v_over_r_d
-  grants regime.template_near_fiducial
-  | bao.d_m_over_r_d, z => c * I_flat(z, Omega_m) / (H0 * r_d)
-  | bao.d_h_over_r_d, z => c / (H0 * E_flat(z, Omega_m) * r_d)
-  | bao.d_v_over_r_d, z => (z * d_m_over_r_d(z)^2 * d_h_over_r_d(z))^(1/3)
+  predict lcdm_bao assuming regime.template_near_fiducial {
+    bao.d_m_over_r_d(z) = c * I_flat(z, Omega_m) / (H0 * r_d)
+    bao.d_h_over_r_d(z) = c / (H0 * E_flat(z, Omega_m) * r_d)
+    bao.d_v_over_r_d(z) = (z * d_m_over_r_d(z)^2 * d_h_over_r_d(z))^(1/3)
+  }
+}
 ```
 
 - Every target is a declared role, every arm is labelled with one target (by its full path or its last segment), and every target has exactly one arm (`P0302`, `P0121`).
 - An arm's body has the dimension of its role (`P0301`).
 - A binder takes the row's coordinate of the same name (a lone binder takes the row's only coordinate); any other binder takes the `at` binding of that name.
 - An arm may read a sibling role by its last segment or full path, as a value or applied to binders (`d_m_over_r_d(z)`). A binder or theory parameter of the same name takes precedence; write the full path to read the role.
-- **`grants` on a bridge are scoped to the bridge.** They satisfy `conditioned on ... requires` and enter the ledger only for a comparison that evaluates the bridge. A comparison of two `cosmo.hubble_constant` records never inherits what the BAO bridge grants.
+- A prediction's `assuming` clause satisfies `conditioned on ... requires` and enters the ledger only when that prediction is evaluated.
 
-### `reduction` — Reviewed Role-to-Role Maps
+### `rule` — Reviewed Role-to-Role Maps
 
-A reduction derives roles from other roles, independent of any theory:
+A rule derives roles from other roles independently of the theory. `requires` lists premises that must already hold. `grants` lists premises the rule contributes when applied.
 
 ```plumb
-reduction rd_from_delta_neff : (particle.delta_neff) -> cosmo.drag_horizon
-  grants ontology.standard_bbn_recombination
-  => 147.09 Mpc * (1 - 0.0165 * delta_neff)
+rule alpha_drift_from_log_slope: (atomic.alpha_log_slope, cosmo.hubble_constant) -> atomic.alpha_drift
+  grants regime.alpha_log_slope_today
+  = -alpha_log_slope * hubble_constant
 
-reduction product_from_background : (cosmo.hubble_constant, cosmo.drag_horizon) -> cosmo.h0_rd, cosmo.rd_over_h0
-  | cosmo.h0_rd      => hubble_constant * drag_horizon
-  | cosmo.rd_over_h0 => drag_horizon / hubble_constant
+rule brans_dicke_ppn: (gravity.scalar_tensor_omega) -> gravity.ppn_gamma_minus_one
+  requires regime.unscreened_solar_system
+  grants regime.ppn_metric
+  = -1 / (2 + scalar_tensor_omega)
+
+rule product_from_background : (cosmo.hubble_constant, cosmo.drag_horizon) -> cosmo.h0_rd, cosmo.rd_over_h0
+  {
+    cosmo.h0_rd = hubble_constant * drag_horizon
+    cosmo.rd_over_h0 = drag_horizon / hubble_constant
+  }
 ```
 
-Inside an arm each input role is in scope by its last segment or full path (and applied to binders when the role's producer takes them). Arms follow the same rules as bridge arms.
+Inside an arm each input role is in scope by its last segment or full path (and applied to binders when the role's producer takes them). Arms follow the same rules as prediction arms.
 
-Reductions compose automatically. When a comparison needs a role that **no bridge of the theory targets** (including inherited bridges), Plumb looks for a reduction onto that role whose every input the theory can produce — through its bridges or through further reductions, at most six reductions deep. The grants of every reduction on the chain join the ledger and count for conditioning, and the finding's `bridge_id` records the chain, for example `product_from_background(lcdm_h0,rd_from_delta_neff(lcdm_neff))`.
+For a role without a theory prediction, Plumb looks for a chain of up to six rules whose starting inputs the theory can predict. Each evaluated rule's grants enter the ledger and count toward conditioning. The receipt records the chain in `bridge_id`.
 
-- A bridge of the theory always outranks a reduction.
-- No chain: `Blocked(MissingBridge)`. Two chains (two bridges of the same theory onto the role, or two reductions that both reach it): `Blocked(AmbiguousBridge)` — Plumb never picks one for you.
-- Reductions must not form a cycle (`P0330`).
+- A prediction of the theory always outranks a rule.
+- No chain: `Blocked(MissingBridge)`. Two chains (two predictions of the same theory onto the role, or two rules that both reach it): `Blocked(AmbiguousBridge)` — Plumb never picks one for you.
+- Rules must not form a cycle (`P0330`).
 
 ### `condition`
 
 ```plumb
 -- Condition defines a reusable correspondence requirement over any theory `T : Theory`
-condition weak_field_limit (T : Theory) (delta : Dimensionless) :=
+condition weak_field_limit(T : Theory, delta : Dimensionless) =
   forall x in (0, delta], 0 <= T.support_ratio(x) - 1 <= (1 - delta)^(-1/2) - 1
 ```
 
@@ -510,55 +543,61 @@ condition weak_field_limit (T : Theory) (delta : Dimensionless) :=
 
 ```plumb
 claim scaling_degeneracy :
-  forall s in (0, inf), invariant lcdm_bao under (H0, r_d) -> (s * H0, r_d / s)
+  forall s in (0, inf), invariant background.lcdm_bao under (H0, r_d) -> (s * H0, r_d / s)
   expect conditional_result
-  := by exact_scaling
+  by exact_scaling
 
 claim my_identity : 1 + 1 == 2
   expect conditional_result
-  := by exact_rational
+  by exact_rational
 
--- General formal proofs proved externally in Lean 4 (bound via `plumb export-lean`):
-claim grav_u1 : sum(f in sm_generation, f["mult"] * f["Y"]) == 0
-  assuming math.left_handed_weyl_basis
-  := by lean my_cert
+-- Sidecar Lean 4 proof (target generated by `plumb lean goal`, scaffolded by `plumb lean init`):
+claim grav_u1 : sum(f in sm_family_charges, f["d3"] * f["d2"] * f["Y"]) == 0
+  assuming math.sm_three_weyl_families
+  by lean "particle/proofs/grav_u1.lean"
+
+-- Existing local Lake project theorem:
+claim balance : 1 / 2 + 1 / 2 == 1
+  by lean theorem Model.balance from lake "formal" module Model
 ```
 
-Claims can also test theory-condition correspondence (`T supports cond(...)` / `T conflicts cond(...)`), supply explicit `witness x := ...`, and declare `assuming ...`.
+Claims can also test theory-condition correspondence (`T supports cond(...)` / `T conflicts cond(...)`), supply explicit `witness x = ...`, and declare `assuming ...`.
 
-**`compare`** tests one or more observables against a model: a `theory` (each observed role is produced by the theory's one bridge onto it, or by a chain of reductions), a `bridge` named explicitly (which must target every observed role), another observable `obs1 ~ obs2`, or a `condition`:
+**`compare`** tests one or more observables against a model: a `theory` (each observed role is produced by the theory's one prediction onto it, or by a chain of rules), a named prediction group (which must target every observed role), another observable `obs1 ~ obs2`, or a `condition`:
 
 ```plumb
 -- Point evaluation with exact `at` bindings
 compare single_point : obs_a ~ my_theory
-  at     H0 := 70 km/s/Mpc, Omega_m := 0.3
+  at     H0 = 70 km/s/Mpc, Omega_m = 0.3
   accept chi2 <= 16
   expect compared
-  := by gaussian_ldlt
+  by gaussian_ldlt
 
 -- Joint multi-observable consistency over a compact parameter BOX (`in [lo, hi]`)
 compare network_check : obs_a, obs_b, obs_c ~ my_theory
-  at     H0 in [60 km/s/Mpc, 80 km/s/Mpc], r_d in [140 Mpc, 155 Mpc], Omega_m := 0.3
+  at     H0 in [60 km/s/Mpc, 80 km/s/Mpc], r_d in [140 Mpc, 155 Mpc], Omega_m = 0.3
   accept chi2 <= 25
   expect compared
-  := by consistency_graph
+  by consistency_graph
 ```
 
 Supported `accept` budgets include `chi2 <= B`, `chi2 < B`, `abs(pull) <= B`, `abs(z) <= B` (and reversed forms like `B >= chi2`). Always supply a dimensionless budget; dimensional budgets are refused.
 
 Notes on `compare` bindings and multi-observable comparisons:
-- `at` only needs to bind parameters the evaluated arms actually read. Under `consistency_graph`, a parameter left unbound takes the default box its theory declares (`param ... in [lo, hi]`).
-- A comparison against a theory resolves each observed role separately, so the observables may record distinct roles and units, and several observables of one role share one bridge (under `gaussian_ldlt`, `bounded_gaussian`, and `consistency_graph`).
-- Naming a bridge as the model selects that bridge even when its theory has another bridge onto the same role.
-- Run `plumb fmt <file>...` (accepts one or more `.plumb` files) to normalize spacing (`name: Type`, single spaces, multi-line `artifact` pins) and exact rational decimals (e.g., `18.480` -> `18.48`) into canonical Plumb style.
+- `at` only needs to bind parameters the evaluated arms actually read. Under `consistency_graph`, a parameter left unbound takes the default box its theory declares (`name in [lo, hi]`).
+- For a unitful interval in `at`, write the unit on both endpoints. The trailing-unit form belongs to theory parameter declarations.
+- A comparison against a theory resolves each observed role separately, so the observables may record distinct roles and units, and several observables of one role share one prediction (under `gaussian_ldlt`, `bounded_gaussian`, and `consistency_graph`).
+- Naming a prediction as the model selects that prediction even when its theory has another prediction onto the same role.
+- Run `plumb fmt <file>...` to normalize layout and decimal spelling. Scientific notation such as `2.1e-5` keeps its exponent.
 
 ### `scope` — Grouping, Sequential Gating (`after`), and `open` Phenomena
 
 ```plumb
-scope hubble_audit
-  obligation first_check
-  obligation second_check after first_check
+scope hubble_audit {
+  check first_check
+  check second_check after first_check
   open cluster_lensing "Not yet catalogued in this workspace."
+}
 ```
 
 If `first_check` does not pass (`Blocked`, `Conflict`, `NonIdentifiable`, `Unresolved`, etc.), `second_check` is automatically gated as `Blocked(BlockedByUpstream)`.
@@ -566,12 +605,23 @@ If `first_check` does not pass (`Blocked`, `Conflict`, `NonIdentifiable`, `Unres
 A referee can freeze an observation and its acceptance budget before selecting a theory. A block can depend on a structural claim or another block in the same scope. In a multi-observation block, `obs.chi2` names the score for that observation and `chi2` names the joint score.
 
 ```plumb
-scope distance_tests
-  obligation anchor: local_distance accept chi2 <= 9
-  obligation pair: local_distance, distant_distance
+scope distance_tests {
+  check anchor: local_distance accept chi2 <= 9
+  check pair: local_distance, distant_distance
     accept local_distance.chi2 <= 9, distant_distance.chi2 <= 4, chi2 <= 10
     after anchor
+}
 ```
+
+A candidate can declare its theory and referee immediately after the imports. Use the imported scope's full name.
+
+```plumb
+import std.atomic
+
+audit proposal against std.atomic.alpha_variation_audit
+```
+
+Define `theory proposal` in the same module. Both `plumb check` and `plumb validate` evaluate the candidate's claims and the frozen scope.
 
 ---
 
@@ -586,12 +636,11 @@ $$x = \mu + A\epsilon + S u + W \delta$$
 - $S u$ are **shared Gaussian nuisances** (`nuisance` attached via `shared ... along ...`).
 - $W \delta$ are **deterministic bounded systematics** (`bounded` attached inline or via top-level `shared ... along ...`).
 
-## Rule 1: Keep worst-case bounds separate from statistical covariance
+## Rule 1: Deterministic Bounds Never Enter Statistical Covariance (`P0312`)
 
-Suppose a calibration can drift by up to 0.02 mag in either direction. That limit tells you how large the shift can be. It gives no probability for shifts within that range. Declare the drift with `bounded` and put the statistical noise in `gaussian(...)`. If you add the bounded drift to the covariance, Plumb reports error `P0312`.
+If a systematic error only has a worst-case limit ("this calibration drift is at most $\pm 0.02\text{ mag}$"), it is **not** a Gaussian random variable. Plumb forbids placing a `bounded` symbol inside a `gaussian(...)` covariance (`P0312`).
 
-Choose the checker according to the uncertainties in your comparison.
-
+Instead:
 - Use `gaussian_ldlt` when there are no bounded systematics (only statistical noise + shared Gaussian nuisances).
 - Use `bounded_gaussian` (or `consistency_graph`) when bounded systematics are present. Plumb evaluates the exact best-case and worst-case $\chi^2$ across the bounded box:
   - If **every** point in the box satisfies the budget -> **`compared`**.
@@ -613,60 +662,60 @@ Here is a complete runnable example demonstrating all three cases — coherent p
 ```plumb
 import std.astronomy.cepheids
 
-role ceph.anchor_mag: mag
-role ceph.host_mag: mag
-role ceph.delta_mag: mag
+roles ceph {
+  anchor_mag: mag
+  host_mag: mag
+  delta_mag: mag
+}
 
-measurement anchor_ceph: Scalar[ceph.anchor_mag]
-  value 12.583 mag
-  noise gaussian(sigma := 0.01 mag) assuming stat.gaussian_cepheid
+measurement anchor_ceph: ceph.anchor_mag = 12.583 +- 0.01 mag {
+  assuming stat.gaussian_cepheid
   shared zp_phot along 1
   shared ceph_metal_sys along 1
+}
 
-measurement host_ceph: Scalar[ceph.host_mag]
-  value 22.583 mag
-  noise gaussian(sigma := 0.01 mag) assuming stat.gaussian_cepheid
+measurement host_ceph: ceph.host_mag = 22.583 +- 0.01 mag {
+  assuming stat.gaussian_cepheid
   shared zp_phot along 1
   shared ceph_metal_sys along 1
+}
 
 -- Taking the differential magnitude cancels BOTH zp_phot and ceph_metal_sys exactly!
-inference delta_ceph: Scalar[ceph.delta_mag]
+inference delta_ceph: ceph.delta_mag {
   value host_ceph - anchor_ceph
+}
 
-theory ceph_model
-  param mu_anchor: mag
-  param mu_host: mag
-  param M_W: mag
-
-bridge anchor_bridge: ceph_model -> ceph.anchor_mag
-  => mu_anchor + M_W
-
-bridge host_bridge: ceph_model -> ceph.host_mag
-  => mu_host + M_W
-
-bridge delta_bridge: ceph_model -> ceph.delta_mag
-  => mu_host - mu_anchor
+theory ceph_model {
+  mu_anchor: mag
+  mu_host: mag
+  M_W: mag
+  predict anchor_prediction {
+    ceph.anchor_mag = mu_anchor + M_W
+  }
+  predict ceph.host_mag = mu_host + M_W
+  predict ceph.delta_mag = mu_host - mu_anchor
+}
 
 -- 1. Coherent pooling: zp_phot pools across both rows, and ceph_metal_sys shares one box coordinate.
 compare joint_pooled_passes: anchor_ceph, host_ceph ~ ceph_model
-  at mu_anchor := 18.477 mag, mu_host := 28.477 mag, M_W := -5.894 mag
+  at mu_anchor = 18.477 mag, mu_host = 28.477 mag, M_W = -5.894 mag
   accept chi2 <= 2
   expect compared
-  := by bounded_gaussian
+  by bounded_gaussian
 
 -- 2. Exact cancellation: because both shared biases cancelled, plain gaussian_ldlt succeeds!
 compare differential_cancels_biases: delta_ceph ~ ceph_model
-  at mu_anchor := 18.477 mag, mu_host := 28.477 mag
+  at mu_anchor = 18.477 mag, mu_host = 28.477 mag
   accept chi2 <= 1
   expect compared
-  := by gaussian_ldlt
+  by gaussian_ldlt
 
 -- 3. Systematics-limited: shifting M_W by +0.03 mag makes the bounded systematic box straddle chi2 <= 4.
 compare joint_systematics_limited: anchor_ceph, host_ceph ~ ceph_model
-  at mu_anchor := 18.477 mag, mu_host := 28.477 mag, M_W := -5.864 mag
+  at mu_anchor = 18.477 mag, mu_host = 28.477 mag, M_W = -5.864 mag
   accept chi2 <= 4
   expect systematics_limited
-  := by bounded_gaussian
+  by bounded_gaussian
 ```
 
 ## Rule 3: Never Double-Count Nuisances (`includes` vs `shared`)
@@ -678,7 +727,7 @@ artifact cov_with_zp : Matrix from "data/sn.cov_full.json" axes sn_axes includes
 ```
 
 Plumb then enforces two automatic protections:
-1. **Same observable.** If you declare `shared zp_cal` on an observable whose covariance already `includes zp_cal`, Plumb reports error `P0315` because the calibration uncertainty would be counted twice.
+1. **Same observable (`P0315`):** Declaring `shared zp_cal` on an observable whose covariance already `includes zp_cal` is a compile-time error.
 2. **Cross-observable (`UnknownDatasetDependence`):** Combining, stacking, or directly comparing Observable A (whose covariance `includes zp_cal`, hiding its sensitivity vector) with Observable B (which either `shared zp_cal` or also `includes zp_cal`) is refused because the cross-covariance between A and B cannot be reconstructed. To combine them honestly, use statistical-only covariances plus explicit `shared zp_cal along ...` on both!
 
 ## Rule 4: Selection Stages — Covariate Masks vs Outcome Truncation
@@ -699,16 +748,16 @@ Plumb is built so scientific knowledge stacks cleanly across modules — just li
 A module can import verified upstream modules, reuse their constants, formulas, assumptions, shared systematics, and observables, and stack new derived observables or comparisons on top:
 
 - **Affine observable stacking:** Write `value obs_b - obs_a` or `value 2 * obs_a + obs_b`. Plumb automatically propagates noise covariances, pools or cancels shared nuisances and bounded systematics, and inherits every upstream assumption and `valid when` premise.
-- **Explicit lineage (`derived from`):** When a published summary (like SH0ES `shoes_2022_h0`) was inferred from earlier rungs (`shoes_2022_mb0`, `shoes_hubble_flow_aB`, `ngc4258_maser`, `lmc_deb`), declare `derived from ...`. Plumb transitively collects every upstream assumption into the finding's `AssumptionLedger` and blocks downstream checks if an upstream obligation failed or was blocked.
-- **Conditioning (`conditioned on ... requires ... [valid when ...]`):** A model compared against a conditioned `inference` must grant every required assumption — on the `theory` itself or on a `bridge` or `reduction` the comparison actually evaluates (or Plumb refuses with `IncompatibleConditioning`). A grant on a bridge the comparison does not use counts for nothing and never reaches its ledger. If `valid when` is present, Plumb certifies the predicate row by row (against the full parameter box in `consistency_graph`) and refuses with `DomainViolation` if it fails or cannot be certified.
+- **Explicit lineage (`derived from`):** When a published summary (like SH0ES `shoes_2022_h0`) was inferred from earlier rungs (`shoes_2022_mb0`, `shoes_hubble_flow_aB`, `ngc4258_maser`, `lmc_deb`), declare `derived from ...`. Plumb transitively collects every upstream assumption into the finding's `AssumptionLedger` and blocks downstream checks if an upstream check failed or was blocked.
+- **Conditioning.** To compare against a conditioned inference, satisfy every premise in `requires` through the theory's `assume`, an evaluated prediction's `assuming`, or an evaluated rule's `grants`. Otherwise the result is `blocked incompatible_conditioning`. Plumb checks `valid when` row by row and over the full parameter box in `consistency_graph`. It reports `domain_violation` if it cannot certify the predicate.
 
 ## Roles Connect Models to Data
 
-A bridge targets a **role**, not a dataset, so stacking a new record onto an existing model needs no new bridge: declare the record with the role it measures and compare. Two mechanisms extend this across modules.
+A theory's prediction applies to every record of the role it targets. Declare a new record with that role to compare it against the same theory.
 
-### Reductions: Reaching a Role the Theory Does Not Bridge
+### Chaining rules to reach a role
 
-A `reduction` is a reviewed map from roles to roles. When a comparison needs a role that no bridge of the theory targets, Plumb composes reductions from the roles the theory does produce (at most six deep), puts every reduction's `grants` on the ledger, and records the chain in `bridge_id`. Here the theory only knows an expansion rate and an extra-radiation parameter; two reductions carry them to the measured product $H_0 r_d$:
+Plumb can chain up to six rules from the roles a theory predicts to the role a check needs. The ledger includes each applied rule's `grants`, and `bridge_id` records the chain. Here two rules derive the product $H_0 r_d$ from the expansion rate and excess radiation.
 
 <!-- plumb:check -->
 ```plumb
@@ -721,49 +770,46 @@ role early.drag_horizon: Mpc
 role early.rate: km/s/Mpc
 role early.rate_times_drag: km/s
 
-inference product_fit: Scalar[early.rate_times_drag]
-  value 10187.1 km/s
-  noise gaussian(sigma := 10 km/s) assuming stat.g
+inference product_fit: early.rate_times_drag = 10187.1 +- 10 km/s {
+  assuming stat.g
   conditioned on background_fit requires ontology.recomb, regime.background
+}
 
-theory early_universe
-  param H0: km/s/Mpc
-  param dneff: Dimensionless in [0, 2]
+theory early_universe {
+  H0: km/s/Mpc
+  dneff in [0, 2]
+  predict early.rate = H0
+  predict particle.delta_neff = dneff
+}
 
-bridge rate: early_universe -> early.rate
-  => H0
-
-bridge neff: early_universe -> particle.delta_neff
-  => dneff
-
-reduction drag_from_neff: (particle.delta_neff) -> early.drag_horizon
+rule drag_from_neff: (particle.delta_neff) -> early.drag_horizon
   grants ontology.recomb
-  => 147 Mpc * (1 - delta_neff / 100)
+  = 147 Mpc * (1 - delta_neff / 100)
 
-reduction product_from_background: (early.rate, early.drag_horizon) -> early.rate_times_drag
+rule product_from_background: (early.rate, early.drag_horizon) -> early.rate_times_drag
   grants regime.background
-  => rate * drag_horizon
+  = rate * drag_horizon
 
--- No bridge targets `early.rate_times_drag`: the chain is composed, and `dneff` takes its declared box.
-compare product_through_reductions: product_fit ~ early_universe
-  at H0 := 70 km/s/Mpc
+-- No prediction targets `early.rate_times_drag`: the chain is composed, and `dneff` takes its declared box.
+compare product_through_rules: product_fit ~ early_universe
+  at H0 = 70 km/s/Mpc
   accept chi2 <= 4
   expect compared
-  := by consistency_graph
+  by consistency_graph
 
 -- Three or more extra species shorten the ruler too far for any point of the box.
 compare product_excludes_large_neff: product_fit ~ early_universe
-  at H0 := 70 km/s/Mpc, dneff in [3, 5]
+  at H0 = 70 km/s/Mpc, dneff in [3, 5]
   accept chi2 <= 4
   expect conflict certified_enclosure
-  := by consistency_graph
+  by consistency_graph
 ```
 
-A bridge of the theory always outranks a reduction; two reductions that both reach the role are refused as `ambiguous_bridge`, and a cycle of reductions is `P0330`.
+A prediction of the theory always outranks a rule; two rules that both reach the role are refused as `ambiguous_bridge`, and a cycle of rules is `P0330`.
 
 ### Inheritance: Variants That Face Their Consequences
 
-`theory Child extends Parent` inherits parameters, defs, grants, and bridges. An inherited bridge is evaluated in the child, so it reads whatever the child replaced — and, once the child replaces something the bridge reads, the bridge **stops granting** what it granted for the parent. A variant therefore cannot change the physics and keep the parent's premises for free:
+`theory Child extends Parent` inherits parameters, definitions, assumptions, and predictions. An inherited prediction reads the child's version of each member. Replacing a member the prediction reads clears its inherited `assuming` premises.
 
 <!-- plumb:check -->
 ```plumb
@@ -772,56 +818,57 @@ assumption regime.standard: RegimeApproximation "The standard response."
 
 role demo.signal: Dimensionless
 
-inference signal_fit: Scalar[demo.signal]
-  value 6
-  noise gaussian(sigma := 1) assuming stat.g
+inference signal_fit: demo.signal = 6 +- 1 {
+  assuming stat.g
   conditioned on standard_fit requires regime.standard
+}
 
-theory standard
-  param amp: Dimensionless in [0, 10]
-  def gain := 2
+theory standard {
+  amp in [0, 10]
+  def gain = 2
+  predict demo.signal = amp * gain
+    assuming regime.standard
+}
 
-bridge standard_signal: standard -> demo.signal
-  grants regime.standard
-  => amp * gain
+-- Replaces nothing the prediction reads: the prediction and its grant are inherited.
+theory relabelled extends standard {
+  def note = 1
+}
 
--- Replaces nothing the bridge reads: the bridge and its grant are inherited.
-theory relabelled extends standard
-  def note := 1
-
--- Replaces `gain`, which the bridge reads: the bridge still predicts, but no longer grants.
-theory boosted extends standard
-  def gain := 3
+-- Replaces `gain`, which the prediction reads: the prediction still predicts, but no longer grants.
+theory boosted extends standard {
+  def gain = 3
+}
 
 compare standard_fits: signal_fit ~ standard
   accept chi2 <= 1
   expect compared
-  := by consistency_graph
+  by consistency_graph
 
 compare relabelled_inherits: signal_fit ~ relabelled
   accept chi2 <= 1
   expect compared
-  := by consistency_graph
+  by consistency_graph
 
 compare boosted_must_grant_for_itself: signal_fit ~ boosted
   accept chi2 <= 1
-  expect blocked incompatible_conditioning by regime.standard
-  := by consistency_graph
+  expect blocked incompatible_conditioning from regime.standard
+  by consistency_graph
 ```
 
-Declare `grants regime.standard` on `boosted` itself and the comparison runs through the inherited bridge with the new `gain`.
+Declare `assume regime.standard` inside `boosted` to run the comparison with the inherited prediction and the new `gain`.
 
 ## Automatic Graph Protections
 
 Before running statistics, Plumb builds a unified dependency graph across all loaded modules and enforces three strict guards:
 
-### 1. Structural Cycles
+### 1. Structural Cycles (`P0330`)
 
-Imports, `def`s, conventions, theories (including `extends`), bridges, reductions, observables, `derived from`, `invariant` claim targets, and `scope ... after` dependencies must form a DAG. If a dependency leads back to itself, even through several files, Plumb reports error `P0330`.
+Imports, `def`s, conventions, theories (including `extends`), predictions, rules, observables, `derived from`, `invariant` claim targets, and `scope ... after` dependencies must form a DAG. Any loop — direct or spanning multiple files — is rejected at check time with `P0330`.
 
 ### 2. Circular Calibration (`CircularCalibration`)
 
-You cannot test a theory or observable against data that already fed into the model side. Plumb traces every underlying **data leaf** (exact content SHA-256 + column for tables, or defining symbol origin for literal observables) on both the observed side and the model side. If they overlap (for example, comparing `cal_anchor` against a `prediction` or `bridge` derived from `cal_anchor`), Plumb refuses with `Blocked(CircularCalibration)`:
+You cannot test a theory or observable against data that already fed into the model side. Plumb traces every underlying **data leaf** (exact content SHA-256 + column for tables, or defining symbol origin for literal observables) on both the observed side and the model side. If they overlap (for example, comparing `cal_anchor` against a `prediction` or an inline `predict` arm derived from `cal_anchor`), Plumb refuses with `Blocked(CircularCalibration)`:
 
 <!-- plumb:check -->
 ```plumb
@@ -829,18 +876,18 @@ assumption stat.cal_gaussian: StatisticalModel
 
 role cal.flux: mag
 
-measurement cal_anchor: Scalar[cal.flux]
-  value 12 mag
-  noise gaussian(sigma := 0.05 mag) assuming stat.cal_gaussian
+measurement cal_anchor: cal.flux = 12 +- 0.05 mag
+  assuming stat.cal_gaussian
 
-prediction cal_self_model: Scalar[cal.flux]
+prediction cal_self_model: cal.flux {
   value 12 mag
   derived from cal_anchor
+}
 
 compare circular_calibration_refused: cal_anchor ~ cal_self_model
   accept chi2 <= 4
   expect blocked circular_calibration
-  := by gaussian_ldlt
+  by gaussian_ldlt
 ```
 
 ### 3. Aliased Data & Shared-Posterior Double Counting (`UnknownDatasetDependence`)
@@ -856,7 +903,7 @@ Two observables in a joint `compare obs_a, obs_b ~ theory` (or two inputs stacke
 When testing a network of measurements against a multi-parameter theory over a compact parameter box (`at p in [lo, hi], ...`), `consistency_graph` checks whether **one single shared parameter point** satisfies all measurements simultaneously within the budget:
 
 - **Feasible -> `Compared`:** Plumb finds and certifies a concrete witness point `(p_1, p_2, ...)` inside the box whose certified upper bound $\chi^2_{\text{hi}} \le \text{budget}$, and records the witness in the receipt's `measures`.
-- **Infeasible -> `Conflict(CertifiedEnclosure)` + Minimal Conflict Core (MUS):** Using exact convex QP primal/dual lower bounds plus outward-rounded interval branch-and-bound, Plumb proves $\min_{\theta \in \text{box}} \chi^2(\theta) > \text{budget}$ everywhere in the box — and then runs deterministic deletion-based minimization (marginalizing the joint covariance cleanly onto principal submatrices) to isolate the **smallest subset of observables** that causes the contradiction, excluding innocent bystander anchors!
+- **Infeasible → `Conflict(CertifiedEnclosure)`.** Plumb certifies that $\chi^2$ exceeds the budget everywhere in the box. It then tests which observables can be removed while retaining that conclusion. A minimal core contains a conflict that disappears when any remaining member is removed.
   - In `receipt.json`, the finding's `measures` record:
     - `conflict_core` — comma-separated list of observables in the minimal core
     - `conflict_core.size` — number of observables in the core
@@ -875,51 +922,48 @@ role demo.y: Dimensionless
 role demo.s: Dimensionless
 role demo.b: Dimensionless
 
-measurement obs_x: Scalar[demo.x]
+measurement obs_x: demo.x {
   value 5
-  noise gaussian(sigma := 1) assuming stat.g
+  noise gaussian(sigma = 1) assuming stat.g
+}
 
-measurement obs_y: Scalar[demo.y]
+measurement obs_y: demo.y {
   value 5
-  noise gaussian(sigma := 1) assuming stat.g
+  noise gaussian(sigma = 1) assuming stat.g
+}
 
-measurement obs_sum: Scalar[demo.s]
+measurement obs_sum: demo.s {
   value 0
-  noise gaussian(sigma := 1) assuming stat.g
+  noise gaussian(sigma = 1) assuming stat.g
+}
 
-measurement obs_bystander: Scalar[demo.b]
+measurement obs_bystander: demo.b {
   value 1
-  noise gaussian(sigma := 1) assuming stat.g
+  noise gaussian(sigma = 1) assuming stat.g
+}
 
-theory linear_net
-  param x: Dimensionless
-  param y: Dimensionless
-  param b: Dimensionless
-
-bridge bx: linear_net -> demo.x
-  => x
-
-bridge by_: linear_net -> demo.y
-  => y
-
-bridge bs: linear_net -> demo.s
-  => x + y
-
-bridge bb: linear_net -> demo.b
-  => b
+theory linear_net {
+  x: Dimensionless
+  y: Dimensionless
+  b: Dimensionless
+  predict demo.x = x
+  predict demo.y = y
+  predict demo.s = x + y
+  predict demo.b = b
+}
 
 compare indirect_tension: obs_x, obs_y, obs_sum, obs_bystander ~ linear_net
   at x in [-10, 10], y in [-10, 10], b in [-10, 10]
   accept chi2 <= 9
   expect conflict certified_enclosure
-  := by consistency_graph
+  by consistency_graph
 ```
 
 ---
 
 # 6. Verdicts, Receipts & CLI Reference
 
-Plumb never collapses a physics audit into a single pass/fail percentage. Every obligation (`claim`, `compare`, or `open`) receives one explicit **Disposition**.
+Plumb reports a disposition for each claim, comparison, and open scope entry.
 
 ## Complete Table of Dispositions & `expect` Syntax
 
@@ -933,7 +977,7 @@ You can assert the expected disposition right inside a `claim` or `compare` with
 | `Evaluated(NonIdentifiable)` | `expect non_identifiable` | Exact structural degeneracy / unbounded direction along a nonzero response. |
 | `Evaluated(SystematicsLimited)` | `expect systematics_limited` | Deterministic bounded systematic box straddles the acceptance budget. |
 | `Evaluated(Unresolved)` | `expect unresolved bound_too_loose`<br>`expect unresolved timeout`<br>`expect unresolved optimizer_inconclusive`<br>`expect unresolved insufficient_power` | Checker could not certify pass or conflict within its precision/node budget. |
-| `Blocked` | `expect blocked <reason> [by <id>]` | Scientific prerequisite failed (see refusal reasons below). |
+| `Blocked` | `expect blocked <reason> [from <id>]` | Scientific prerequisite failed (see refusal reasons below). |
 | `OutOfScope` | `expect out_of_scope out_of_claimed_scope`<br>`expect out_of_scope regime_not_applicable` | Explicitly excluded from the scope. |
 | `Unassessed` | `expect unassessed no_catalogue_entry`<br>`expect unassessed no_applicable_checker` | Declared `open` or no applicable checker exists. |
 
@@ -941,44 +985,52 @@ You can assert the expected disposition right inside a `claim` or `compare` with
 
 | Reason | When Plumb emits it |
 | --- | --- |
-| `missing_bridge` | No bridge of the theory (own or inherited) targets an observed role and no chain of at most six reductions reaches it, or the named bridge does not target the role. |
-| `ambiguous_bridge` | Two bridges of the same theory target an observed role, or two reductions both reach it. Name one bridge as the model, or remove the duplicate route. |
+| `missing_bridge` | No prediction of the theory (own or inherited) targets an observed role and no chain of at most six rules reaches it, or the named prediction does not target the role. |
+| `ambiguous_bridge` | Two predictions of the same theory target an observed role, or two rules both reach it. Name one prediction as the model, or remove the duplicate route. |
 | `missing_asset` | Referenced artifact is missing bytes or not pinned in the lockfile. |
 | `missing_assumption` | Required statistical/calibration premise is absent. |
+| `backend_unavailable` | A Lean obligation was reached on a host without a capable Lean/Lake backend (or with `PLUMB_LEAN_DISABLE=1`). |
 | `domain_violation` | Expression undefined on domain (e.g. division by zero, `log` of non-positive), empty quantifier box, or `valid when` premise failed / could not be certified. |
-| `incompatible_conditioning` | Observable's `conditioned on ... requires ...` assumption is not granted by the theory or by a bridge or reduction the comparison evaluates (an inherited bridge stops granting once the child theory replaces something it reads). |
+| `incompatible_conditioning` | Observable's `conditioned on ... requires ...` assumption is not granted by the theory or by a prediction or rule the comparison evaluates (an inherited prediction stops granting once the child theory replaces something it reads). |
 | `unknown_dataset_dependence` | Two combined observables share a data leaf (same file SHA-256 + column or shared posterior origin), share a hidden `includes` covariance nuisance, or multiple alternative models share one observation (`joint(...)`). |
 | `axis_mismatch` | Row labels, row order, lengths, physical dimensions, or axis manifest digests do not match. |
 | `non_positive_definite_covariance` | Covariance matrix fails exact $LDL^T$ SPD check or has non-positive $\sigma$. |
 | `unconsumed_bias` | Outcome truncation (`select truncate observed`), outcome-dependent covariate mask, unconsumed bounded systematic under `gaussian_ldlt`, or post-selected Bell bound below Larsson threshold. |
-| `blocked_by_upstream` | An upstream obligation referenced via `scope ... after` or `derived from` did not pass. |
+| `blocked_by_upstream` | An upstream check referenced via `scope ... after` or `derived from` did not pass. |
 | `circular_calibration` | The model side reads a data leaf that is also measured on the observed side. |
 
 ## Receipt Format (`plumb.receipt/v1`)
 
-Running `plumb check target.plumb --out runs/attempt-1` writes:
-- `runs/attempt-1/receipt.json`
-- `runs/attempt-1/report.md`
+Run `plumb check target.plumb --out runs/attempt-1` to write `receipt.json` and `report.md` in the attempt directory.
 
-A receipt has two strictly separated parts:
-1. **`envelope`** (`AttemptEnvelope`) — run metadata: `attempt_id`, `timestamp_utc`, `plumb_version`, `target`, `std_lock_sha256`, `inputs_sha256`, `ir_sha256`, `body_sha256`, and `execution`.
-2. **`body`** (`AuditBody`, `plumb.audit_body/v1`) — 100% deterministic across machines and timestamps: `ir_sha256`, `coverage` (`CoverageMatrix` with exact counts per disposition class), `findings` (each with `disposition`, `assumptions` ledger, `active_biases`, `checker_id`, `bridge_id`, and `measures` such as `chi2`, `chi2.lo`, `chi2.hi`, `witness.*`, `at.<param>.lo`, `at.<param>.hi`, `conflict_core`, `conflict_core.minimal`, `conflict_core.size`, `conflict_core.assumptions`, `chi2_min.lo`, `core.chi2_min.lo`), and `expectations`.
+- The `envelope` records the attempt ID, time, Plumb version, target and evidence digests.
+- The `body` records coverage counts, findings and expectation checks. Each finding gives its disposition, assumptions, active biases, checker and relevant measures. The `bridge_id` field identifies the prediction or rule chain when applicable.
 
 ## Auditing a candidate theory
 
-`plumb audit candidate.plumb --theory my_theory --scope std.cosmology.hubble_audit` runs the frozen Planck, SH0ES and DESI obligations against the candidate's declared parameter boxes. The referee supplies the observations and acceptance budgets. A candidate supplies assumptions, theories, definitions, bridges and claims. Its bridge can target a role in another field through a library reduction.
+`plumb audit candidate.plumb --theory my_theory --scope std.cosmology.hubble_audit` runs the frozen Planck, SH0ES and DESI checks against the candidate's parameter boxes. The scope supplies observations and budgets. The candidate supplies assumptions, theories, predictions and claims. Declare `audit my_theory against std.cosmology.hubble_audit` in the module to run the same scope with `plumb check`.
 
 The `global_joint` finding tests the covered blocks at one shared parameter assignment and retains each block's cuts. Its `joint.blocks` measure identifies the included blocks. If some blocks share a data source, `joint.excluded` explains each exclusion. If every pair overlaps, the joint finding reports the dependence. A successful check can report `param.<name>.lo` and `param.<name>.hi`, the outer bounds of the surviving parameter range in the recorded units.
 
-Use `--witness point.json` to propose a point such as `{"H0":"70.02 km/s/Mpc","Omega_m":"0.285"}`. Supply all free parameters used by the tested blocks. The receipt records the outcome for each block, including missing bridges, missing conditioning grants and explicitly open phenomena.
+Use `--witness point.json` to propose a point such as `{"H0":"70.02 km/s/Mpc","Omega_m":"0.285"}`. Supply all free parameters used by the tested blocks. The receipt records the outcome for each block, including missing predictions, missing conditioning grants and explicitly open phenomena.
+
+## External MCMC & Fitter Parity (`plumb parity`)
+
+Before launching an external MCMC sampler (Cobaya, emcee, NumPyro, Stan) or numerical optimizer, export Plumb's exact per-block $\chi^2$ and Gaussian log-likelihood (`-0.5 * chi2`, excluding the normalization constant) at a few fixed parameter points (including an off-optimum point with nonzero shared nuisance response):
+
+```sh
+plumb parity candidate.plumb --theory my_theory --scope std.cosmology.hubble_audit --points points.json --json
+```
+
+`points.json` accepts either a single JSON parameter map (`{"H0": "70 km/s/Mpc", "Omega_m": "0.3"}`) or an array of maps. Every point must specify all declared parameters of the theory as quoted quantity strings and stay inside each parameter's declared `[lo, hi]` box (missing or out-of-box parameters are refused with exit code `2`). Unlike `plumb audit --witness`, `plumb parity` evaluates **strictly at each fixed point** without searching parameter boxes, so external scripts can confirm zero unit, sign, axis-order, or shared-nuisance drift before running chains.
 
 ## Comparing Two Receipts (`plumb compare`)
 
-`plumb compare left/receipt.json right/receipt.json` checks the union of all obligation IDs across both receipts (exiting `0` with per-obligation `COMPARABLE` or `REFUSED` lines, or structured JSON with `--json`). An obligation is `Comparable` when both receipts evaluated it to `Compared` on the exact same dataset (matching `axis_sha256`, `observation_sha256`, `covariance_sha256`, `conditioning`, `metric`, `unit`, and `active_biases`), while allowing candidate predictions (`prediction_sha256`) to differ.
+`plumb compare left/receipt.json right/receipt.json` checks the union of all check IDs across both receipts (exiting `0` with per-check `COMPARABLE` or `REFUSED` lines, or structured JSON with `--json`). An check is `Comparable` when both receipts evaluated it to `Compared` on the exact same dataset (matching `axis_sha256`, `observation_sha256`, `covariance_sha256`, `conditioning`, `metric`, `unit`, and `active_biases`), while allowing candidate predictions (`prediction_sha256`) to differ.
 
 Typical 2-model pattern:
 1. Put shared artifacts and observables in `data_module.plumb`.
-2. Create `model_a.plumb` and `model_b.plumb`, each doing `import data_module` and declaring `compare main_fit: my_obs ~ ...` with the same obligation name `main_fit`.
+2. Create `model_a.plumb` and `model_b.plumb`, each doing `import data_module` and declaring `compare main_fit: my_obs ~ ...` with the same check name `main_fit`.
 3. Run `plumb check model_a.plumb --out runs/a`, `plumb check model_b.plumb --out runs/b`, and `plumb compare runs/a/receipt.json runs/b/receipt.json`.
 
 ## CLI Reference & Exit Codes
@@ -989,15 +1041,18 @@ All commands support `--json` for machine-readable output.
 | --- | --- |
 | `plumb check <file.plumb> [--out <dir>] [--std <dir>]` | Check a `.plumb` module and optionally write an atomic receipt + report. |
 | `plumb audit <file.plumb> --theory <name> --scope <name> [--witness <file.json>] [--out <dir>] [--std <dir>]` | Test a theory against a frozen library scope. |
+| `plumb parity <file.plumb> --theory <name> --scope <name> --points <file.json> [--std <dir>]` | Export exact per-block $\chi^2$ and Gaussian log-likelihood at fixed parameter points for external MCMC/fitter parity checks. |
 | `plumb fmt <file.plumb>... [--check]` | Format one or more `.plumb` modules into canonical layout. |
-| `plumb lock [path] [--check]` | Generate or verify `plumb.lock` (or `std/lock.json` for `std`). |
+| `plumb lock [path] [--check]` | Generate or verify `plumb.lock` (or `std/lock.json` for `std`), automatically pinning referenced `.lean` proofs and local Lake inputs. |
 | `plumb validate [path]` | Verify lockfiles, strict JSON schemas, every module, and every `expect`. |
-| `plumb trace <receipt.json> [obligation]` | Print the full transitive assumption & bias chain for a receipt. |
+| `plumb trace <receipt.json> [check]` | Print the full transitive assumption, bias, and discharged-premise/Lean-axiom chain for a receipt. |
 | `plumb compare <left.json> <right.json>` | Run the comparability gate across two receipts. |
 | `plumb show <receipt.json \| checker \| std.<module>>` | Summarize a receipt, describe a checker, or print a `std` module verbatim. |
-| `plumb list checkers` | List all 19 built-in `:= by <method>` verification checkers. |
+| `plumb list checkers` | List all 19 built-in `by <method>` verification checkers. |
 | `plumb explain <CODE>` | Explain a diagnostic code (e.g., `plumb explain P0315`). |
-| `plumb export-lean <file.plumb> [--claim <name>]` | Export canonical `goal_sha256` digests for Lean 4 certificate checking. |
+| `plumb lean goal <file.plumb> [--claim <name>]` | Print the Plumb-generated Lean 4 theorem target for the selected claim. |
+| `plumb lean init <file.plumb> --claim <name> [--force]` | Scaffold a sidecar `.lean` proof file for a `by lean "..."` claim. |
+| `plumb doctor [--lean]` | Inspect installed system Lean/Lake/comparator capabilities and local verification cache. |
 | `plumb doc [topic \| std.<module> \| --all \| --search <q> \| --llms]` | Read, search, or export this built-in user guide or any `std` module. |
 
 ### Exit Codes
@@ -1010,40 +1065,33 @@ All commands support `--json` for machine-readable output.
 
 # 7. Built-In Checkers & Diagnostics
 
-## Built-In Claim Checkers (`claim ... := by <method>`)
+## Built-In Claim Checkers (`claim ... by <method>`)
 
 | Method | Best for | What it certifies |
 | --- | --- | --- |
 | `exact_rational` | Exact arithmetic identities & inline `table` sums/products | Exact rational arithmetic (`Q`) with zero rounding error. |
 | `exact_enumeration` | Finite discrete checks (e.g., Bell/CHSH local vertices) | Exhaustive exact evaluation over finite sets. |
-| `exact_symbolic` | Polynomial & radical-field identities | Symbolic equality/inequality in exact polynomial/radical form. |
-| `exact_scaling` | Structural non-identifiability (`forall s in (0, inf), invariant bridge under ...`) | Exact multiplicative scaling invariance (even through integrals like `I_flat`). |
-| `exact_witness` | Existential or counterexample witnesses (`witness x := ...`) | Exact evaluation of the supplied witness point. |
+| `exact_symbolic` | Polynomial, radical-field, and domain-guarded transcendental identities | Symbolic equality/inequality in exact polynomial/radical form, symbolic `deriv`, and domain-checked `exp`/`ln`/`sqrt` reductions. |
+| `exact_scaling` | Structural non-identifiability (`forall s in (0, inf), invariant prediction under ...`) | Exact multiplicative scaling invariance (even through integrals like `I_flat`). |
+| `exact_witness` | Existential or counterexample witnesses (`witness x = ...`) | Exact evaluation of the supplied witness point. |
 | `sos_certificate` | Global polynomial positivity | Sum-of-squares positivity certificate. |
 | `finite_monotone_bound` | Theory correspondence on finite intervals (`T supports cond(...)` / `T conflicts cond(...)`) | Certified finite-domain enclosure and monotone error bounds. |
-| `interval_enclosure` | Inequalities involving `log10`, `ln`, `exp`, `sqrt`, `pi`, `pc` | Outward-rounded validated interval arithmetic. |
+| `interval_enclosure` | Inequalities involving `sin`/`cos`/`tan`, `sinh`/`cosh`/`tanh`, `atan`/`asin`/`acos`, `log10`/`ln`/`exp`/`sqrt`, `let`, `if`, `deriv`, `pi`, `pc` | Outward-rounded validated interval arithmetic. |
 | `exact_quadrature` | Exact polynomial integrals | Exact integration of polynomial integrands. |
 | `certified_quadrature` | Transcendental integrals (e.g., `r_d_comoving`, `I_flat`) | Certified adaptive Gauss-Legendre quadrature with rigorous remainder bounds. |
 | `asymptotic_ratio` | Limit ratios with explicit remainder premises | Asymptotic limit ratio verification. |
-| `lean` | External machine-checked Lean 4 proofs | Verifies a `LeanCertificate` artifact pinned to the claim's exact `goal_sha256` (`plumb export-lean`). |
+| `lean` | External machine-checked Lean 4 proofs | Verifies a sidecar proof (`by lean "proofs/file.lean"`) or local Lake theorem (`by lean theorem Mod.thm from lake "formal" module Mod`) against the Plumb-generated target and audits exact transitive axioms. |
 
-### When to Use Lean 4 (`:= by lean <cert>`)
+### When & How to Use Lean 4 (`by lean`)
 
-Plumb's built-in claim checkers intentionally cover a fixed set of exact rational, polynomial/radical, scaling, SOS, interval, quadrature, and asymptotic shapes. Plumb is **not** a general theorem prover or general CAS. Whenever a `claim` requires general mathematical proof — induction, differential geometry, Lie-group/representation theory, tensor derivations, PDEs, functional analysis, or reusing **Mathlib** / **Physlib** — **use Lean 4** rather than trying to force it into a built-in checker or working around `Unresolved`:
+Plumb's built-in checkers intentionally cover a compact set of exact rational, polynomial/radical, scaling, SOS, interval, derivative, quadrature, and asymptotic shapes. Whenever a `claim` requires general mathematical proof beyond those shapes — induction, differential geometry, representation theory, tensor identities, PDEs, functional analysis, or locally vendored **Mathlib** / **Physlib** — **use Lean 4** rather than hacking around `Unresolved`:
 
-1. Declare the certificate artifact and claim in `.plumb`:
-   ```plumb
-   artifact my_cert : LeanCertificate from "certs/my_proof.cert.json"
+- **Sidecar proofs (`by lean "proofs/file.lean"`):** Run `plumb lean goal model.plumb --claim balance` to inspect the exact Lean theorem target Plumb generates, and `plumb lean init model.plumb --claim balance` to scaffold the sidecar proof file. For closed rational arithmetic and table folds, `by decide +kernel` checks the decision procedure in Lean's kernel. Paths are relative to the workspace root (or `std/` for standard-library proofs). Run `plumb lock` after changing a proof in a locked workspace.
+- **Existing Lake projects:** Write `by lean theorem Model.balance from lake "formal" module Model`. Plumb auto-pins the local Lake sources and builds them offline in the sandbox before verifying the theorem against its independently generated target. Because builds run offline without network access, external dependencies such as Mathlib or Physlib must already be locally vendored/staged inside the pinned Lake project rather than fetched during `plumb check`.
+- **System Lean, verification modes, caching, and diagnostics:** Plumb automatically discovers system Lean / `~/.elan` (honoring `lean-toolchain` when present). When `lake comparator` and sandboxing are available, Plumb verifies exported proof terms in isolation without loading untrusted `.olean` files; on older toolchains without `lake comparator`, Plumb compiles in the sandbox and replays the kernel environment without loading untrusted extensions (cross-checking `#print axioms`). Verification subprocesses are bounded by a timeout (`PLUMB_LEAN_TIMEOUT_SECS`, default `120` seconds). Verified results are cached in a private (`0700`) user cache outside the workspace and project git repositories so warm checks run in milliseconds. Run `plumb doctor --lean` to inspect backend mode and whether the local cache is active (or why it is disabled). A machine without Lean reports `blocked backend_unavailable` only on reachable Lean checks.
+- **Discharging premises:** A `MathematicalPremise` can declare `states <proposition>` followed by `discharged by <claim>`. The supplying claim must establish the same proposition; its own assumptions and exact Lean axioms remain visible in `receipt.json` and `plumb trace`.
 
-   claim my_theorem : ...
-     assuming math.my_premise
-     := by lean my_cert
-   ```
-2. Export the canonical goal digest with `plumb export-lean my_file.plumb --claim my_theorem` (add `--json` for structured output). The `goal_sha256` commits to the claim together with every definition, table, assumption, theory, and artifact it transitively depends on.
-3. Prove the theorem in Lean 4, compile its `.olean`, and record `schema_version` (`"plumb.lean_certificate/v0"`), `theorem`, `goal_sha256`, `toolchain`, and `olean_sha256` in the certificate JSON (see `plumb doc language` for the exact schema).
-4. Pin the certificate and compiled `.olean` and run `plumb check`. Plumb verifies the `goal_sha256` binding and `.olean` digest to emit `ConditionalResult` (`MachineCheckedCertificate`), and refuses with `Blocked` (`DomainViolation` or `MissingAsset`) if the claim/dependencies change or the `.olean` bytes are missing or mismatched.
-
-## Built-In Compare Checkers (`compare ... := by <method>`)
+## Built-In Compare Checkers (`compare ... by <method>`)
 
 | Method | Best for | What it certifies |
 | --- | --- | --- |
@@ -1051,9 +1099,9 @@ Plumb's built-in claim checkers intentionally cover a fixed set of exact rationa
 | `bounded_gaussian` | Point comparisons with Gaussian noise + deterministic `bounded` systematics | Exact $LDL^T$ combined with box/vertex evaluation over bounded systematics (`compared`, `conflict`, or `systematics_limited`). |
 | `consistency_graph` | Multi-observable networks over compact parameter boxes (`at p in [lo, hi]`) | Certified joint feasibility witness OR proven `Conflict(CertifiedEnclosure)` with deterministic Minimal Conflict Core (MUS). |
 | `gaussian_bound` | Scalar Gaussian upper/lower bound tests (e.g., Bell/CHSH without post-selection) | Certified Gaussian bound comparison. |
-| `postselected_bound` | Post-selected Bell/CHSH tests (`noise postselected(efficiency := eta)`) | Enforces Larsson's post-selected local bound $4/\eta - 2$ before testing. |
+| `postselected_bound` | Post-selected Bell/CHSH tests (`select truncate latent coincidence(efficiency = eta)`) | Enforces Larsson's post-selected local bound $4/\eta - 2$ before testing. |
 | `published_null_test` | Comparing a theory against a published null interval/bound | Certified null-bound test. |
-| `exclusion_contour` | Comparing a theory against a `published_limit(confidence := ...)` contour | Certified exclusion-contour test. |
+| `exclusion_contour` | Comparing a theory against a `published_limit(confidence = ...)` contour | Certified exclusion-contour test. |
 
 ## Common Diagnostic Codes (`plumb explain <CODE>`)
 
@@ -1062,19 +1110,19 @@ Plumb's built-in claim checkers intentionally cover a fixed set of exact rationa
 | `P0107` | `Juxtaposition` | Insert `*` between a number and an identifier or call (`2 * pi`, not `2 pi`). |
 | `P0108` | `MixedChain` | Keep comparison chains monotonic (`0 <= x <= 1`) or join with `and`. |
 | `P0109` | `LooseUnit` | Attach exponents directly to the unit (`2 kpc^2`) or parenthesize (`(2 kpc)^2`). |
-| `P0120` | `UnresolvedName` | Check spelling/qualification or add the missing `import`. A `Scalar[...]` role, bridge target, or reduction input must be a declared `role`. |
+| `P0120` | `UnresolvedName` | Check spelling/qualification or add the missing `import`. A `...` role, prediction target, or rule input must be a declared `role`. |
 | `P0121` | `DuplicateDefinition` | Rename the colliding symbol (watch out for `std.core` constants like `c`, `h`, `G` when `import std.core` is active — or use selective imports!). |
-| `P0124` | `UnknownUnit` | Use a symbol from the closed unit table in `plumb doc language` (e.g., `1e-2 m` instead of `cm`). |
+| `P0124` | `UnknownUnit` | Use a symbol from the unit table in `plumb doc language`. For unlisted prefixes, write the scale explicitly, as in `1e-3 s`. |
 | `P0207` | `MethodGoalMismatch` | Pick a verification method matching your goal shape (see tables above). |
-| `P0301` | `DimensionMismatch` | Fix unit arithmetic so both sides of `==`, `<=`, `+`, `-`, or parameter/return annotations have matching physical dimensions. Also raised when an observable's unit, a bridge or reduction arm, a parameter's default box, or a member that replaces an inherited one does not have the dimension it must. |
-| `P0302` | `RoleMismatch` | Compare observables with matching roles, or connect a theory via a `bridge`. Also raised when an axis manifest row names a role that is not declared (or a bare name several roles share), an arm is labelled with a role that is not a target, or a target has no arm. |
+| `P0301` | `DimensionMismatch` | Fix unit arithmetic so both sides of `==`, `<=`, `+`, `-`, or parameter/return annotations have matching physical dimensions. Also raised when an observable's unit, a prediction or rule arm, a parameter's default box, or a member that replaces an inherited one does not have the dimension it must. |
+| `P0302` | `RoleMismatch` | Compare observables with matching roles, or connect a theory via an inline prediction. Also raised when an axis manifest row names a role that is not declared (or a bare name several roles share), an arm is labelled with a role that is not a target, or a target has no arm. |
 | `P0312` | `BoundedInCovariance` | Keep `bounded` systematics out of `gaussian(...)`; attach them with `bounded` or `shared` and use `bounded_gaussian` / `consistency_graph`. |
 | `P0315` | `NuisanceDoubleCounted` | Do not declare `shared u` on an observable whose covariance already `includes u` (or duplicate `shared u`). |
 | `P0321` | `PredictionWithoutLineage` | Add `derived from <inputs>` to every `prediction`. |
 | `P0322` | `OntologyInMeasurement` | Move `PhysicalOntology` assumptions off `measurement`; declare the model-conditioned quantity as `inference ... conditioned on ... requires ...`. |
-| `P0330` | `DependencyCycle` | Break the circular dependency in imports, `def`s, observables, bridges, reductions, `extends`, or `scope after`. |
+| `P0330` | `DependencyCycle` | Break the circular dependency in imports, `def`s, observables, predictions, rules, `extends`, or `scope after`. |
 | `P0341` | `CandidateShadowing` | Give a candidate declaration or import alias a name distinct from the referee and standard library. |
-| `P0342` | `CandidateForbiddenItem` | Keep observations, reductions, acceptance budgets and the audit scope in the referee library. |
+| `P0342` | `CandidateForbiddenItem` | Keep observations, rules, acceptance budgets and the audit scope in the referee library. |
 | `P0401` | `RowCountMismatch` | Match the `rows N` pin on `artifact` with the actual number of rows in the JSON file. |
 | `P0402` | `ArtifactHashMismatch` | File bytes differ from `plumb.lock`; verify the change and re-run `plumb lock`. |
 | `P0403` | `HashHole` | Run `plumb lock` so the artifact's SHA-256 is recorded in `plumb.lock`. |
@@ -1083,9 +1131,7 @@ Plumb's built-in claim checkers intentionally cover a fixed set of exact rationa
 
 # 8. Standard Library (`std/`) Reference
 
-Plumb ships an independently verified, lockfile-pinned standard library (`std/`, verified by `std/lock.json` and embedded inside the `plumb` binary).
-
-To inspect the exact verbatim source of any `std` module from the CLI at any time, run:
+Plumb ships 24 standard-library modules. Inspect their source with `plumb doc std.<module>`.
 
 ```sh
 plumb doc std.core
@@ -1093,25 +1139,38 @@ plumb doc std.astronomy.cepheids
 plumb doc std.cosmology.hubble_ladder
 ```
 
-## Core & Domain Foundations
+## Module index
 
 | Module | What it provides |
 | --- | --- |
-| `std.core` | Exact SI 2019 & IAU conventions (`c : m/s`, `h : kg*m^2/s`, `hbar : kg*m^2/s`, `k_B : J/K`, `AU : m`, `pc : m`), CODATA 2022 point conventions (`m_e : kg`, `G : m^3/kg/s^2`), roles `codata.electron_mass : kg` and `codata.newton_G : m^3/kg/s^2` with their empirical CODATA 2022 measurements (`m_e_codata2022`, `G_codata2022`), and assumptions (`calibration.codata_2022`, `stat.codata_gaussian`). |
-| `std.cosmology` | Imports `std.core`; defines `E_flat (z: Dimensionless) (Omega_m: Dimensionless): Dimensionless` and `I_flat (z: Dimensionless) (Omega_m: Dimensionless): Dimensionless`; declares roles `cosmo.hubble_constant : km/s/Mpc`, `cosmo.drag_horizon : Mpc`, `cosmo.omega_m : Dimensionless`, and the BAO distance ratios `bao.d_m_over_r_d`, `bao.d_h_over_r_d`, `bao.d_v_over_r_d` (all `Dimensionless`). |
-| `std.atomic` | Role `hydrogen.lamb_2s_2p : MHz`. |
-| `std.gravity` | Roles `gravity.ppn_gamma_minus_one : Dimensionless` and `gravity.yukawa_range_limit_unit_strength : um`. |
-| `std.kinematics` | Role `kinematics.v_los : km/s`. |
-| `std.leptons` | Role `lepton.a_mu_e11 : Dimensionless`. |
-| `std.photometry` | Role `photometry.peak_mag_b : mag`. |
-| `std.quantum` | Role `bell.chsh_s : Dimensionless`. |
-| `std.relativity` | Role `grb.lag_high_minus_low : s`. |
-| `std.statistics` | Role `statistics.shared_mean : Dimensionless`. |
-| `std.fields`, `std.gauge` | Domain entry modules re-exporting `std.core`. |
+| `std.core` | SI and IAU constants including `c`, `h`, `hbar`, `k_B`, `e_charge: C`, `N_A: 1/mol`, `R_gas: J/mol/K`, `AU`, `pc`, and `GM_sun: m^3/s^2`. Supplies adopted `m_e` and `G` and the uncertainty-bearing CODATA 2022 records `m_e_codata2022` and `G_codata2022`. |
+| `std.astronomy.cepheids` | Near-infrared Wesenheit period–luminosity–metallicity relation and shared photometric and metallicity systematics. |
+| `std.astronomy.parallax` | Geometric anchors, angular parallax and distance modulus functions, and a bounded Gaia EDR3 zero point. |
+| `std.astronomy.sne_ia` | SH0ES 2022 calibrator magnitude, Hubble-flow intercept and local Hubble constant with shared fit lineage. |
+| `std.atomic` | Hydrogen Lamb interval role; fine-structure constant records, their consistency checks and the `std.atomic.alpha_variation_audit` scope. |
+| `std.cosmology` | Flat-background functions `E_flat(z, Omega_m)` and `I_flat(z, Omega_m)`, with roles for the Hubble constant, drag horizon, matter density and BAO ratios. |
+| `std.cosmology.bbn` | Rules from excess effective radiation to expansion speedup, primordial helium and the drag horizon. Primordial helium, deuterium and Planck free-`N_eff` inferences, plus `std.cosmology.particle_cosmo_audit`. |
+| `std.cosmology.cmb_bao` | DESI DR2 compressed BAO and covariance, Planck 2018 Hubble constant and sound horizon marginals, and the BAO ruler-scaling claim. |
+| `std.cosmology.hubble_ladder` | Planck, SH0ES and DESI comparisons, the `flat_lcdm_hubble_network` theory and `std.cosmology.hubble_audit`. |
+| `std.cosmology.recombination` | Baryon–photon ratio, plasma sound speed, and a certified integral for the drag horizon in scale factor. |
+| `std.fields` | Field-theory entry module that re-exports `std.core`. |
+| `std.gauge` | Standard Model Weyl charges, anomaly checks and the CDF, ATLAS and CMS W-mass comparison. |
+| `std.gravity` | Cassini and MESSENGER PPN inferences, Brans–Dicke rules, and scopes `std.gravity.cassini_audit` and `std.gravity.solar_and_cosmo_audit`. |
+| `std.gravity.roles` | `gravity.ppn_gamma_minus_one` and `gravity.yukawa_range_limit_unit_strength: um`. |
+| `std.kinematics` | `kinematics.v_los: km/s`, the line-of-sight speed role. |
+| `std.leptons` | Muon g-2 world average, WP20 and WP25 Standard Model predictions and residuals, pure vector one-loop function `delta_a_mu_vector(g, m_med)` and `std.leptons.wp20_audit`. |
+| `std.materials` | Exact `R_K: Ohm` and `K_J: Hz/V`, quantum Hall universality, superconducting gap ratios and diamond heat capacity. |
+| `std.math.rational` | `equal_half_weights`, a Lean proof that two equal half-weights sum to one. |
+| `std.orbital` | Keplerian sidereal-year check, Mercury perihelion advance and PSR B1913+16 orbital decay with a bounded Galactic correction. |
+| `std.photometry` | `photometry.peak_mag_b: mag`, the rest-frame B-band peak magnitude role. |
+| `std.quantum` | CHSH local and quantum bounds, `chsh_within(S, B)`, and the Storz 2023 loophole-free record and checks. |
+| `std.relativity` | `grb.lag_high_minus_low: s`, the high-minus-low photon arrival lag role. |
+| `std.statistics` | `statistics.shared_mean`, the dimensionless common-mean role. |
+| `std.thermo` | Stefan–Boltzmann and radiation constants, Carnot and Curzon–Ahlborn claims, and the CMB temperature to photon-density rule. |
 
 ## The Astronomical & Cosmological Distance Ladder
 
-Plumb's `std/` builds both branches of the Hubble constant ($H_0$) ladder cleanly from first principles:
+The ladder brings geometric and early-universe evidence for $H_0$ into one comparison network.
 
 ```text
 std.core
@@ -1124,29 +1183,29 @@ std.core
               └── std.cosmology.cmb_bao  (Planck 2018 H0 & r_d + official 13-row DESI DR2 BAO)
                     │
                     ▼
-        std.cosmology.hubble_ladder   (Joint network comparing both branches honestly)
+        std.cosmology.hubble_ladder   (Joint checks across both branches)
 ```
 
 ### `std.astronomy.parallax`
 - **Assumptions:** `calibration.gaia_edr3_zp_model`, `calibration.ngc4258_maser_disk`, `calibration.lmc_deb_sb`, `stat.gaussian_geometric`, `stat.box_bound_modeling`.
 - **Shared bounded systematic:** `gaia_edr3_zp : abs(delta) <= 0.015 mas`.
 - **Functions:**
-  - `parallax_from_mu (mu: mag): mas`
-  - `distance_from_mu (mu: mag): Mpc`
+  - `parallax_from_mu(mu: mag): mas`
+  - `distance_from_mu(mu: mag): Mpc`
 - **Roles:** `astro.distance_megamaser : Mpc`, `astro.modulus_lmc : mag`.
 - **Measurements (zero `PhysicalOntology`):**
-  - `ngc4258_maser: Scalar[astro.distance_megamaser]`: $7.576 \pm 0.082\text{ (stat)} \pm 0.076\text{ (bounded sys) Mpc}$.
-  - `lmc_deb: Scalar[astro.modulus_lmc]`: $18.477 \pm 0.004\text{ (stat)} \pm 0.026\text{ (bounded sys) mag}$.
+  - `ngc4258_maser: astro.distance_megamaser`: $7.576 \pm 0.082\text{ (stat)} \pm 0.076\text{ (bounded sys) Mpc}$.
+  - `lmc_deb: astro.modulus_lmc`: $18.477 \pm 0.004\text{ (stat)} \pm 0.026\text{ (bounded sys) mag}$.
 
 ### `std.astronomy.cepheids`
 - **Assumptions:** `calibration.hst_wfc3_photometry`, `calibration.cepheid_metallicity`, `stat.gaussian_cepheid` (plus all `std.astronomy.parallax` exports).
-- **Shared Gaussian nuisance:** `zp_phot: mag ~ gaussian(sigma := 0.015 mag)` (HST WFC3 NIR photometric zero-point).
+- **Shared Gaussian nuisance:** `zp_phot: mag ~ gaussian(sigma = 0.015 mag)` (HST WFC3 NIR photometric zero-point).
 - **Shared bounded systematic:** `ceph_metal_sys: abs(delta) <= 0.020 mag` (Cepheid metallicity scale).
-- **Function:** `wesenheit_plz (mu: mag) (M_H_W: mag) (b_W: mag) (Z_W: mag) (P: d) (dOH: Dimensionless): mag`.
+- **Function:** `wesenheit_plz(mu: mag, M_H_W: mag, b_W: mag, Z_W: mag, P: d, dOH): mag`.
 
 ### `std.astronomy.sne_ia`
 - **Assumptions:** `calibration.shoes_2022_baseline`, `calibration.sn_standardization`, `regime.low_z_cosmography`, `stat.gaussian_shoes` (plus all `std.astronomy.cepheids` exports).
-- **Function:** `h0_from_mb_ab (M_B: mag) (a_B: Dimensionless): km/s/Mpc`.
+- **Function:** `h0_from_mb_ab(M_B: mag, a_B): km/s/Mpc`.
 - **Roles:** `astro.joint_fit_lineage`, `astro.hubble_intercept` (both `Dimensionless`), `astro.sn_ia_fiducial_mB : mag`; `shoes_2022_h0` records `cosmo.hubble_constant` from `std.cosmology`.
 - **Lineage origin:** `shoes_2022_joint_fit` (`derived from ngc4258_maser, lmc_deb`).
 - **Inferences (zero `PhysicalOntology` — calibration + low-$z$ cosmography only):**
@@ -1157,11 +1216,11 @@ std.core
 
 ### `std.cosmology.recombination`
 - **Explicit `PhysicalOntology` & regime assumptions:** `ontology.cold_dark_matter`, `ontology.standard_neutrinos_neff3046`, `ontology.standard_bbn_recombination`, `regime.flat_lcdm_background`.
-- **Convention:** `H100: km/s/Mpc := 100 km/s/Mpc`.
+- **Convention:** `H100: km/s/Mpc = 100 km/s/Mpc`.
 - **Functions:**
-  - `baryon_photon_ratio (a: Dimensionless) (omega_b: Dimensionless) (omega_gamma: Dimensionless): Dimensionless`
-  - `sound_speed_over_c (a: Dimensionless) (omega_b: Dimensionless) (omega_gamma: Dimensionless): Dimensionless`
-  - `r_d_comoving (a_d: Dimensionless) (omega_b: Dimensionless) (omega_m: Dimensionless) (omega_r: Dimensionless) (omega_gamma: Dimensionless) (h: Dimensionless): Mpc`
+  - `baryon_photon_ratio(a, omega_b, omega_gamma)`
+  - `sound_speed_over_c(a, omega_b, omega_gamma)`
+  - `r_d_comoving(a_d, omega_b, omega_m, omega_r, omega_gamma, h): Mpc`
 
 ### `std.cosmology.cmb_bao`
 - **Assumptions:** `regime.template_near_fiducial`, `calibration.supplied_ruler`, `stat.gaussian_compressed` (plus all `std.cosmology.recombination` exports).
@@ -1169,21 +1228,53 @@ std.core
 - **Inferences:**
   - `desi_dr2_bao: Vector[desi_dr2_axes, Dimensionless]`: conditioned on `fiducial_lcdm_template` (`ontology.cold_dark_matter`, `regime.template_near_fiducial`).
   - `planck_2018_base_lcdm_posterior`: shared lineage origin for Planck 2018 VI base-$\Lambda$CDM marginals.
-  - `planck_2018_rd: Scalar[cosmo.drag_horizon]`: $147.09 \pm 0.26\text{ Mpc}$ (`derived from planck_2018_base_lcdm_posterior`).
-  - `planck_2018_h0: Scalar[cosmo.hubble_constant]`: $67.36 \pm 0.54\text{ km/s/Mpc}$ (`derived from planck_2018_base_lcdm_posterior`).
-- **Theory & bridge:** `flat_flrw_free_ruler_std` with `desi_dr2_free_ruler_bridge` onto the three `bao.*` roles.
+  - `planck_2018_rd: cosmo.drag_horizon`: $147.09 \pm 0.26\text{ Mpc}$ (`derived from planck_2018_base_lcdm_posterior`).
+  - `planck_2018_h0: cosmo.hubble_constant`: $67.36 \pm 0.54\text{ km/s/Mpc}$ (`derived from planck_2018_base_lcdm_posterior`).
+- **Theory & prediction:** `flat_flrw_free_ruler_std` with `desi_dr2_free_ruler_bridge` onto the three `bao.*` roles.
 - **Scaling claim:** `desi_dr2_free_ruler_scaling` proves BAO ratios alone constrain only the product $H_0 \cdot r_d$.
 
 ### `std.cosmology.hubble_ladder`
-- **Theory:** `flat_lcdm_hubble_network`, granting only `ontology.cold_dark_matter` and `regime.flat_lcdm_background`.
-- **Bridges, each granting what its own records require:**
-  - `lcdm_h0 -> cosmo.hubble_constant` — one bridge for both `planck_2018_h0` and `shoes_2022_h0`; grants the standard neutrino and BBN ontologies and the SH0ES calibration and low-$z$ premises.
-  - `lcdm_rd -> cosmo.drag_horizon` — grants the standard neutrino and BBN ontologies.
-  - `lcdm_bao -> bao.d_m_over_r_d, bao.d_h_over_r_d, bao.d_v_over_r_d` — grants `regime.template_near_fiducial`.
-- Because grants are scoped to the bridge, `planck_vs_shoes_h0` evaluates only `lcdm_h0` and its ledger does not carry the BAO template regime.
+- **Theory:** `flat_lcdm_hubble_network`, which uses `assume` for `ontology.cold_dark_matter` and `regime.flat_lcdm_background`.
+- **Predictions with their own `assuming` premises.**
+  - `lcdm_h0` serves both `cosmo.hubble_constant` records. Its premises cover standard neutrinos and BBN, SH0ES calibration and low-redshift cosmography.
+  - `lcdm_rd` predicts `cosmo.drag_horizon` under the standard neutrino and BBN ontologies.
+  - `lcdm_bao` predicts the three `bao.*` ratios under `regime.template_near_fiducial`.
+- `planck_vs_shoes_h0` evaluates `lcdm_h0` and records its premises.
 - **Verified comparisons:**
   - `planck_vs_shoes_h0`: certified `conflict (certified_enclosure)` ($\chi^2 = 322624 / 13117 \approx 24.60 > 16$).
   - `desi_shoes_rd_honest`: certified `compared` witness across DESI DR2 BAO + SH0ES $H_0$ + Planck $r_d$ ($\chi^2_{\text{hi}} \approx 22.90 \le 25$).
+
+## Atoms, Heat and Materials
+
+### `std.atomic`
+- **Records of $1/\alpha$ (role `atomic.fine_structure_alpha_inv`):**
+  - `parker_2018_alpha_inv` (measurement, Cs recoil): $137.035999046(27)$.
+  - `morel_2020_alpha_inv` (measurement, Rb recoil): $137.035999206(11)$.
+  - `fan_2023_alpha_inv` (inference, electron $g-2$): $137.035999166(15)$, conditioned on `ontology.qed_electron_moment`.
+  - `alpha_codata2022: atomic.fine_structure_alpha`: $7.2973525643(11) \times 10^{-3}$, `derived from` the three records above.
+- **Theories:** `universal_alpha` (one `alpha_inv`) and `universal_alpha_qed`, which extends it and declares the QED premise with `assume`.
+- **Verified comparisons:**
+  - `cs_vs_rb_recoil_alpha`: certified `conflict (certified_enclosure)`, $\chi^2_{\min} = 512/17 \approx 30.1$ ($5.49\sigma$).
+  - `alpha_triad`: all three records conflict, and the minimal conflict core is the recoil pair.
+  - `electron_moment_without_qed`: `blocked incompatible_conditioning`.
+- **Variation of $\alpha$:**
+  - `espresso_he0515_alpha: atomic.alpha_ratio_espresso`: $\Delta\alpha/\alpha = 1.3 \pm 1.3\text{ (stat)} \pm 0.4\text{ (bounded sys) ppm}$ at `he0515_absorber_redshift` $= 1.15$.
+  - `filzinger_2023_alpha_drift: atomic.alpha_drift`: $(1.8 \pm 2.5) \times 10^{-19}\text{ /yr}$.
+  - Rule `alpha_drift_from_log_slope: (atomic.alpha_log_slope, cosmo.hubble_constant) -> atomic.alpha_drift`, $\dot\alpha/\alpha = -\zeta H_0$, granting `regime.alpha_log_slope_today`.
+- **Frozen scope `std.atomic.alpha_variation_audit`:** blocks `espresso` and `clocks` (each `chi2 <= 9`) and the open phenomenon `oklo_natural_reactor`. A theory that predicts `atomic.alpha_log_slope` and `cosmo.hubble_constant` reaches the clock block through the rule.
+
+### `std.thermo`
+- **Exact claims:** `stefan_boltzmann_lower` / `_upper` ($5.670374419 \times 10^{-8} < \sigma_{\text{SB}} < 5.670374420 \times 10^{-8}\text{ W/m}^2\text{/K}^4$), `radiation_constant_lower` / `_upper`, `molar_gas_constant_value`.
+- **Heat engines** as functions of $r = T_{\text{cold}} / T_{\text{hot}}$: theories `carnot_engine`, `curzon_ahlborn_engine`, `super_carnot_engine`; condition `within_carnot`; `curzon_ahlborn_within_carnot` certifies $\eta_{\text{CA}} \le \eta_C$ and `super_carnot_refuted` is a `conflict (exact_witness)`.
+- **Function:** `omega_gamma_of(T: K): Dimensionless` $= a_{\text{rad}} T^4 / (c^2 \rho_{c,100})$, used by the rule `omega_gamma_from_tcmb: (cosmo.cmb_temperature) -> cosmo.omega_gamma` (grants `regime.blackbody_photon_gas`, `calibration.codata_2022`).
+
+### `std.materials`
+- **Electrical standards:** `von_klitzing_lower` / `_upper` ($R_K \approx 25812.80746\ \Omega$), `josephson_lower` / `_upper`, and the exact `quantum_metrology_triangle` ($K_J R_K e = 2$).
+- **Circular calibration:** `mu_0_codata2022` is `derived from alpha_codata2022`, so `alpha_from_mu_0_is_circular` is `blocked circular_calibration`.
+- **Quantum Hall universality:** `ribeiro_palau_2015_qhe` ($(-0.9 \pm 8.2) \times 10^{-11}$, graphene against GaAs) passes `universal_quantum_hall` and excludes a host correction of 1 to 10 parts in $10^9$.
+- **Superconducting gap ratio (role `materials.bcs_gap_ratio`):** tunnelling records `giaever_megerle_1961_al`, `_sn`, `_pb` ($3.20 \pm 0.30$, $3.46 \pm 0.10$, $4.33 \pm 0.10$, each with a bounded tabulation offset). Theory `bcs_weak` predicts $2\pi e^{-\gamma} = 3.52775\ldots$ (`euler_gamma` is an adopted point value, bracketed by `euler_gamma_bracketed`); `bcs_strong_coupling` extends it with `tc_over_omega_ln`. `lead_vs_bcs_weak` is a conflict and `lead_vs_bcs_strong_coupling` passes.
+- **Heat capacity (role `materials.diamond_cp_298k`):** `victor_1962_diamond_cp` ($6.117\text{ J/(mol K)}$). `classical_dulong_petit` ($3R$) conflicts; `debye_solid` extends it with `theta_D` and passes at $1860\text{ K}$ but conflicts at the low-temperature $2230\text{ K}$.
+- **Functions:** `debye_heat_capacity(T: K, theta: K): J/mol/K`, valid for $\Theta_D / T \ge 5$, with `debye_integrand`, `debye_tail`, `debye_integral`.
 
 ## Stacking Your Own Check on `std/`
 
@@ -1194,8 +1285,8 @@ You can import any `std/` module directly without copying numbers or data files:
 import std.cosmology.hubble_ladder
 
 compare custom_h0_box_check: planck_2018_h0, shoes_2022_h0 ~ flat_lcdm_hubble_network
-  at H0 in [65 km/s/Mpc, 75 km/s/Mpc], r_d := 147.09 Mpc, Omega_m := 0.3
+  at H0 in [65 km/s/Mpc, 75 km/s/Mpc], r_d = 147.09 Mpc, Omega_m = 0.3
   accept chi2 <= 20
   expect conflict certified_enclosure
-  := by consistency_graph
+  by consistency_graph
 ```

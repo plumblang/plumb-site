@@ -6,7 +6,7 @@ order: 1
 section: "Fundamentals"
 description: "How Plumb separates scientific meaning, raw data, and integrity hashes to catch hidden epistemic and statistical plumbing."
 ---
-Plumb checks empirical and theoretical physics comparisons exactly — built to work alongside **Lean 4** and accelerate AI agents' work in physics the same way Lean accelerated mathematical research.
+Plumb is a **formal verification language and strict referee for empirical and theoretical physics**.
 
 In real physics, major errors rarely come from basic arithmetic. They happen in the **hidden plumbing** around a calculation:
 
@@ -17,7 +17,7 @@ In real physics, major errors rarely come from basic arithmetic. They happen in 
 - Quietly dropping rows based on the observed outcome (Malmquist / selection bias) under a plain Gaussian likelihood, or permuting data table rows out of order.
 - Missing an **indirect contradiction** where every pair of measurements agrees, yet no single shared set of parameters satisfies the whole network at once.
 
-Plumb prevents these mistakes by making every physical fact, assumption, error model, theory, bridge, and comparison explicit in **`.plumb` files**, stacked cleanly on top of a verified standard library (`std/`).
+Plumb makes assumptions, error models, theories, predictions, and comparisons explicit in **`.plumb` files** that can build on the standard library (`std/`).
 
 ## The Three-File Separation
 
@@ -25,25 +25,26 @@ Plumb keeps **scientific meaning**, **raw numbers**, and **integrity hashes** st
 
 | Layer | File type | What belongs here |
 | --- | --- | --- |
-| **Scientific meaning** | `*.plumb` | Units, physical constants, assumptions, shared nuisances, bounded systematics, declared roles, measurements, model-conditioned inferences, theories, bridges, reductions, claims, comparisons, and scopes. |
-| **Raw numeric data** | `*.json` | Strictly raw bulk data: ordered axis manifests (`Axes`), numeric data tables (`Table`), covariance matrices (`Matrix`), and external Lean proof certificates (`LeanCertificate`). No prose or hidden physics assumptions. |
-| **Integrity lockfile** | `plumb.lock` / `std/lock.json` | Exact-byte SHA-256 digests and byte lengths for every `.plumb` module and referenced data artifact, generated and checked with `plumb lock`. |
+| **Scientific meaning** | `*.plumb`, `*.lean` | Units, physical constants, assumptions, shared nuisances, bounded systematics, declared roles, measurements, model-conditioned inferences, theories, predictions, rules, claims, comparisons, scopes, and optional Lean 4 proof sources (including inside `std/`). |
+| **Raw numeric data** | `*.json` | Strictly raw bulk data: ordered axis manifests (`Axes`), numeric data tables (`Table`), and covariance matrices (`Matrix`). No prose or hidden physics assumptions. |
+| **Integrity lockfile** | `plumb.lock` / `std/lock.json` | Exact-byte SHA-256 digests and byte lengths for every `.plumb` module, referenced Lean proof source, and data artifact, generated and checked with `plumb lock`. |
 
 Your `.plumb` files stay readable and clean (`artifact desi_values : Table from "data/desi.table.json" ...`), while `plumb lock` freezes the exact bytes so nothing can drift silently.
 
 ## Four Non-Negotiable Rules Plumb Enforces
 
-1. **Phenomena first, ontology explicit.** A raw `measurement` can never carry a `PhysicalOntology` assumption (like dark matter or universal metric coupling). Model-dependent summaries must be declared as `inference ... conditioned on ... requires ...`, and any theory compared against them must explicitly `grants` those assumptions.
+1. **State the ontology explicitly.** Declare model-dependent summaries with `inference ... conditioned on ... requires ...`. A comparison must satisfy those premises through the theory's `assume`, a prediction's `assuming`, or an evaluated rule's `grants`. Raw `measurement` declarations exclude `PhysicalOntology` premises.
 2. **Random noise $\ne$ deterministic bounds.** Statistical uncertainties (`noise`, `nuisance`) combine via exact covariance algebra ($LDL^T$). Deterministic worst-case bounds (`bounded`) are never added in quadrature to a covariance; they are evaluated across their full interval box.
 3. **Track lineage, cancel shared biases, refuse loops.** Shared biases pool coherently when measurements are combined and cancel cleanly when measurements are differenced. Structural cycles, circular calibration, and aliased/shared-posterior double counting are caught and refused automatically.
-4. **Honest verdicts, never fake scores.** Plumb never prints a vague "% verified" score. Every obligation receives an explicit verdict (`Compared`, `ConditionalResult`, `Conflict`, `NonIdentifiable`, `SystematicsLimited`, `Blocked(...)`, `OutOfScope`, `Unassessed`, or `Unresolved`) inside a deterministic, tamper-evident `receipt.json`.
+4. **One verdict per check.** The receipt records whether each check is `Compared`, `ConditionalResult`, `Conflict`, `NonIdentifiable`, `SystematicsLimited`, `Blocked`, `OutOfScope`, `Unassessed`, or `Unresolved`.
 
-## Designed to Work with Lean 4
+## Built-In Checkers, Lean 4, and External Fitters
 
-Plumb does **not** reinvent a general theorem prover or computer algebra system — it is designed to work alongside **Lean 4** (including **Mathlib** and **Physlib**) to accelerate agents' work in physics the way Lean accelerated mathematical research:
+Plumb stays fast and lightweight by focusing its own core on physics verification while connecting cleanly to established tools:
 
-- **Use Plumb's built-in checkers** for empirical comparisons, shared-bias pooling and cancellation, epistemic and cycle auditing, certified intervals and quadrature, and targeted exact rational, polynomial/radical, scaling, SOS, and asymptotic claims.
-- **Use Lean 4 (`:= by lean <cert>`)** whenever a claim requires general formal mathematical proof beyond those built-in checkers — such as induction, differential geometry, group or representation theory, tensor identities, PDEs, functional analysis, or reusing **Mathlib** / **Physlib**. Export the claim with `plumb export-lean`, prove the theorem in Lean 4, and connect the resulting `LeanCertificate` into `.plumb`. See `plumb doc lean` (`07-checkers-and-diagnostics.md`).
+- **Built-in Plumb checkers** handle empirical comparisons, shared-bias algebra, epistemic/cycle auditing, certified intervals, quadrature, symbolic derivatives, piecewise/trig/hyperbolic expressions, and targeted polynomial/radical/scaling/SOS claims.
+- **Lean 4 (`by lean`)** handles general formal mathematical proofs (induction, differential geometry, representation theory, tensor identities, PDEs, functional analysis, or locally vendored **Mathlib** / **Physlib**). Write `by lean "proofs/c.lean"` or reference a local Lake theorem (`by lean theorem Mod.thm from lake "formal" module Mod`; local Lake projects build offline in the sandbox from pinned local sources), and optionally discharge a `MathematicalPremise` with `states ... discharged by <claim>`. Plumb generates the authoritative Lean target, checks statement agreement and transitive axioms (isolated `lake comparator` export verification when available, or kernel-environment replay), pins `.lean` sources in `plumb.lock`, and caches verified proofs locally so warm runs take milliseconds (`plumb doctor --lean` reports backend and cache status; see `plumb doc lean`).
+- **External MCMC & optimizers** (Cobaya, emcee, NumPyro, Stan, SciPy, etc.) stay outside Plumb's kernel: use `plumb parity` before sampling to confirm exact per-block $\chi^2$ and log-likelihood agreement at fixed parameter points, run your sampler as usual, and pass joint draws back through `plumb audit --witness` for independent certification.
 
 ## Built-In Documentation for Humans and AI Agents
 

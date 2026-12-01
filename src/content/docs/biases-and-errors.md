@@ -15,12 +15,11 @@ $$x = \mu + A\epsilon + S u + W \delta$$
 - $S u$ are **shared Gaussian nuisances** (`nuisance` attached via `shared ... along ...`).
 - $W \delta$ are **deterministic bounded systematics** (`bounded` attached inline or via top-level `shared ... along ...`).
 
-## Rule 1: Keep worst-case bounds separate from statistical covariance
+## Rule 1: Deterministic Bounds Never Enter Statistical Covariance (`P0312`)
 
-Suppose a calibration can drift by up to 0.02 mag in either direction. That limit tells you how large the shift can be. It gives no probability for shifts within that range. Declare the drift with `bounded` and put the statistical noise in `gaussian(...)`. If you add the bounded drift to the covariance, Plumb reports error `P0312`.
+If a systematic error only has a worst-case limit ("this calibration drift is at most $\pm 0.02\text{ mag}$"), it is **not** a Gaussian random variable. Plumb forbids placing a `bounded` symbol inside a `gaussian(...)` covariance (`P0312`).
 
-Choose the checker according to the uncertainties in your comparison.
-
+Instead:
 - Use `gaussian_ldlt` when there are no bounded systematics (only statistical noise + shared Gaussian nuisances).
 - Use `bounded_gaussian` (or `consistency_graph`) when bounded systematics are present. Plumb evaluates the exact best-case and worst-case $\chi^2$ across the bounded box:
   - If **every** point in the box satisfies the budget -> **`compared`**.
@@ -42,60 +41,60 @@ Here is a complete runnable example demonstrating all three cases — coherent p
 ```plumb
 import std.astronomy.cepheids
 
-role ceph.anchor_mag: mag
-role ceph.host_mag: mag
-role ceph.delta_mag: mag
+roles ceph {
+  anchor_mag: mag
+  host_mag: mag
+  delta_mag: mag
+}
 
-measurement anchor_ceph: Scalar[ceph.anchor_mag]
-  value 12.583 mag
-  noise gaussian(sigma := 0.01 mag) assuming stat.gaussian_cepheid
+measurement anchor_ceph: ceph.anchor_mag = 12.583 +- 0.01 mag {
+  assuming stat.gaussian_cepheid
   shared zp_phot along 1
   shared ceph_metal_sys along 1
+}
 
-measurement host_ceph: Scalar[ceph.host_mag]
-  value 22.583 mag
-  noise gaussian(sigma := 0.01 mag) assuming stat.gaussian_cepheid
+measurement host_ceph: ceph.host_mag = 22.583 +- 0.01 mag {
+  assuming stat.gaussian_cepheid
   shared zp_phot along 1
   shared ceph_metal_sys along 1
+}
 
 -- Taking the differential magnitude cancels BOTH zp_phot and ceph_metal_sys exactly!
-inference delta_ceph: Scalar[ceph.delta_mag]
+inference delta_ceph: ceph.delta_mag {
   value host_ceph - anchor_ceph
+}
 
-theory ceph_model
-  param mu_anchor: mag
-  param mu_host: mag
-  param M_W: mag
-
-bridge anchor_bridge: ceph_model -> ceph.anchor_mag
-  => mu_anchor + M_W
-
-bridge host_bridge: ceph_model -> ceph.host_mag
-  => mu_host + M_W
-
-bridge delta_bridge: ceph_model -> ceph.delta_mag
-  => mu_host - mu_anchor
+theory ceph_model {
+  mu_anchor: mag
+  mu_host: mag
+  M_W: mag
+  predict anchor_prediction {
+    ceph.anchor_mag = mu_anchor + M_W
+  }
+  predict ceph.host_mag = mu_host + M_W
+  predict ceph.delta_mag = mu_host - mu_anchor
+}
 
 -- 1. Coherent pooling: zp_phot pools across both rows, and ceph_metal_sys shares one box coordinate.
 compare joint_pooled_passes: anchor_ceph, host_ceph ~ ceph_model
-  at mu_anchor := 18.477 mag, mu_host := 28.477 mag, M_W := -5.894 mag
+  at mu_anchor = 18.477 mag, mu_host = 28.477 mag, M_W = -5.894 mag
   accept chi2 <= 2
   expect compared
-  := by bounded_gaussian
+  by bounded_gaussian
 
 -- 2. Exact cancellation: because both shared biases cancelled, plain gaussian_ldlt succeeds!
 compare differential_cancels_biases: delta_ceph ~ ceph_model
-  at mu_anchor := 18.477 mag, mu_host := 28.477 mag
+  at mu_anchor = 18.477 mag, mu_host = 28.477 mag
   accept chi2 <= 1
   expect compared
-  := by gaussian_ldlt
+  by gaussian_ldlt
 
 -- 3. Systematics-limited: shifting M_W by +0.03 mag makes the bounded systematic box straddle chi2 <= 4.
 compare joint_systematics_limited: anchor_ceph, host_ceph ~ ceph_model
-  at mu_anchor := 18.477 mag, mu_host := 28.477 mag, M_W := -5.864 mag
+  at mu_anchor = 18.477 mag, mu_host = 28.477 mag, M_W = -5.864 mag
   accept chi2 <= 4
   expect systematics_limited
-  := by bounded_gaussian
+  by bounded_gaussian
 ```
 
 ## Rule 3: Never double-count nuisances (`includes` vs `shared`)
@@ -107,7 +106,7 @@ artifact cov_with_zp : Matrix from "data/sn.cov_full.json" axes sn_axes includes
 ```
 
 Plumb then enforces two automatic protections:
-1. **Same observable.** If you declare `shared zp_cal` on an observable whose covariance already `includes zp_cal`, Plumb reports error `P0315` because the calibration uncertainty would be counted twice.
+1. **Same observable (`P0315`):** Declaring `shared zp_cal` on an observable whose covariance already `includes zp_cal` is a compile-time error.
 2. **Cross-observable (`UnknownDatasetDependence`):** Combining, stacking, or directly comparing Observable A (whose covariance `includes zp_cal`, hiding its sensitivity vector) with Observable B (which either `shared zp_cal` or also `includes zp_cal`) is refused because the cross-covariance between A and B cannot be reconstructed. To combine them honestly, use statistical-only covariances plus explicit `shared zp_cal along ...` on both!
 
 ## Rule 4: Selection stages — Covariate Masks vs Outcome Truncation
