@@ -4,14 +4,15 @@ import Arrow from './Arrow.astro';
 
 interface Props {
   active?: 'home' | 'docs' | 'download';
-  wide?: boolean;
+  frame?: 'column' | 'stage' | 'docs';
 }
 
-const { active = 'home', wide = false } = Astro.props;
+const { active = 'home', frame = 'column' } = Astro.props;
+const frameClass = frame === 'docs' ? 'docs-frame' : frame === 'stage' ? 'stage' : 'column';
 ---
 
 <header class="site-header">
-  <div class:list={['header-inner', wide ? 'docs-frame' : 'column']}>
+  <div class:list={['header-inner', frameClass]}>
     <a href="/" class="brand" aria-label="Plumb home">
       <img src="/brand/plumb-wordmark-light.svg" alt="Plumb" class="wordmark logo-light" width="83" height="22" />
       <img src="/brand/plumb-wordmark-dark.svg" alt="Plumb" class="wordmark logo-dark" width="83" height="22" />

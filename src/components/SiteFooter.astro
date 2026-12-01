@@ -2,14 +2,15 @@
 import { SITE } from '../config/site';
 
 interface Props {
-  wide?: boolean;
+  frame?: 'column' | 'stage' | 'docs';
 }
 
-const { wide = false } = Astro.props;
+const { frame = 'column' } = Astro.props;
+const frameClass = frame === 'docs' ? 'docs-frame' : frame === 'stage' ? 'stage' : 'column';
 ---
 
 <footer class="site-footer">
-  <div class={wide ? 'docs-frame' : 'column'}>
+  <div class={frameClass}>
     <div class="footer-body">
       <nav class="footer-links" aria-label="Footer">
         <a href="/docs">Docs</a>

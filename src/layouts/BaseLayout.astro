@@ -19,6 +19,7 @@ interface Props {
   description?: string;
   active?: 'home' | 'docs' | 'download';
   wide?: boolean;
+  frame?: 'column' | 'stage' | 'docs';
   headline?: string;
 }
 
@@ -27,8 +28,11 @@ const {
   description = SITE.description,
   active = 'home',
   wide = false,
+  frame,
   headline,
 } = Astro.props;
+
+const containerFrame = frame ?? (wide ? 'docs' : 'column');
 
 const path = Astro.url.pathname.replace(/\/+$/, '') || '/';
 const canonical = new URL(path, SITE.url).href;
@@ -110,11 +114,11 @@ const jsonLd = path.startsWith('/docs')
     </script>
   </head>
   <body>
-    <SiteHeader active={active} wide={wide} />
+    <SiteHeader active={active} frame={containerFrame} />
     <main>
       <slot />
     </main>
-    <SiteFooter wide={wide} />
+    <SiteFooter frame={containerFrame} />
 
     <script is:inline>
       (() => {
