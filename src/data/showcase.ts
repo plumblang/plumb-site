@@ -31,45 +31,50 @@ export const FIELD_EXAMPLES: FieldExample[] = [
   {
     id: 'cosmology',
     field: 'Cosmology',
-    question: 'Can a single ΛCDM H₀ satisfy both Planck 2018 and SH0ES 2022?',
-    detail: 'Planck\u00a02018:\u00a067.36\u00a0±\u00a00.54 vs SH0ES\u00a02022:\u00a073.04\u00a0±\u00a01.01\u00a0km/s/Mpc',
+    question: 'Can one expansion history fit both galaxy distances and the local distance ladder?',
+    detail: '13 DESI DR2 distance ratios, SH0ES’s H₀ and Planck’s sound horizon',
     path: 'std/cosmology/hubble_ladder.plumb',
-    code: `theory flat_lcdm_hubble_network {
-  H0: km/s/Mpc
-  r_d: Mpc
-  Omega_m
-  assume ontology.cold_dark_matter,
-         regime.flat_lcdm_background
-}
-
-compare planck_vs_shoes_h0:
+    code: `compare planck_vs_shoes_h0:
   planck_2018_h0, shoes_2022_h0
     ~ flat_lcdm_hubble_network
   at H0 in [60 km/s/Mpc, 80 km/s/Mpc],
      r_d = 147.09 Mpc, Omega_m = 0.3
   accept chi2 <= 16
   expect conflict certified_enclosure
+  by consistency_graph
+
+compare desi_shoes_rd_honest:
+  desi_dr2_bao, shoes_2022_h0,
+  planck_2018_rd ~ flat_lcdm_hubble_network
+  at H0 in [66 km/s/Mpc, 73.4 km/s/Mpc],
+     r_d in [145 Mpc, 149 Mpc],
+     Omega_m in [0.256, 0.32]
+  accept chi2 <= 25
+  expect compared
   by consistency_graph`,
     verdicts: [
       {
         kind: 'conflict',
-        label: 'certified_enclosure',
+        label: 'planck_vs_shoes_h0',
         result: 'χ² ≥ 322624/13117 ≈ 24.60',
+      },
+      {
+        kind: 'compared',
+        label: 'desi_shoes_rd_honest',
+        result: 'χ² < 22.90 across 15 obs',
       },
     ],
     caught:
-      'Planck’s H₀ is conditioned on ΛCDM, so the verdict carries that premise explicitly — and the conflict is proven for every H₀ in [60, 80] km/s/Mpc, not at one best fit.',
+      'Planck’s inferred H₀ and SH0ES exceed their joint χ² budget for every H₀ in the box. When Planck supplies the sound horizon instead, one shared set of parameters fits all 15 observations together.',
   },
   {
     id: 'quantum',
     field: 'Quantum',
-    question: 'Did the 1998 Weihs Bell test rule out local hidden variables?',
+    question: 'What assumption turns 14,700 photon coincidences into a Bell violation?',
     detail: 'Weihs\u00a0et\u00a0al.\u00a01998: S\u00a0=\u00a02.73\u00a0±\u00a00.02 at about 5%\u00a0detection efficiency',
     path: 'examples/quantum/bell_chsh.plumb',
-    code: `def eta_weihs = 1 / 20
-
-measurement weihs_1998: bell.chsh_s =
-    2.73 +- 0.02 {
+    code: `measurement weihs_1998:
+    bell.chsh_s = 2.73 +- 0.02 {
   assuming stat.gaussian_chsh
   select truncate latent coincidence(
     efficiency = eta_weihs)
@@ -81,39 +86,57 @@ compare weihs_naive:
   accept excess <= 5
   expect blocked unconsumed_bias
     from weihs_1998.select
+  by gaussian_bound
+
+compare weihs_fair_sampling:
+    weihs_1998 ~ chsh_bound(
+      local_hidden_variables.chsh_max)
+  assuming stat.fair_sampling
+  accept excess <= 5
+  expect conflict declared_budget_exceeded
   by gaussian_bound`,
     verdicts: [
       {
         kind: 'blocked',
-        label: 'unconsumed_bias',
-        result: 'from weihs_1998.select',
+        label: 'weihs_naive',
+        result: 'unconsumed_bias (weihs_1998.select)',
+      },
+      {
+        kind: 'conflict',
+        label: 'weihs_fair_sampling',
+        result: 'excess = 73/2 > 5',
       },
     ],
     caught:
-      'A plain Gaussian test silently assumes fair sampling. At η = 1/20 Larsson’s post-selected local bound is 4, so Plumb refuses until the coincidence selection is handled explicitly.',
+      'Only pairs detected on both sides entered the count. Plumb blocks the ordinary Gaussian test until it explicitly assumes those pairs fairly represent all emitted pairs.',
   },
   {
     id: 'particle',
     field: 'Particle',
-    question: 'Does the 2025 muon g−2 average agree with the Standard Model?',
-    detail: 'FNAL + BNL 2025 average vs the 2020 and 2025 Standard Model totals',
+    question: 'Can two Standard Model predictions count as independent tests of muon g−2?',
+    detail: 'One 2025 world average, compared with the 2020 and 2025 theory totals',
     path: 'examples/particle/muon_g2.plumb',
-    code: `-- Both totals share alpha and lepton masses
-compare muon_vs_dispersive_2020:
-    a_mu_exp ~ a_mu_sm_2020
-  accept abs(pull) <= 5
-  expect conflict declared_budget_exceeded
-  by gaussian_ldlt
+    code: `prediction a_mu_sm_2020: lepton.a_mu_e11
+    = 116591810 +- 43 {
+  assuming stat.gaussian_theory
+  derived from
+    benchmark.alpha_and_lepton_masses,
+    benchmark.qed_wp20, benchmark.ew_wp20,
+    benchmark.hlbl_wp20,
+    benchmark.hvp_lo_dispersive_wp20
+}
+prediction a_mu_sm_2025: lepton.a_mu_e11
+    = 116592033 +- 62 {
+  assuming stat.gaussian_theory
+  derived from
+    benchmark.alpha_and_lepton_masses,
+    benchmark.qed_wp25, benchmark.ew_wp25,
+    benchmark.hlbl_wp25,
+    benchmark.hvp_lo_lattice_wp25
+}
 
-compare muon_vs_lattice_2025:
-    a_mu_exp ~ a_mu_sm_2025
-  accept abs(pull) <= 5
-  expect compared
-  by gaussian_ldlt
-
-compare muon_vs_both_branches:
-    a_mu_exp
-      ~ joint(a_mu_sm_2020, a_mu_sm_2025)
+compare muon_vs_both_branches: a_mu_exp
+    ~ joint(a_mu_sm_2020, a_mu_sm_2025)
   accept chi2 <= 9
   expect blocked unknown_dataset_dependence
   by gaussian_ldlt`,
@@ -123,43 +146,46 @@ compare muon_vs_both_branches:
       { kind: 'blocked', label: 'muon_vs_both_branches', result: 'unknown_dataset_dependence' },
     ],
     caught:
-      'The two Standard Model totals share inputs and the same measurement. Treating them as independent evidence would double-count, so Plumb refuses the joint fit.',
+      'The same measurement lies 5.76σ from the 2020 prediction and 0.60σ from the 2025 prediction. Both comparisons reuse that measurement, and the predictions share inputs, so Plumb blocks a joint fit with unspecified correlations.',
   },
   {
     id: 'gravity',
     field: 'Gravity',
-    question: 'Can a gamma-ray burst lag reveal Planck-scale dispersion?',
-    detail: 'Synthetic burst at z\u00a0=\u00a01: lag\u00a0−1.20\u00a0±\u00a00.10\u00a0s, source lag\u00a0≤\u00a00.25\u00a0s',
-    path: 'examples/gravity/lorentz_violation.plumb',
-    code: `-- Source lag at z = 1, bounded by 0.25 s
-measurement grb_synthetic_lag:
-    grb.lag_high_minus_low {
-  value -1.2 s
-  bounded source_lag: abs(delta)
-    <= (1 + z_burst) * tau_src_max
-    along ones
-  noise gaussian(sigma = 0.1 s)
-    assuming stat.gaussian_arrival_times
-  assuming calibration.grb_band_timing
+    question: 'Does the Hulse–Taylor pulsar’s orbit shrink at the rate Einstein predicted?',
+    detail: '35 years of timing PSR\u00a0B1913+16, with a correction for Galactic motion',
+    path: 'std/orbital.plumb',
+    code: `bounded b1913_galactic:
+  abs(delta) <= galactic_half_width
+  assuming regime.b1913_galactic_box
+
+measurement b1913_timing:
+    orbital.apparent_pbdot {
+  value b1913_apparent
+  shared b1913_galactic along ones
+  noise gaussian(sigma = b1913_stat_sigma)
+    assuming stat.b1913_timing
 }
 
-compare grb_vs_liv: grb_synthetic_lag
-    ~ liv_dispersion.grb.lag_high_minus_low
-  at n = 1, s_n = 1, E_QG = 1.22e19 GeV,
-     H0 = 2.25e-18 Hz, Omega_m = 0
-  accept chi2 <= 9
+theory b1913_quadrupole {
+  assume ontology.b1913_gr_masses
+  predict orbital.apparent_pbdot =
+    b1913_intrinsic + galactic_correction
+}
+
+compare b1913_timing_check:
+    b1913_timing ~ b1913_quadrupole
+  accept chi2 <= 1
   expect systematics_limited
-    from grb_synthetic_lag.source_lag
-  by bounded_gaussian`,
+  by consistency_graph`,
     verdicts: [
       {
         kind: 'systematics_limited',
-        label: 'source_lag',
-        result: 'χ² ∈ [0, 2920681/33489]',
+        label: 'b1913_galactic',
+        result: 'χ² > 16.82 fixed, < 0.011 allowed',
       },
     ],
     caught:
-      'The unknown source lag is a deterministic bound, not Gaussian noise. Kept apart from the 0.10 s timing noise it moves χ² anywhere in [0, 87.2], so no detection is claimed.',
+      'With the Galactic correction fixed at its central value, the quadrupole prediction misses the timing budget. Allowing that bounded systematic to move within one quoted uncertainty brings it inside.',
   },
 ];
 

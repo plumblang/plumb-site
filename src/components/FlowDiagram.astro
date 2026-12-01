@@ -6,7 +6,7 @@
 <div
   class="flow-panel"
   data-flow-diagram
-  data-kind="conflict"
+  data-kind="compared"
   aria-label="How Plumb works: data and bounds, theory and premises, and Lean 4 proofs converge through Plumb into an exact verdict."
 >
   <svg
@@ -120,10 +120,10 @@
       <circle cx="228" cy="248" r="2.6" class="port port-verdict" />
 
       <text x="74" y="279" class="verdict-text">
-        <tspan class="v-glyph" data-v-glyph>×</tspan>
-        <tspan dx="6" class="v-kind" data-v-kind>conflict</tspan>
+        <tspan class="v-glyph" data-v-glyph>✓</tspan>
+        <tspan dx="6" class="v-kind" data-v-kind>compared</tspan>
       </text>
-      <text x="74" y="303" class="verdict-meta" data-v-meta>χ² ≥ 24.6 across box</text>
+      <text x="74" y="303" class="verdict-meta" data-v-meta>15 observations · χ² &lt; 22.90</text>
 
       <!-- Subtle 4-state indicator dots -->
       <g class="v-dots" transform="translate(362, 272)">
@@ -139,10 +139,10 @@
 <script is:inline>
   (() => {
     const states = [
-      { kind: 'conflict', glyph: '×', label: 'conflict', meta: 'χ² ≥ 24.6 across box' },
-      { kind: 'blocked', glyph: '⊘', label: 'blocked', meta: 'unconsumed selection' },
-      { kind: 'compared', glyph: '✓', label: 'compared', meta: '|pull| = 0.60' },
-      { kind: 'systematics_limited', glyph: '≈', label: 'limited', meta: 'within systematic bound' },
+      { kind: 'compared', glyph: '✓', label: 'compared', meta: '15 observations · χ² < 22.90' },
+      { kind: 'conflict', glyph: '×', label: 'conflict', meta: 'requires fair sampling' },
+      { kind: 'blocked', glyph: '⊘', label: 'blocked', meta: 'same muon data used twice' },
+      { kind: 'systematics_limited', glyph: '≈', label: 'limited', meta: 'Galactic correction matters' },
     ];
 
     const root = document.querySelector('[data-flow-diagram]');
@@ -183,11 +183,12 @@
       'tab-particle': 2,
       'tab-gravity': 3,
     };
-    Object.entries(tabMap).forEach(([tabId, stateIdx]) => {
-      document.getElementById(tabId)?.addEventListener('click', () => {
-        idx = stateIdx;
+    document.addEventListener('click', (e) => {
+      const target = e.target instanceof Element ? e.target.closest('[role="tab"]') : null;
+      if (target && target.id in tabMap) {
+        idx = tabMap[target.id];
         apply(idx);
-      });
+      }
     });
 
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
