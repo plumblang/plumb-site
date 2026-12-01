@@ -7,12 +7,27 @@ import { FIELD_EXAMPLES, GUARANTEES, VERDICT_GLYPH } from '../data/showcase';
 import { SITE } from '../config/site';
 
 const blob = (path: string) => `${SITE.project.githubUrl}/blob/main/${path}`;
+const tree = (path: string) => `${SITE.project.githubUrl}/tree/main/${path}`;
 const chiParts = (text: string) => text.split('χ');
 
-const INSTALL = `git clone https://github.com/sprajs/plumb
-cd plumb
-cargo install --locked --path .
-plumb check std/cosmology/hubble_ladder.plumb`;
+const ROADMAP = [
+  {
+    title: 'v0.1.0 release & packages',
+    body: 'Prebuilt binaries via the one-line installer, Homebrew, WinGet, Scoop, Cargo, and signed GitHub Releases, alongside a frozen core syntax and receipt format.',
+  },
+  {
+    title: 'Broader standard library (std/)',
+    body: 'Expanding verified measurements, shared systematics, and bridges across cosmology, particle, atomic, optical, nuclear, condensed-matter, and gravitational physics.',
+  },
+  {
+    title: 'Deeper verification kernels',
+    body: 'Per-block budgets, certified quadrature, multi-probe nonlinear enclosures, and stronger predictive-surplus checks for automated theory search.',
+  },
+  {
+    title: 'Lean 4 & editor tooling',
+    body: 'Tighter round-trips with Lean 4, Mathlib, and Physlib, plus language-server diagnostics and VS Code support for writing .plumb modules.',
+  },
+];
 ---
 
 <BaseLayout active="home">
@@ -114,15 +129,40 @@ plumb check std/cosmology/hubble_ladder.plumb`;
     </p>
   </section>
 
-  <section class="install column">
-    <h2>Install</h2>
+  <section class="roadmap column">
+    <h2>Immediate roadmap</h2>
+    <dl class="roadmap-list">
+      {ROADMAP.map((item) => (
+        <div class="roadmap-item">
+          <dt>{item.title}</dt>
+          <dd>{item.body}</dd>
+        </div>
+      ))}
+    </dl>
+  </section>
+
+  <section class="contribute column">
+    <h2>Contribute</h2>
     <p>
-      Plumb is pre-release. Prebuilt installers arrive with <code class="nw">v0.1.0</code>; today you
-      can build it from source with a Rust toolchain.
+      Plumb is new and evolving quickly — syntax, checkers, and conventions will keep changing
+      rapidly on the way to <code class="nw">v0.1.0</code>. Even at this early stage, contributions
+      bringing more published results, more fields of physics, and new modules for the standard
+      library (<code class="nw">std/</code>) are the most valuable help we can get.
     </p>
-    <CodeFrame code={INSTALL} lang="sh" filename="shell" />
-    <p class="install-links">
-      <a class="text-link" href="/download">All install options <Arrow /></a>
+    <p>
+      Contributions from both human physicists and AI agents are welcome, judged by provenance,
+      explicit assumptions, and clean verification.
+    </p>
+    <p class="section-links">
+      <a class="text-link" href={blob('CONTRIBUTING.md')} target="_blank" rel="noopener noreferrer">
+        Contributing guide <Arrow dir="out" />
+      </a>
+      <a class="text-link" href={tree('std')} target="_blank" rel="noopener noreferrer">
+        Browse std/ <Arrow dir="out" />
+      </a>
+      <a class="text-link" href={SITE.project.issuesUrl} target="_blank" rel="noopener noreferrer">
+        Open an issue <Arrow dir="out" />
+      </a>
     </p>
   </section>
 </BaseLayout>
@@ -343,10 +383,11 @@ plumb check std/cosmology/hubble_ladder.plumb`;
     font-size: 14px;
   }
 
-  /* Guarantees */
+  /* Guarantees, Lean, Roadmap & Contribute */
   .enforces,
   .lean,
-  .install {
+  .roadmap,
+  .contribute {
     padding-top: 96px;
   }
 
@@ -380,20 +421,62 @@ plumb check std/cosmology/hubble_ladder.plumb`;
     color: var(--body);
   }
 
-  /* Lean & Install */
+  .roadmap-list {
+    margin: 0;
+    border-top: 1px solid var(--rule);
+  }
+
+  .roadmap-item {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 8px 32px;
+    padding: 20px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .roadmap-item dt {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.5;
+    letter-spacing: -0.01em;
+    color: var(--fg);
+  }
+
+  .roadmap-item dd {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 17px;
+    line-height: 1.6;
+    color: var(--body);
+  }
+
+  /* Lean & Contribute */
   .lean > p:first-of-type,
-  .install > p:first-of-type {
-    margin: -12px 0 24px;
+  .contribute > p:not(.section-links) {
+    margin: 0 0 18px;
     font-family: var(--serif);
     font-size: 18px;
     line-height: 1.6;
     color: var(--body);
   }
 
-  .section-link,
-  .install-links {
+  .lean > p:first-of-type,
+  .contribute > p:first-of-type {
+    margin-top: -12px;
+  }
+
+  .section-link {
     margin: 20px 0 0;
     font-size: 14px;
+  }
+
+  .section-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 28px;
+    margin: 22px 0 0;
+    font-size: 14.5px;
   }
 
   @media (max-width: 640px) {
@@ -441,7 +524,8 @@ plumb check std/cosmology/hubble_ladder.plumb`;
 
     .enforces,
     .lean,
-    .install {
+    .roadmap,
+    .contribute {
       padding-top: 72px;
     }
 
@@ -453,6 +537,12 @@ plumb check std/cosmology/hubble_ladder.plumb`;
     .guarantees {
       grid-template-columns: 1fr;
       gap: 28px;
+    }
+
+    .roadmap-item {
+      grid-template-columns: 1fr;
+      gap: 6px;
+      padding: 18px 0;
     }
   }
 
