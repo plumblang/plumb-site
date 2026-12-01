@@ -1,27 +1,30 @@
 ---
-// Animated Swiss pipeline infographic: inputs converge into Plumb and produce a single honest verdict.
+// Vertical Swiss plumb-line infographic: three inputs converge through Plumb
+// along a vertical plumb line into a single live verdict.
 ---
 
 <div
-  class="flow-wrap"
+  class="flow-panel"
   data-flow-diagram
   data-kind="conflict"
-  aria-label="How Plumb works: data and bounds, theory and premises, and Lean 4 proofs flow into Plumb to produce an exact verdict."
+  aria-label="How Plumb works: data and bounds, theory and premises, and Lean 4 proofs converge through Plumb into an exact verdict."
 >
-  <!-- Desktop horizontal pipeline -->
   <svg
-    class="flow-svg flow-desktop"
-    viewBox="0 0 720 144"
+    class="flow-svg"
+    viewBox="0 0 456 326"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
     role="img"
     aria-hidden="true"
   >
     <defs>
-      <path id="f-in-1" d="M 176 24 C 234 24, 234 72, 294 72" />
-      <path id="f-in-2" d="M 176 72 L 294 72" />
-      <path id="f-in-3" d="M 176 120 C 234 120, 234 72, 294 72" />
-      <path id="f-out" d="M 418 72 L 516 72" />
+      <path id="f-in-1" d="M 72 50 C 72 92, 228 86, 228 126" />
+      <path id="f-in-2" d="M 228 50 L 228 126" />
+      <path id="f-in-3" d="M 384 50 C 384 92, 228 86, 228 126" />
+      <path id="f-out" d="M 228 182 L 228 248" />
+      <clipPath id="verdict-clip">
+        <rect x="53" y="249" width="350" height="74" rx="5.5" />
+      </clipPath>
     </defs>
 
     <!-- Static architectural rails -->
@@ -29,7 +32,7 @@
       <use href="#f-in-1" />
       <use href="#f-in-2" />
       <use href="#f-in-3" />
-      <use href="#f-out" class="rail-out" />
+      <use href="#f-out" />
     </g>
 
     <!-- Flowing signal dashes -->
@@ -42,25 +45,25 @@
 
     <!-- Precision traveling beads -->
     <g class="flow-beads">
-      <circle r="2.2" opacity="0" class="bead">
+      <circle r="2.3" opacity="0" class="bead">
         <animateMotion dur="3.2s" begin="-0.2s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines="0.4 0 0.2 1">
           <mpath href="#f-in-1" />
         </animateMotion>
         <animate attributeName="opacity" values="0;0.95;0.95;0" keyTimes="0;0.14;0.86;1" dur="3.2s" begin="-0.2s" repeatCount="indefinite" />
       </circle>
-      <circle r="2.2" opacity="0" class="bead">
+      <circle r="2.3" opacity="0" class="bead">
         <animateMotion dur="3.2s" begin="-1.25s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines="0.4 0 0.2 1">
           <mpath href="#f-in-2" />
         </animateMotion>
         <animate attributeName="opacity" values="0;0.95;0.95;0" keyTimes="0;0.14;0.86;1" dur="3.2s" begin="-1.25s" repeatCount="indefinite" />
       </circle>
-      <circle r="2.2" opacity="0" class="bead">
+      <circle r="2.3" opacity="0" class="bead">
         <animateMotion dur="3.2s" begin="-2.3s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines="0.4 0 0.2 1">
           <mpath href="#f-in-3" />
         </animateMotion>
         <animate attributeName="opacity" values="0;0.95;0.95;0" keyTimes="0;0.14;0.86;1" dur="3.2s" begin="-2.3s" repeatCount="indefinite" />
       </circle>
-      <circle r="2.6" opacity="0" class="bead bead-verdict">
+      <circle r="2.7" opacity="0" class="bead bead-verdict">
         <animateMotion dur="3.2s" begin="-1.75s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines="0.4 0 0.2 1">
           <mpath href="#f-out" />
         </animateMotion>
@@ -68,113 +71,69 @@
       </circle>
     </g>
 
-    <!-- Left input nodes -->
+    <!-- Top input row: 3 equal Swiss micro-cards -->
     <g class="node-card">
-      <rect x="0.5" y="7.5" width="175" height="33" rx="4" />
-      <g class="node-icon" transform="translate(15, 24)">
+      <rect x="0.5" y="0.5" width="143" height="49" rx="5" />
+      <g class="node-icon" transform="translate(13, 16)">
         <line x1="0" y1="0" x2="12" y2="0" />
         <line x1="0" y1="-3" x2="0" y2="3" />
         <line x1="12" y1="-3" x2="12" y2="3" />
         <circle cx="6" cy="0" r="1.8" class="icon-fill" />
       </g>
-      <text x="36" y="28" class="node-label">Data &amp; bounds</text>
-      <circle cx="176" cy="24" r="2.2" class="port" />
+      <text x="13" y="37" class="node-label">Data &amp; bounds</text>
+      <circle cx="72" cy="50" r="2.3" class="port" />
     </g>
 
     <g class="node-card">
-      <rect x="0.5" y="55.5" width="175" height="33" rx="4" />
-      <text x="15" y="76" class="node-glyph">{'{}'}</text>
-      <text x="36" y="76" class="node-label">Theory &amp; premises</text>
-      <circle cx="176" cy="72" r="2.2" class="port" />
+      <rect x="156.5" y="0.5" width="143" height="49" rx="5" />
+      <text x="169" y="19" class="node-glyph">{'{}'}</text>
+      <text x="169" y="37" class="node-label">Theory &amp; premises</text>
+      <circle cx="228" cy="50" r="2.3" class="port" />
     </g>
 
     <g class="node-card">
-      <rect x="0.5" y="103.5" width="175" height="33" rx="4" />
-      <text x="17" y="124" class="node-glyph">⊢</text>
-      <text x="36" y="124" class="node-label">Lean 4 proofs</text>
-      <circle cx="176" cy="120" r="2.2" class="port" />
+      <rect x="312.5" y="0.5" width="143" height="49" rx="5" />
+      <text x="326" y="19" class="node-glyph">⊢</text>
+      <text x="325" y="37" class="node-label">Lean 4 proofs</text>
+      <circle cx="384" cy="50" r="2.3" class="port" />
     </g>
 
-    <!-- Center Plumb monolith node -->
+    <!-- Center Plumb monolith -->
     <g class="kernel-node">
-      <rect x="294.5" y="44.5" width="123" height="55" rx="5" class="kernel-pulse-ring" />
-      <rect x="294.5" y="44.5" width="123" height="55" rx="5" class="kernel-box" />
-      <g transform="translate(318, 61.5) scale(0.165)">
+      <rect x="156.5" y="126.5" width="143" height="55" rx="6" class="kernel-pulse-ring" />
+      <rect x="156.5" y="126.5" width="143" height="55" rx="6" class="kernel-box" />
+      <g transform="translate(189, 143.5) scale(0.168)">
         <path
           d="M8 8H59V43H55V50L43 59V64L64 104L85 64V59L73 50V43H69V8H120V120H8Z"
           class="kernel-mark"
         />
       </g>
-      <text x="346" y="77.5" class="kernel-title">Plumb</text>
-      <circle cx="294" cy="72" r="2.4" class="port port-strong" />
-      <circle cx="418" cy="72" r="2.4" class="port port-strong" />
+      <text x="218" y="159.5" class="kernel-title">Plumb</text>
+      <circle cx="228" cy="126" r="2.6" class="port port-strong" />
+      <circle cx="228" cy="182" r="2.6" class="port port-strong" />
     </g>
 
-    <!-- Right single output: Verdict card (cycles live, clickable) -->
+    <!-- Bottom single Verdict output card (interactive, cycles live) -->
     <g class="verdict-card" data-flow-verdict role="button" tabindex="0">
-      <rect x="516.5" y="42.5" width="203" height="59" rx="5" class="verdict-box" />
-      <rect x="517" y="43" width="3" height="58" rx="1.5" class="verdict-accent" />
-      <circle cx="516" cy="72" r="2.4" class="port port-verdict" />
+      <rect x="52.5" y="248.5" width="351" height="75" rx="6" class="verdict-box" />
+      <rect x="52.5" y="248.5" width="4" height="75" clip-path="url(#verdict-clip)" class="verdict-accent" />
+      <circle cx="228" cy="248" r="2.6" class="port port-verdict" />
 
-      <text x="534" y="67" class="verdict-text">
+      <text x="74" y="279" class="verdict-text">
         <tspan class="v-glyph" data-v-glyph>×</tspan>
-        <tspan dx="5" class="v-kind" data-v-kind>conflict</tspan>
+        <tspan dx="6" class="v-kind" data-v-kind>conflict</tspan>
       </text>
-      <text x="534" y="87" class="verdict-meta" data-v-meta>χ² ≥ 24.6 across box</text>
+      <text x="74" y="303" class="verdict-meta" data-v-meta>χ² ≥ 24.6 across box</text>
 
-      <!-- Subtle 4-state verdict indicator dots -->
-      <g class="v-dots" transform="translate(684, 57)">
-        <circle cx="0" cy="0" r="2" class="v-dot is-on" data-v-dot="0" />
-        <circle cx="8" cy="0" r="2" class="v-dot" data-v-dot="1" />
-        <circle cx="16" cy="0" r="2" class="v-dot" data-v-dot="2" />
-        <circle cx="24" cy="0" r="2" class="v-dot" data-v-dot="3" />
+      <!-- Subtle 4-state indicator dots -->
+      <g class="v-dots" transform="translate(362, 272)">
+        <circle cx="0" cy="0" r="2.2" class="v-dot is-on" data-v-dot="0" />
+        <circle cx="9" cy="0" r="2.2" class="v-dot" data-v-dot="1" />
+        <circle cx="18" cy="0" r="2.2" class="v-dot" data-v-dot="2" />
+        <circle cx="27" cy="0" r="2.2" class="v-dot" data-v-dot="3" />
       </g>
     </g>
   </svg>
-
-  <!-- Mobile compact vertical pipeline -->
-  <div class="flow-mobile" aria-hidden="true">
-    <div class="fm-inputs">
-      <span class="fm-chip">Data &amp; bounds</span>
-      <span class="fm-chip">Theory</span>
-      <span class="fm-chip">Lean 4</span>
-    </div>
-    <svg class="fm-wires" viewBox="0 0 320 26" preserveAspectRatio="none" fill="none">
-      <path id="fm-1" d="M 52 0 C 52 14, 160 12, 160 26" class="fm-rail" vector-effect="non-scaling-stroke" />
-      <path id="fm-2" d="M 160 0 L 160 26" class="fm-rail" vector-effect="non-scaling-stroke" />
-      <path id="fm-3" d="M 268 0 C 268 14, 160 12, 160 26" class="fm-rail" vector-effect="non-scaling-stroke" />
-      <circle r="2.1" opacity="0" class="bead">
-        <animateMotion dur="2.8s" begin="-0.3s" repeatCount="indefinite"><mpath href="#fm-1" /></animateMotion>
-        <animate attributeName="opacity" values="0;0.95;0.95;0" keyTimes="0;0.15;0.85;1" dur="2.8s" begin="-0.3s" repeatCount="indefinite" />
-      </circle>
-      <circle r="2.1" opacity="0" class="bead">
-        <animateMotion dur="2.8s" begin="-1.2s" repeatCount="indefinite"><mpath href="#fm-2" /></animateMotion>
-        <animate attributeName="opacity" values="0;0.95;0.95;0" keyTimes="0;0.15;0.85;1" dur="2.8s" begin="-1.2s" repeatCount="indefinite" />
-      </circle>
-      <circle r="2.1" opacity="0" class="bead">
-        <animateMotion dur="2.8s" begin="-2.1s" repeatCount="indefinite"><mpath href="#fm-3" /></animateMotion>
-        <animate attributeName="opacity" values="0;0.95;0.95;0" keyTimes="0;0.15;0.85;1" dur="2.8s" begin="-2.1s" repeatCount="indefinite" />
-      </circle>
-    </svg>
-    <div class="fm-kernel">
-      <svg width="15" height="15" viewBox="0 0 128 128" fill="none">
-        <path d="M8 8H59V43H55V50L43 59V64L64 104L85 64V59L73 50V43H69V8H120V120H8Z" fill="currentColor" />
-      </svg>
-      <span class="fm-k-name">Plumb</span>
-    </div>
-    <svg class="fm-wires fm-wires-out" viewBox="0 0 320 22" preserveAspectRatio="none" fill="none">
-      <path id="fm-out" d="M 160 0 L 160 22" class="fm-rail" vector-effect="non-scaling-stroke" />
-      <circle r="2.3" opacity="0" class="bead bead-verdict">
-        <animateMotion dur="2.8s" begin="-1.5s" repeatCount="indefinite"><mpath href="#fm-out" /></animateMotion>
-        <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.15;0.85;1" dur="2.8s" begin="-1.5s" repeatCount="indefinite" />
-      </circle>
-    </svg>
-    <button type="button" class="fm-verdict" data-flow-verdict-mobile>
-      <span class="fm-vg" data-v-glyph>×</span>
-      <span class="fm-vk" data-v-kind>conflict</span>
-      <span class="fm-vm" data-v-meta>χ² ≥ 24.6 across box</span>
-    </button>
-  </div>
 </div>
 
 <script is:inline>
@@ -189,23 +148,19 @@
     const root = document.querySelector('[data-flow-diagram]');
     if (!root) return;
 
-    const desktopCard = root.querySelector('[data-flow-verdict]');
-    const mobileCard = root.querySelector('[data-flow-verdict-mobile]');
+    const card = root.querySelector('[data-flow-verdict]');
     const dots = Array.from(root.querySelectorAll('[data-v-dot]'));
-    const targets = [desktopCard, mobileCard].filter(Boolean);
+    const g = root.querySelector('[data-v-glyph]');
+    const k = root.querySelector('[data-v-kind]');
+    const m = root.querySelector('[data-v-meta]');
 
     let idx = 0;
     const apply = (i) => {
       const s = states[i % states.length];
       root.setAttribute('data-kind', s.kind);
-      for (const el of targets) {
-        const g = el.querySelector('[data-v-glyph]');
-        const k = el.querySelector('[data-v-kind]');
-        const m = el.querySelector('[data-v-meta]');
-        if (g) g.textContent = s.glyph;
-        if (k) k.textContent = s.label;
-        if (m) m.textContent = s.meta;
-      }
+      if (g) g.textContent = s.glyph;
+      if (k) k.textContent = s.label;
+      if (m) m.textContent = s.meta;
       dots.forEach((d, j) => d.classList.toggle('is-on', j === i % states.length));
     };
 
@@ -214,16 +169,14 @@
       apply(idx);
     };
 
-    desktopCard?.addEventListener('click', advance);
-    desktopCard?.addEventListener('keydown', (e) => {
+    card?.addEventListener('click', advance);
+    card?.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         advance();
       }
     });
-    mobileCard?.addEventListener('click', advance);
 
-    // Sync verdict preview when the user clicks a domain tab below
     const tabMap = {
       'tab-cosmology': 0,
       'tab-quantum': 1,
@@ -244,55 +197,56 @@
 </script>
 
 <style>
-  .flow-wrap {
+  .flow-panel {
     --v-active: var(--v-conflict);
+    padding: 28px 24px;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    background: var(--code-bg);
     user-select: none;
   }
 
-  .flow-wrap[data-kind='conflict'] {
+  .flow-panel[data-kind='conflict'] {
     --v-active: var(--v-conflict);
   }
 
-  .flow-wrap[data-kind='compared'] {
+  .flow-panel[data-kind='compared'] {
     --v-active: var(--v-ok);
   }
 
-  .flow-wrap[data-kind='blocked'],
-  .flow-wrap[data-kind='systematics_limited'] {
+  .flow-panel[data-kind='blocked'],
+  .flow-panel[data-kind='systematics_limited'] {
     --v-active: var(--v-warn);
   }
 
-  .flow-desktop {
+  .flow-svg {
     display: block;
     width: 100%;
     height: auto;
     overflow: visible;
   }
 
-  .flow-mobile {
-    display: none;
-  }
-
   /* Rails & flowing streams */
   .flow-rails use {
-    stroke: var(--rule);
+    stroke: var(--rule-strong);
     stroke-width: 1.25;
+    opacity: 0.72;
   }
 
   .stream {
     stroke: var(--fg);
-    stroke-width: 1.45;
+    stroke-width: 1.5;
     stroke-linecap: round;
-    stroke-dasharray: 18 100;
-    stroke-dashoffset: 118;
-    opacity: 0.42;
+    stroke-dasharray: 20 100;
+    stroke-dashoffset: 120;
+    opacity: 0.5;
     animation: flow-dash 3.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   }
 
   .stream-out {
     stroke: var(--v-active);
-    stroke-width: 1.7;
-    opacity: 0.55;
+    stroke-width: 1.8;
+    opacity: 0.65;
     transition: stroke 240ms ease;
   }
 
@@ -303,14 +257,14 @@
 
   @keyframes flow-dash {
     0% {
-      stroke-dashoffset: 118;
+      stroke-dashoffset: 120;
       opacity: 0;
     }
     14% {
-      opacity: 0.5;
+      opacity: 0.55;
     }
     82% {
-      opacity: 0.5;
+      opacity: 0.55;
     }
     100% {
       stroke-dashoffset: 0;
@@ -330,7 +284,7 @@
   .port {
     fill: var(--bg);
     stroke: var(--rule-strong);
-    stroke-width: 1.2;
+    stroke-width: 1.25;
   }
 
   .port-strong {
@@ -342,10 +296,10 @@
     transition: stroke 240ms ease;
   }
 
-  /* Input cards */
+  /* Inner cards use --bg on --code-bg panel for crisp figure-ground contrast in both themes */
   .node-card rect {
-    fill: var(--code-bg);
-    stroke: var(--rule);
+    fill: var(--bg);
+    stroke: var(--rule-strong);
     stroke-width: 1;
   }
 
@@ -369,7 +323,7 @@
 
   .node-label {
     font-family: var(--sans);
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 500;
     fill: var(--fg);
   }
@@ -378,7 +332,7 @@
   .kernel-box {
     fill: var(--bg);
     stroke: var(--fg);
-    stroke-width: 1.25;
+    stroke-width: 1.5;
   }
 
   .kernel-pulse-ring {
@@ -397,12 +351,12 @@
       transform: scale(1);
     }
     50% {
-      opacity: 0.22;
-      transform: scale(1.018, 1.036);
+      opacity: 0.24;
+      transform: scale(1.02, 1.04);
     }
     78%, 100% {
       opacity: 0;
-      transform: scale(1.055, 1.11);
+      transform: scale(1.06, 1.12);
     }
   }
 
@@ -418,14 +372,14 @@
     fill: var(--fg);
   }
 
-  /* Single Verdict card */
+  /* Verdict output card */
   .verdict-card {
     cursor: pointer;
     outline: none;
   }
 
   .verdict-box {
-    fill: var(--code-bg);
+    fill: var(--bg);
     stroke: var(--rule-strong);
     stroke-width: 1;
     transition: stroke 180ms ease;
@@ -443,7 +397,7 @@
 
   .verdict-text {
     font-family: var(--mono);
-    font-size: 13.5px;
+    font-size: 15px;
     font-weight: 600;
   }
 
@@ -455,7 +409,7 @@
 
   .verdict-meta {
     font-family: var(--mono);
-    font-size: 11px;
+    font-size: 12px;
     fill: var(--muted);
   }
 
@@ -468,97 +422,9 @@
     fill: var(--v-active);
   }
 
-  @media (max-width: 600px) {
-    .flow-desktop {
-      display: none;
-    }
-
-    .flow-mobile {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
-
-    .fm-inputs {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-      width: 100%;
-    }
-
-    .fm-chip {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      height: 30px;
-      padding: 0 8px;
-      border: 1px solid var(--rule);
-      border-radius: var(--radius);
-      background: var(--code-bg);
-      font-size: 11.5px;
-      font-weight: 500;
-      color: var(--fg);
-      white-space: nowrap;
-    }
-
-    .fm-wires {
-      display: block;
-      width: 100%;
-      height: 26px;
-    }
-
-    .fm-wires-out {
-      height: 22px;
-    }
-
-    .fm-rail {
-      stroke: var(--rule-strong);
-      stroke-width: 1.2;
-    }
-
-    .fm-kernel {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 18px;
-      border: 1.25px solid var(--fg);
-      border-radius: var(--radius);
-      background: var(--bg);
-      color: var(--fg);
-    }
-
-    .fm-k-name {
-      font-size: 14px;
-      font-weight: 600;
-      letter-spacing: -0.02em;
-    }
-
-    .fm-verdict {
-      appearance: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 8px 14px;
-      border: 1px solid var(--rule-strong);
-      border-left: 3px solid var(--v-active);
-      border-radius: var(--radius);
-      background: var(--code-bg);
-      font-family: var(--mono);
-      font-size: 12px;
-      cursor: pointer;
-      transition: border-color 240ms ease;
-    }
-
-    .fm-vg,
-    .fm-vk {
-      font-weight: 600;
-      color: var(--v-active);
-      transition: color 240ms ease;
-    }
-
-    .fm-vm {
-      font-size: 11px;
-      color: var(--muted);
+  @media (max-width: 640px) {
+    .flow-panel {
+      padding: 18px 14px;
     }
   }
 
@@ -569,8 +435,7 @@
       opacity: 0;
     }
 
-    .flow-beads,
-    .fm-wires .bead {
+    .flow-beads {
       display: none;
     }
   }
