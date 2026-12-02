@@ -22,10 +22,11 @@ Place `import` statements at the top of a file, before any declarations.
 ```plumb
 -- Import everything exported by a module
 import std.core
-import std.cosmology.cmb_bao
+import std.cosmology.cmb.planck_2018
+import std.cosmology.lss.desi_dr2_bao
 
 -- Selective import (only specific names, with optional `as` alias)
-import std.astronomy.cepheids (zp_phot, ceph_metal_sys as metal_sys)
+import std.astronomy.ladder.parallax (lmc_deb, lmc_deb_sys as lmc_anchor_scale)
 import std.gauge (sm_family_charges, math.sm_three_weyl_families)
 ```
 
@@ -67,6 +68,7 @@ Join compound unit symbols without spaces, as in `km/s/Mpc`, `kg*m^2/s`, or `m/s
 - **Piecewise expressions:** `if p then a else b` (mandatory `else`; `p` must be a comparison/boolean predicate; both arms must have compatible scalar dimensions; derivative/quadrature kernels enforce local smoothness across branch boundaries).
 - **Symbolic derivatives:** `deriv(x, e)` differentiates with respect to an independent scalar coordinate `x` (formal parameter, quantified variable, integral variable, or typed theory parameter) before call-site substitution, with dimension `dim(e) / dim(x)`.
 - **Folds & integrals:** `sum(r in tbl, ...)`, `prod(r in tbl, ...)`, `integral(u in range(lo, hi), ...)`.
+- **Bracketed roots:** `certified_root(x in range(lo, hi), residual)` encloses the unique zero of a scalar residual and returns a quantity in the units of the bracket.
 
 ## Declarations
 
@@ -125,10 +127,10 @@ artifact full_cov : Matrix from "data/full.cov.json"  axes my_axes includes zp_c
 
 All JSON artifacts reject duplicate keys and unknown fields. **All numeric entries in tables and matrices must be quoted decimal or rational strings** (e.g., `"0.3473"`, `"1/4"`) so exact rational parsing suffers zero floating-point drift. Both `Table` and `Matrix` must set `axis_manifest_sha256` to the exact SHA-256 hex digest of the referenced `Axes` file (compute it with `sha256sum data/my.axes.json`, then run `plumb lock <dir>`).
 
-**1. `Axes` (`plumb.axis_manifest/v0`):**
+**1. `Axes` (`plumb.axis_manifest/v1`):**
 ```json
 {
-  "schema_version": "plumb.axis_manifest/v0",
+  "schema_version": "plumb.axis_manifest/v1",
   "id": "demo_3",
   "items": [
     {"id": "r1", "role": "demo.flux", "unit": "mag", "coordinate": "z=0.1"},
@@ -141,10 +143,10 @@ Two fields connect a row to the model side:
 - `"role"` names a **declared `role`** (see below). Write its full dotted path (`"demo.flux"`). A bare name without a dot (`"flux"`, `"Flux"`) is also accepted when it is the last segment of exactly one declared role, compared without regard to ASCII case. A row whose role is not declared, or whose bare name fits several declared roles, is `P0302`; a role whose dimension differs from the observable's unit is `P0301`.
 - `"coordinate"` (`"z=0.1"`) supplies the row's coordinate: the name before `=` (`z`) is the variable a prediction arm binds (`demo.flux(z) = ...`).
 
-**2. `Table` (`plumb.table/v0`):**
+**2. `Table` (`plumb.table/v1`):**
 ```json
 {
-  "schema_version": "plumb.table/v0",
+  "schema_version": "plumb.table/v1",
   "id": "demo_values",
   "axis_manifest_sha256": "<exact sha256 hex of demo.axes.json>",
   "columns": ["z", "m_B"],
@@ -156,10 +158,10 @@ Two fields connect a row to the model side:
 }
 ```
 
-**3. `Matrix` (`plumb.matrix/v0`):**
+**3. `Matrix` (`plumb.matrix/v1`):**
 ```json
 {
-  "schema_version": "plumb.matrix/v0",
+  "schema_version": "plumb.matrix/v1",
   "id": "demo_cov",
   "axis_manifest_sha256": "<exact sha256 hex of demo.axes.json>",
   "labels": ["r1", "r2", "r3"],
@@ -171,6 +173,30 @@ Two fields connect a row to the model side:
   ]
 }
 ```
+
+### Finite Artifact Sums and Products
+
+An `exact_rational` or `interval_enclosure` claim can fold over the rows of a pinned `Table` artifact. Declare one unit per column in the artifact type, in the JSON `columns` order. For the `z` and `m_B` columns above, write `Table[Dimensionless, mag]`.
+
+```plumb
+artifact my_axes: Axes from "data/my.axes.json" rows 3
+artifact my_table: Table[Dimensionless, mag]
+  from "data/my.table.json"
+  axes my_axes
+  rows 3
+
+claim magnitude_checksum: sum(r in my_table, r["m_B"]) == 59.65 mag
+  by exact_rational
+
+claim normalized_product: prod(r in my_table, r["m_B"] / r["m_B"]) == 1
+  by exact_rational
+```
+
+The column units are declarations supplied by the author from the data release. The numeric JSON contains no column units to check them against. Each cell is scaled by its declared column unit. A vector observable on the same manifest can read a column in its `value` expression, for example `value my_table["m_B"]`. The column is converted from its declared unit to the observable unit. A vector's `select mask covariate` may read typed columns on the same pinned manifest. Coordinate thresholds and comparison bindings must carry the column's physical dimension. Reading an observed response to select rows gives `blocked unconsumed_bias`, including when another declaration names the same column or the compared profile supplies the response. The row binder exposes the column names with those fixed units, so adding a redshift to a magnitude is a dimension error. Products require a dimensionless body, such as the ratio above. Sums and products traverse the exact manifest row order, and nested folds are supported within the evaluation budget. Table row labels, the axis digest and every declared column are checked before evaluation, including columns the expression does not use. The axis manifest must use one uniform row unit spelling.
+
+Artifact folds currently require a direct `claim` goal with `by exact_rational` or `by interval_enclosure`. Use the latter for certified bounds on sums such as `sum(r in spectrum, ln(r["ratio"]) + sqrt(r["ratio"]) / pi)`. A bare `Table` needs column types before it can be folded. Definitions, comparisons and other claim methods refuse artifact folds. The table must contain at least one row and column. Each fold table may contain at most 65,536 cells, each numeric cell may contain at most 1,024 bytes, and the parsed numerators and denominators together may contain at most 16,777,216 bits. A claim has a shared evaluation budget of 750,000 expression steps, including nested folds.
+
+A passing checksum certifies arithmetic on the pinned central values. With `interval_enclosure`, the reported endpoints bound numerical error. Statistical uncertainty propagation requires an explicit error model and the applicable covariance, including its off-diagonal entries. Fold inputs retain their shared data lineage when claims are used downstream. Running `plumb lock` after changing source or data records new pins, and each check verifies those pins again.
 
 ### Inline `table` — Small Tables Directly in `.plumb`
 
@@ -203,13 +229,13 @@ roles bao {
 ### `nuisance` and Top-Level `bounded`
 
 ```plumb
--- Shared Gaussian statistical nuisance (can be attached via `shared` to multiple observables)
+-- Synthetic shared Gaussian nuisance for a magnitude zero-point.
 nuisance zp_phot : mag ~ gaussian(sigma = 0.015 mag)
-  assuming calibration.hst_wfc3, stat.gaussian_errors
+  assuming calibration.synthetic_photometric_offset, stat.gaussian_errors
 
--- Shared deterministic worst-case bound (NEVER added in quadrature to covariance)
+-- Synthetic deterministic bound for a common magnitude shift.
 bounded ceph_metal_sys : abs(delta) <= 0.020 mag
-  assuming calibration.cepheid_metallicity
+  assuming calibration.synthetic_metallicity_shift
 ```
 
 ### `measurement`, `inference`, and `prediction`
@@ -243,22 +269,36 @@ inference example_obs : Vector[my_axes, mag] {
   derived from   upstream_anchor
   conditioned on fiducial_fit requires ontology.cold_dark_matter, regime.near_fiducial
     valid when abs(predicted / fiducial - 1) <= 0.1
-  assuming       calibration.hst_wfc3
+  assuming       calibration.synthetic_photometric_offset
 }
 ```
 
 Key stage notes:
-- `noise` supports `gaussian(sigma = <expr>)`, `gaussian(cov = <matrix>)`, `published_null(sigma = <expr>, p_value = <p>)`, and `published_limit(confidence = <p>)`. Post-selected coincidence efficiency is declared with `select truncate latent coincidence(efficiency = <eta>)`.
+- `noise` supports `gaussian(sigma = <expr>)`, `gaussian(cov = <matrix>)`, `published_null(sigma = <expr>, p_value = <p>)`, `published_limit(confidence = <p>)`, and `published_interval(lower = <quantity>, upper = <quantity>, level = <p>) assuming <construction>`. Post-selected coincidence efficiency is declared with `select truncate latent coincidence(efficiency = <eta>)`.
 - `select` supports:
   - `select mask covariate <pred>` — ignorable selection on independent covariates (e.g., `my_table["z"] > 0.05`).
+  - `select model coordinate curve["rest_energy"] == wimp.rest_energy` selects the tabulated row at the compared theory's predicted rest energy.
   - `select truncate observed <pred>` — non-ignorable outcome selection (e.g., `select truncate observed x < 24.5 mag`, where `x` is the implicit variable denoting the current observed value at that stage, or a table column like `my_table["m_B"] < 24.5 mag`).
 - **Stage order:** `transform`, `bounded`, and `select` are applied in declared order (for example, placing `transform x => x - 0.012 mag` before vs after `select truncate observed x < 24.5 mag` changes which rows survive, and a `transform` after a `bounded` stage scales that systematic!). `noise` and `shared` Gaussian nuisances commute in the pooled covariance.
+- `supersedes_for <observation> when not <assumptions>` marks a deeper-tier `measurement` or `inference` that replaces a compressed summary when an audited candidate does not satisfy one of the listed assumptions. Each listed assumption must appear in the summary's `conditioned on ... requires` clause, and neither side may be a `prediction` (`P0323`). The clause only matters under `plumb audit`; see [Verdicts & Receipts](/docs/verdicts-and-receipts).
 - `derived from benchmark.common` names an opaque data source. Reusing the same tag across observations blocks an independence assumption. Reusing it across a model and its observation blocks circular calibration.
 - Use `CSV layout table` with a header and one axis. The optional `labels "id"` and `objects "object_id"` pins check row identities against the manifest. `layout matrix` reads numeric rows. `layout count_prefixed` reads the dimension followed by its square in entries. Declare matrix axes in order. A square CSV covariance can name its common axis once. Use comma (default) or space as the delimiter. Nonzero decimal covariance entries must fit the normal binary64 range.
 - A `FITS` artifact reads one finite binary32 or binary64 primary image. Use `axes A` for a value vector and `axes A, A` for a square covariance in row-major order. The coordinates in each manifest follow the on-disk data order.
 - Declare a catalogue of stable object IDs with `catalogue sky: "Survey object identifiers"`. Declare a data release with `release dr1: "First public data release" objects sky`. Bind an Axes artifact to it with `release dr1`. Each manifest item may give an `object` string from that catalogue. Rows with the same ID in the same release must agree on role, unit, coordinate and object. A release can declare `covariance C` over a manifest covering all its registered rows. A scalar can name the entire release in `derived from dr1`.
 - Comparisons report shared release rows as `Duplicate`, repeated lineage as `SharedLineage`, common catalogue objects as `SharedObjects`, and nonzero cross-covariance between disjoint release rows as `ReleaseCoupled`. The receipt records the class, count and up to eight identifiers.
-- A **lineage-only** `inference` (no `value` stage) can represent a shared posterior origin (like `planck_2018_base_lcdm_posterior` in `std.cosmology.cmb_bao`) so downstream marginals (`planck_2018_h0`, `planck_2018_rd`) share a common `derived from` parent and cannot be combined as independent Gaussians.
+- A **lineage-only** `inference` (no `value` stage) can represent a shared posterior origin (like `planck_2018_base_lcdm_posterior` in `std.cosmology.cmb.planck_2018`) so downstream marginals (`planck_2018_h0`, `planck_2018_rd`) share a common `derived from` parent and cannot be combined as independent Gaussians.
+
+For a published upper-limit curve declared as `Table[GeV, cm^2]`, the vector inference can select by the candidate's rest energy:
+
+```plumb
+value curve["upper_limit"]
+select model coordinate curve["rest_energy"] == wimp.rest_energy
+noise published_limit(confidence = 0.9)
+```
+
+A candidate that predicts `wimp.rest_energy = 9000 MeV` selects the 9 GeV row, even with a separate binding `at wimp_rest_energy = 40 GeV`. An imported alias denotes the same role. The role must have one certified value across the supplied point or box, and the selection must identify exactly one row. With `exclusion_contour`, an off-grid prediction yields `unassessed no_applicable_checker`. Selecting an observed response column through an alias of the same table yields `blocked unconsumed_bias`.
+
+For a deliberate lookup at a user-supplied energy, write `select mask covariate curve["rest_energy"] == query_energy` and bind `at query_energy = 40 GeV`.
 
 ### `def` — Pure Functions & Expressions
 
@@ -280,6 +320,22 @@ Supported expression forms:
 Circular functions take an angle. For example, `sin(90 deg)` is exactly `1`, and one degree equals 3600 arcseconds. `tan(a)` requires an angle range free of poles. The principal inverse functions `asin`, `acos`, and `atan` return angles. The hyperbolic functions `sinh`, `cosh`, and `tanh` take and return dimensionless values.
 
 Use `deriv(x, e)` for a partial derivative with respect to an independent scalar coordinate. Its unit is the unit of `e` divided by the unit of `x`. For example, `deriv(a, sin(a)) * 1 rad` equals `cos(a)`. A derivative at a pole, a domain hole, or an unresolved branch boundary cannot be certified.
+
+In predictions, integration limits may vary across a parameter box. The enclosure covers the integrals for every pair of limits in the evaluated ranges, including reversed limits. Claim-based `certified_quadrature` requires closed limits that evaluate exactly.
+
+Use `certified_root` when a model defines a coordinate implicitly. The bracket endpoints must be strictly ordered with compatible units. Plumb checks that the residual has a derivative of one strict sign throughout the bracket and that the endpoint values enclose zero. An endpoint may itself be the root. For parameter boxes these conditions must hold for every assignment in the box being evaluated. The result encloses all corresponding roots. Its width can reflect parameter variation as well as numerical precision.
+
+<!-- plumb:check -->
+```plumb
+def implicit_coordinate(p : Dimensionless) =
+  certified_root(x in range(1, 2), x^6 + p * x^3 - 18)
+
+claim coordinate_bound : forall p in [1, 2], 1.4 < implicit_coordinate(p) < 1.7
+  expect conditional_result
+  by interval_enclosure
+```
+
+Root enclosures can be used in interval claims and theory predictions checked by `consistency_graph`. Use a bracket on which the residual is differentiable with a derivative bounded away from zero. Plumb currently requires an explicit formula if you need derivatives of the root as a function of other parameters.
 
 ### `theory` — Parameters, Assumptions, Definitions, and `extends`
 
@@ -357,6 +413,18 @@ rule product_from_background : (cosmo.hubble_constant, cosmo.drag_horizon) -> co
     cosmo.rd_over_h0 = drag_horizon / hubble_constant
   }
 ```
+
+A rule can limit its numeric domain with one or more `valid when` clauses after `requires` and `grants`. Each clause compares a declared input role to a numeric literal of the same dimension. For example, a rule with a lifetime input can specify a closed interval:
+
+```plumb
+rule local_response: (neutron.total_mean_life) -> bbn.helium_mass_fraction
+  requires ontology.sbbn_beta_decay, regime.yeh_2023_local_helium
+  valid when total_mean_life >= 868.4 s
+  valid when total_mean_life <= 888.4 s
+  = yeh_2023_helium(total_mean_life)
+```
+
+Plumb checks the inputs supplied by the selected prediction or rule chain on each selected row. Every bound must hold over the entire declared comparison box, even if a proposed witness satisfies it. A failed or uncertifiable bound produces `blocked domain_violation`. Guarded inputs require scalar expressions with known dimensions throughout. Use the compared theory’s parameters and unqualified members. Coordinate-taking arms, implicit table rows, and theory-qualified member references cannot certify an input bound. Calling a `def` directly uses only its defining expression.
 
 Inside an arm each input role is in scope by its last segment or full path (and applied to binders when the role's producer takes them). Arms follow the same rules as prediction arms.
 
@@ -465,7 +533,18 @@ A candidate can declare its theory and referee immediately after the imports. Us
 ```plumb
 import std.atomic
 
-audit proposal against std.atomic.alpha_variation_audit
+audit proposal against std.atomic.alpha_variation
 ```
 
 Define `theory proposal` in the same module. Both `plumb check` and `plumb validate` evaluate the candidate's claims and the frozen scope.
+
+A linear fit declares its observation vector and a design matrix whose first axis names parameters and whose second axis names observations. Inside the fit, index a parameter by its axis item ID.
+
+```plumb
+fit ladder: magnitudes ~ linear(design) as q
+  emit (anchor: sn.absolute_magnitude = q["M_B"])
+  accept chi2 <= 12
+  by validated_gls
+```
+
+Each emitted label has a declared role. An emission can include exact affine combinations of the parameter coordinates. A named `view label(axis_a, axis_b)` groups emitted labels in the stated order.

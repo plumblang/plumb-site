@@ -33,7 +33,7 @@ export const FIELD_EXAMPLES: FieldExample[] = [
     field: 'Cosmology',
     question: 'Can one expansion history fit both galaxy distances and the local distance ladder?',
     detail: '13 DESI DR2 distance ratios, SH0ES’s H₀ and Planck’s sound horizon',
-    path: 'std/cosmology/hubble_ladder.plumb',
+    path: 'examples/cosmology/hubble_tension.plumb',
     code: `compare planck_vs_shoes_h0:
   planck_2018_h0, shoes_2022_h0
     ~ flat_lcdm_hubble_network

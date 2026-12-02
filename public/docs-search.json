@@ -95,7 +95,21 @@
     "chapter": "04",
     "section": "Language & Semantics",
     "href": "/docs/biases-and-errors",
-    "snippet": "Every observable in Plumb carries an explicit affine forward model from physical truth to recorded numbers: x = \\mu + A\\epsilon + S u + W \\delta - \\mu is the central value (after any deterministic transform). - A\\epsilon is independent statistical noise (noise gaussian(...)). - S u are shared Gaussian nuisances (nuisance attached via shared ... along ...). - W \\delta are deterministic bounded systematics (bounded attached inline or via top-level shared ... along ...). Rule 1: Deterministic Bounds Never Enter Statistical Covariance (P0312) If a systematic error only has a worst-case limit (\"this calibration drift is at most \\pm 0.02\\text{ mag} \"), it is not a Gaussian random variable. Plumb forbids placing a bounded symbol inside a gaussian(...) covariance (P0312). Instead: - Use gaussian l"
+    "snippet": "Every observable in Plumb carries an explicit affine forward model from physical truth to recorded numbers: x = \\mu + A\\epsilon + S u + W \\delta - \\mu is the central value (after any deterministic transform). - A\\epsilon is independent statistical noise (noise gaussian(...)). - S u are shared Gaussian nuisances (nuisance attached via shared ... along ...). - W \\delta are deterministic bounded systematics (bounded attached inline or via top-level shared ... along ...). Published centres and fixed covariates A published centre or event count can be recorded with value alone. To score it statistically, declare the applicable uncertainty model. A shared or bounded term can supply the entire declared uncertainty. When a comparison reads a bare empirical centre on either side, including through "
+  },
+  {
+    "title": "Published centres and fixed covariates",
+    "chapter": "04 · Uncertainties, Biases & Selection",
+    "section": "Language & Semantics",
+    "href": "/docs/biases-and-errors#published-centres-and-fixed-covariates",
+    "snippet": "A published centre or event count can be recorded with value alone. To score it statistically, declare the applicable uncertainty model. A shared or bounded term can supply the entire declared uncertainty. When a comparison reads a bare empirical centre on either side, including through a derived value, Plumb reports blocked unspecified uncertainty and names the source. Adding Gaussian noise downstream leaves that source unresolved. When a definition transforms an observable, pass the observable as an argument, for example value normalize(reading). This carries its uncertainty through the calculation. When a scalar or vector is a fixed input for a particular test, state the premise at its declaration. For example, a test may use the tabulated ordinates of a published likelihood scan exactl"
+  },
+  {
+    "title": "Two-sided published intervals",
+    "chapter": "04 · Uncertainties, Biases & Selection",
+    "section": "Language & Semantics",
+    "href": "/docs/biases-and-errors#two-sided-published-intervals",
+    "snippet": "Use published interval when a source supplies both scalar endpoints, the interval level, and its statistical construction. Express the endpoints in the observable's physical dimension and the level as a fraction strictly between zero and one. Give the construction a StatisticalModel name. For a confidence interval, describe how the source established coverage. For a credible interval, state its prior and posterior construction. A likelihood-profile quantile can be reported in the source's own terms. A quoted pair of asymmetric errors alone does not specify any of these constructions. <!-- plumb:check -- A source may also supply a value within the interval. Both endpoints are included at their declared precision. The checker compares one scalar prediction with one published set. A bounded s"
   },
   {
     "title": "Rule 1: Deterministic Bounds Never Enter Statistical Covariance (P0312)",
@@ -109,7 +123,7 @@
     "chapter": "04 · Uncertainties, Biases & Selection",
     "section": "Language & Semantics",
     "href": "/docs/biases-and-errors#rule-2-shared-biases-pool-coherently-and-cancel-exactly",
-    "snippet": "Plumb tracks every shared nuisance and top-level bounded systematic by its canonical defining symbol (even across module imports and as aliases). - When combining two measurements jointly (compare obs a, obs b theory): Shared Gaussian nuisances add the full rank-1 cross-covariance \\sigma^2 S S^T across both blocks (including off-diagonal terms!). Shared bounded systematics share one single \\delta coordinate across both observables. - When differencing two measurements (inference diff ... value obs b - obs a or compare obs b obs a): Their response vectors subtract! If both carry shared zp phot along 1 and shared ceph metal sys along 1, then 1 - 1 = 0 : both shared systematics cancel completely and exactly . Here is a complete runnable example demonstrating all three cases — coherent pooling"
+    "snippet": "Plumb tracks every shared nuisance and top-level bounded systematic by its canonical defining symbol (even across module imports and as aliases). - When combining two measurements jointly (compare obs a, obs b theory): Shared Gaussian nuisances add the full rank-1 cross-covariance \\sigma^2 S S^T across both blocks (including off-diagonal terms!). Shared bounded systematics share one single \\delta coordinate across both observables. - When differencing two measurements (inference diff ... value obs b - obs a or compare obs b obs a): Their response vectors subtract! If both carry shared zp phot along 1 and shared ceph metal sys along 1, then 1 - 1 = 0 : both shared systematics cancel completely and exactly . This runnable example uses two synthetic Cepheid magnitudes and locally declared bia"
   },
   {
     "title": "Rule 3: Never double-count nuisances (includes vs shared)",
@@ -124,6 +138,13 @@
     "section": "Language & Semantics",
     "href": "/docs/biases-and-errors#rule-4-selection-stages--covariate-masks-vs-outcome-truncation",
     "snippet": "Plumb enforces stage ordering and distinguishes two kinds of row selection: 1. Covariate mask (select mask covariate <expr ): Drops rows based only on independent covariates (e.g., R 2 kpc or z < 1.5). Safe for Gaussian likelihoods — unless the mask secretly reads the measured outcome column (directly, through a def, or through an aliased table file), in which case Plumb detects the leak and refuses with UnconsumedBias! 2. Outcome truncation (select truncate observed <expr ): Drops rows based on the noisy measured value itself (e.g., Malmquist magnitude cut x < 24.5 mag). A plain Gaussian likelihood (gaussian ldlt / bounded gaussian) cannot ignore outcome truncation and refuses with Blocked(UnconsumedBias)."
+  },
+  {
+    "title": "Correlations between observations",
+    "chapter": "04 · Uncertainties, Biases & Selection",
+    "section": "Language & Semantics",
+    "href": "/docs/biases-and-errors#correlations-between-observations",
+    "snippet": "Declare the cross-covariance when comparing two observations from a shared release or posterior. The checker matches selected rows against the matrix axes by release and row ID. A full covariance must also agree with each observation's own statistical covariance on the rows it covers. The assembled joint statistical covariance must be positive definite. A repeated data row still blocks the comparison. For two scalars, the covariance may be a quantity in the product of their units. A covariance between a speed per distance and a distance therefore has units of speed. Declare the source and conditioning premises of that covariance with assuming. A linear fit propagates the signed responses to each shared Gaussian nuisance and bounded systematic into its emitted coordinates. The statistical c"
   },
   {
     "title": "Stacking Modules, Lineage & Indirect Contradictions",
@@ -186,7 +207,7 @@
     "chapter": "06 · Verdicts, Receipts & CLI",
     "section": "Verification & Tooling",
     "href": "/docs/verdicts-and-receipts#auditing-a-candidate-theory",
-    "snippet": "plumb audit candidate.plumb --theory my theory --scope std.cosmology.hubble audit runs the frozen scope checks against the candidate's parameter boxes. The scope supplies observations, budgets, and policies (baseline, limit, alpha, allow). The candidate supplies assumptions ( .cand. ), theories, predictions and claims. An audit records candidate assertions in the assumption ledger. A conditioned observation needs a referee premise granted by the trusted theory, by an explicitly allowed candidate grant, by a library MathematicalPremise discharged by a passing library claim, or by the predictions and rules that produce its own rows. Declare audit my theory against std.cosmology.hubble audit in the module to run the same scope with plumb check. Every audit receipt and Markdown report includes"
+    "snippet": "plumb audit candidate.plumb --theory my theory --scope std.cosmology.expansion runs the frozen scope checks against the candidate's parameter boxes. The scope supplies observations, budgets, and policies (baseline, limit, alpha, allow). The candidate supplies assumptions ( .cand. ), theories, predictions and claims. An audit records candidate assertions in the assumption ledger. A conditioned observation needs a referee premise granted by the trusted theory, by an explicitly allowed candidate grant, by a library MathematicalPremise discharged by a passing library claim, or by the predictions and rules that produce its own rows. Declare audit my theory against std.cosmology.expansion in the module to run the same scope with plumb check. Every audit receipt and Markdown report includes a mac"
   },
   {
     "title": "External MCMC & Fitter Parity (plumb parity)",
@@ -214,14 +235,14 @@
     "chapter": "07",
     "section": "Verification & Tooling",
     "href": "/docs/checkers-and-diagnostics",
-    "snippet": "Built-In Claim Checkers (claim ... by <method ) Method Best for What it certifies --- --- --- exact rational Exact arithmetic identities & inline table sums/products Exact rational arithmetic (Q) with zero rounding error. exact enumeration Finite discrete checks (e.g., Bell/CHSH local vertices) Exhaustive exact evaluation over finite sets. exact symbolic Polynomial, radical-field, and domain-guarded transcendental identities Symbolic equality/inequality in exact polynomial/radical form, symbolic deriv, and domain-checked exp/ln/sqrt reductions. exact scaling Structural non-identifiability (forall s in (0, inf), invariant prediction under ...) Exact multiplicative scaling invariance (even through integrals like I flat). exact witness Existential or counterexample witnesses (witness x = ...)"
+    "snippet": "Built-In Claim Checkers (claim ... by <method ) Method Best for What it certifies --- --- --- exact rational Exact arithmetic identities and finite sums/products over inline tables and typed Table artifacts Exact rational arithmetic (Q) with zero rounding error. exact enumeration Finite discrete checks (e.g., Bell/CHSH local vertices) Exhaustive exact evaluation over finite sets. exact symbolic Polynomial, radical-field, and domain-guarded transcendental identities Symbolic equality/inequality in exact polynomial/radical form, symbolic deriv, and domain-checked exp/ln/sqrt reductions. exact scaling Structural non-identifiability (forall s in (0, inf), invariant prediction under ...) Exact multiplicative scaling invariance (even through integrals like I flat). exact witness Existential or c"
   },
   {
     "title": "Built-In Claim Checkers (claim ... by <method>)",
     "chapter": "07 · Checkers & Diagnostics",
     "section": "Verification & Tooling",
     "href": "/docs/checkers-and-diagnostics#built-in-claim-checkers-claim--by-method",
-    "snippet": "Method Best for What it certifies --- --- --- exact rational Exact arithmetic identities & inline table sums/products Exact rational arithmetic (Q) with zero rounding error. exact enumeration Finite discrete checks (e.g., Bell/CHSH local vertices) Exhaustive exact evaluation over finite sets. exact symbolic Polynomial, radical-field, and domain-guarded transcendental identities Symbolic equality/inequality in exact polynomial/radical form, symbolic deriv, and domain-checked exp/ln/sqrt reductions. exact scaling Structural non-identifiability (forall s in (0, inf), invariant prediction under ...) Exact multiplicative scaling invariance (even through integrals like I flat). exact witness Existential or counterexample witnesses (witness x = ...) Exact evaluation of the supplied witness point."
+    "snippet": "Method Best for What it certifies --- --- --- exact rational Exact arithmetic identities and finite sums/products over inline tables and typed Table artifacts Exact rational arithmetic (Q) with zero rounding error. exact enumeration Finite discrete checks (e.g., Bell/CHSH local vertices) Exhaustive exact evaluation over finite sets. exact symbolic Polynomial, radical-field, and domain-guarded transcendental identities Symbolic equality/inequality in exact polynomial/radical form, symbolic deriv, and domain-checked exp/ln/sqrt reductions. exact scaling Structural non-identifiability (forall s in (0, inf), invariant prediction under ...) Exact multiplicative scaling invariance (even through integrals like I flat). exact witness Existential or counterexample witnesses (witness x = ...) Exact "
   },
   {
     "title": "Built-In Compare Checkers (compare ... by <method>)",
@@ -242,28 +263,35 @@
     "chapter": "08",
     "section": "Verification & Tooling",
     "href": "/docs/std-reference",
-    "snippet": "Inspect any standard-library module with plumb doc std.<module . Module index Module What it provides --- --- std.core SI and IAU constants including c, h, hbar, k B, e charge: C, N A: 1/mol, R gas: J/mol/K, AU, pc, and GM sun: m^3/s^2. Supplies adopted m e and G and the uncertainty-bearing CODATA 2022 records m e codata2022 and G codata2022. std.astronomy.bolometry IAU bolometric magnitude zero points and conversions from luminosity and irradiance. std.astronomy.cepheids Near-infrared Wesenheit period–luminosity–metallicity relation and shared photometric and metallicity systematics. std.astronomy.parallax Geometric anchors, angular parallax and distance modulus functions, and a bounded Gaia EDR3 zero point. std.astronomy.sne ia SH0ES 2022 calibrator magnitude, Hubble-flow intercept and l"
+    "snippet": "Use plumb doc std.<module to inspect the declarations and their sources. You can import the bundled modules directly in your own checks. Comparisons using published data - SNO salt-phase solar neutrinos. The module transcribes the shape-constrained charged-current, neutral-current and elastic-scattering fluxes and reconstructs their statistical covariance. A single pair of electron and muon-plus-tau fluxes meets the joint budget chi2 <= 25. The electron-only null conflicts over the declared flux range without a solar production normalization prior. Both results use the undistorted boron-8 shape, nominal calibration and statistical covariance only. A systematics-inclusive comparison, spectral distortions and oscillation-parameter fits require further evidence. - LEP-I Z line shape. The modu"
+  },
+  {
+    "title": "Comparisons using published data",
+    "chapter": "08 · Standard Library (std/)",
+    "section": "Verification & Tooling",
+    "href": "/docs/std-reference#comparisons-using-published-data",
+    "snippet": "- SNO salt-phase solar neutrinos. The module transcribes the shape-constrained charged-current, neutral-current and elastic-scattering fluxes and reconstructs their statistical covariance. A single pair of electron and muon-plus-tau fluxes meets the joint budget chi2 <= 25. The electron-only null conflicts over the declared flux range without a solar production normalization prior. Both results use the undistorted boron-8 shape, nominal calibration and statistical covariance only. A systematics-inclusive comparison, spectral distortions and oscillation-parameter fits require further evidence. - LEP-I Z line shape. The module contains the joint LEP-I summary for the Z mass, hadronic peak cross section and hadronic-to-leptonic width ratio. At chi2 <= 25, the width relation admits three light"
   },
   {
     "title": "Module index",
     "chapter": "08 · Standard Library (std/)",
     "section": "Verification & Tooling",
     "href": "/docs/std-reference#module-index",
-    "snippet": "Module What it provides --- --- std.core SI and IAU constants including c, h, hbar, k B, e charge: C, N A: 1/mol, R gas: J/mol/K, AU, pc, and GM sun: m^3/s^2. Supplies adopted m e and G and the uncertainty-bearing CODATA 2022 records m e codata2022 and G codata2022. std.astronomy.bolometry IAU bolometric magnitude zero points and conversions from luminosity and irradiance. std.astronomy.cepheids Near-infrared Wesenheit period–luminosity–metallicity relation and shared photometric and metallicity systematics. std.astronomy.parallax Geometric anchors, angular parallax and distance modulus functions, and a bounded Gaia EDR3 zero point. std.astronomy.sne ia SH0ES 2022 calibrator magnitude, Hubble-flow intercept and local Hubble constant with shared fit lineage. std.atomic Hydrogen Lamb interva"
+    "snippet": "Constants, roles and mathematical tools Module What it provides --- --- std.core SI and IAU constants including c, h, hbar, k B, e charge: C, N A: 1/mol, R gas: J/mol/K, AU, pc, and GM sun: m^3/s^2. Supplies adopted m e and G and the uncertainty-bearing CODATA 2022 records m e codata2022 and G codata2022. std.math.correlated estimates Two-input best linear unbiased estimation (BLUE), its covariance conditions and variance identities. std.math.rational equal half weights, a Lean proof that two equal half-weights sum to one. std.metrology.gravitational constant The correlated CODATA 2022 adjustment of Newton’s constant and its common uncertainty expansion. std.statistics The dimensionless common-mean role, the Birge ratio and chi-square under a common uncertainty scale. Astronomy, cosmology "
   },
   {
     "title": "The Astronomical & Cosmological Distance Ladder",
     "chapter": "08 · Standard Library (std/)",
     "section": "Verification & Tooling",
     "href": "/docs/std-reference#the-astronomical--cosmological-distance-ladder",
-    "snippet": "The ladder brings geometric and early-universe evidence for H 0 into one comparison network. std.astronomy.parallax - Assumptions: calibration.gaia edr3 zp model, calibration.ngc4258 maser disk, calibration.lmc deb sb, stat.gaussian geometric, stat.box bound modeling. - Shared bounded systematic: gaia edr3 zp : abs(delta) <= 0.015 mas. - Functions: - parallax from mu(mu: mag): mas - distance from mu(mu: mag): Mpc - Roles: astro.distance megamaser : Mpc, astro.modulus lmc : mag. - Measurements (zero PhysicalOntology): - ngc4258 maser: astro.distance megamaser: 7.576 \\pm 0.082\\text{ (stat)} \\pm 0.076\\text{ (bounded sys) Mpc} . - lmc deb: astro.modulus lmc: 18.477 \\pm 0.004\\text{ (stat)} \\pm 0.026\\text{ (bounded sys) mag} . std.astronomy.cepheids - Assumptions: calibration.hst wfc3 photometry"
+    "snippet": "The ladder brings geometric and early-universe evidence for H 0 into one comparison network using published summaries. std.astronomy.ladder.parallax - Gaia sensitivity scenario. gaia edr3 zp supplies an assumed bound of 0.015 mas for sensitivity studies. - Functions: - parallax from mu(mu: mag): mas - distance from mu(mu: mag): Mpc - Roles: astro.distance megamaser : Mpc, astro.modulus lmc : mag. - Measurements (zero PhysicalOntology): - ngc4258 maser: astro.distance megamaser gives 7.576 \\pm 0.082\\text{ (stat)} \\pm 0.076\\text{ (sys) Mpc} . - lmc deb: astro.modulus lmc gives 18.477 \\pm 0.004\\text{ (stat)} \\pm 0.026\\text{ (sys) mag} . - The disk-model and eclipsing-binary systematic scales are represented as separate Gaussian nuisances, each shared by uses of its anchor. std.astronomy.ladde"
   },
   {
     "title": "Atoms, Heat and Materials",
     "chapter": "08 · Standard Library (std/)",
     "section": "Verification & Tooling",
     "href": "/docs/std-reference#atoms-heat-and-materials",
-    "snippet": "std.atomic - Records of 1/\\alpha (role atomic.fine structure alpha inv): - parker 2018 alpha inv (measurement, Cs recoil): 137.035999046(27) . - morel 2020 alpha inv (measurement, Rb recoil): 137.035999206(11) . - fan 2023 alpha inv (inference, electron g-2 ): 137.035999166(15) , conditioned on ontology.qed electron moment. - alpha codata2022: atomic.fine structure alpha: 7.2973525643(11) \\times 10^{-3} , derived from the three records above. - Theories: universal alpha (one alpha inv) and universal alpha qed, which extends it and declares the QED premise with assume. - Verified comparisons: - cs vs rb recoil alpha: certified conflict (certified enclosure), \\chi^2 {\\min} = 512/17 \\approx 30.1 ( 5.49\\sigma ). - alpha triad: all three records conflict, and the minimal conflict core is the re"
+    "snippet": "std.atomic - Records of 1/\\alpha (role atomic.fine structure alpha inv): - parker 2018 alpha inv (measurement, Cs recoil): 137.035999046(27) . - morel 2020 alpha inv (measurement, Rb recoil): 137.035999206(11) . - fan 2023 alpha inv (inference, electron g-2 ): 137.035999166(15) , conditioned on ontology.qed electron moment. It uses the same trapped-electron data as the anomaly measurement in std.atomic.electron moment. - alpha codata2022: atomic.fine structure alpha: 7.2973525643(11) \\times 10^{-3} , derived from the three records above. - Theories: universal alpha (one alpha inv) and universal alpha qed, which extends it and declares the QED premise with assume. - Verified comparisons: - cs vs rb recoil alpha: certified conflict (certified enclosure), \\chi^2 {\\min} = 512/17 \\approx 30.1 ("
   },
   {
     "title": "Stacking Your Own Check on std/",
