@@ -5,8 +5,9 @@
 
 - Website: https://plumb-lang.sh
 - Full single-file guide: https://plumb-lang.sh/llms-full.txt
-- Install (macOS / Linux): `curl -LsSf https://plumb-lang.sh/install.sh | sh`
-- Install (Windows): `irm https://plumb-lang.sh/install.ps1 | iex`
+- Install (macOS / Linux): `curl -LsSf https://plumb-lang.sh/install.sh | sh` or `brew install sprajs/tap/plumb`
+- Install (Windows): `irm https://plumb-lang.sh/install.ps1 | iex` or `scoop bucket add sprajs https://github.com/sprajs/scoop-bucket && scoop install sprajs/plumb`
+- Install (Cargo / npm): `cargo install plumb-lang` or `npm install -g plumb-lang` (`npx plumb-lang`)
 - Repository & Releases: https://github.com/sprajs/plumb
 
 ## Use Lean 4 for General Formal Proofs (`by lean`)

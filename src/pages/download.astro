@@ -13,6 +13,8 @@ interface CmdItem {
   tag: string;
   prompt: string;
   cmd: string;
+  wide?: boolean;
+  href?: string;
 }
 
 interface PlatformConfig {
@@ -36,9 +38,28 @@ const PLATFORMS: PlatformConfig[] = [
       cmd: `curl -LsSf https://${domain}/install.sh | sh`,
     },
     managers: [
-      { name: 'Homebrew', tag, prompt: '$', cmd: 'brew install sprajs/tap/plumb' },
-      { name: 'Cargo', tag, prompt: '$', cmd: 'cargo install plumb-lang' },
-      { name: 'npm', tag, prompt: '$', cmd: 'npm install -g plumb-lang' },
+      {
+        name: 'Homebrew',
+        tag,
+        prompt: '$',
+        cmd: 'brew install sprajs/tap/plumb',
+        wide: true,
+        href: 'https://github.com/sprajs/homebrew-tap',
+      },
+      {
+        name: 'Cargo',
+        tag,
+        prompt: '$',
+        cmd: 'cargo install plumb-lang',
+        href: 'https://crates.io/crates/plumb-lang',
+      },
+      {
+        name: 'npm',
+        tag,
+        prompt: '$',
+        cmd: 'npm install -g plumb-lang',
+        href: 'https://www.npmjs.com/package/plumb-lang',
+      },
     ],
     upcomingManagers: [],
     archives: 'Apple Silicon (arm64) · Intel (x86_64)',
@@ -57,9 +78,28 @@ const PLATFORMS: PlatformConfig[] = [
       cmd: `curl -LsSf https://${domain}/install.sh | sh`,
     },
     managers: [
-      { name: 'Homebrew', tag, prompt: '$', cmd: 'brew install sprajs/tap/plumb' },
-      { name: 'Cargo', tag, prompt: '$', cmd: 'cargo install plumb-lang' },
-      { name: 'npm', tag, prompt: '$', cmd: 'npm install -g plumb-lang' },
+      {
+        name: 'Homebrew',
+        tag,
+        prompt: '$',
+        cmd: 'brew install sprajs/tap/plumb',
+        wide: true,
+        href: 'https://github.com/sprajs/homebrew-tap',
+      },
+      {
+        name: 'Cargo',
+        tag,
+        prompt: '$',
+        cmd: 'cargo install plumb-lang',
+        href: 'https://crates.io/crates/plumb-lang',
+      },
+      {
+        name: 'npm',
+        tag,
+        prompt: '$',
+        cmd: 'npm install -g plumb-lang',
+        href: 'https://www.npmjs.com/package/plumb-lang',
+      },
     ],
     upcomingManagers: [],
     archives: 'x86_64 · aarch64 (gnu + static musl)',
@@ -83,9 +123,23 @@ const PLATFORMS: PlatformConfig[] = [
         tag,
         prompt: '>',
         cmd: 'scoop bucket add sprajs https://github.com/sprajs/scoop-bucket && scoop install sprajs/plumb',
+        wide: true,
+        href: 'https://github.com/sprajs/scoop-bucket',
       },
-      { name: 'Cargo', tag, prompt: '>', cmd: 'cargo install plumb-lang' },
-      { name: 'npm', tag, prompt: '>', cmd: 'npm install -g plumb-lang' },
+      {
+        name: 'Cargo',
+        tag,
+        prompt: '>',
+        cmd: 'cargo install plumb-lang',
+        href: 'https://crates.io/crates/plumb-lang',
+      },
+      {
+        name: 'npm',
+        tag,
+        prompt: '>',
+        cmd: 'npm install -g plumb-lang',
+        href: 'https://www.npmjs.com/package/plumb-lang',
+      },
     ],
     upcomingManagers: ['WinGet'],
     archives: 'x86_64 · ARM64 (.zip + .msi)',
@@ -183,9 +237,17 @@ plumb validate`;
         <div class="group">
           <div class="pm-grid">
             {p.managers.map((m) => (
-              <div class="pm-item">
+              <div class:list={['pm-item', m.wide && 'is-wide']}>
                 <div class="group-head">
-                  <h2>{m.name}</h2>
+                  <h2>
+                    {m.href ? (
+                      <a class="head-link" href={m.href} target="_blank" rel="noopener noreferrer">
+                        {m.name}
+                      </a>
+                    ) : (
+                      m.name
+                    )}
+                  </h2>
                   <span class="tag">{m.tag}</span>
                 </div>
                 <div class="cmd-row" data-cmd-row data-cmd={m.cmd}>
@@ -480,6 +542,20 @@ plumb validate`;
 
   .pm-item {
     min-width: 0;
+  }
+
+  .pm-item.is-wide {
+    grid-column: 1 / -1;
+  }
+
+  .head-link {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .head-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
   }
 
   .verify-note {

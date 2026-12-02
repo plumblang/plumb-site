@@ -262,8 +262,9 @@ const agentMeta = [
   '',
   `- Website: ${SITE_URL}`,
   `- Full single-file guide: ${SITE_URL}/llms-full.txt`,
-  `- Install (macOS / Linux): \`curl -LsSf ${SITE_URL}/install.sh | sh\``,
-  `- Install (Windows): \`irm ${SITE_URL}/install.ps1 | iex\``,
+  `- Install (macOS / Linux): \`curl -LsSf ${SITE_URL}/install.sh | sh\` or \`brew install sprajs/tap/plumb\``,
+  `- Install (Windows): \`irm ${SITE_URL}/install.ps1 | iex\` or \`scoop bucket add sprajs https://github.com/sprajs/scoop-bucket && scoop install sprajs/plumb\``,
+  `- Install (Cargo / npm): \`cargo install plumb-lang\` or \`npm install -g plumb-lang\` (\`npx plumb-lang\`)`,
   `- Repository & Releases: https://github.com/sprajs/plumb`,
 ].join('\n');
 const webLlms = webLlmsBody.replace(

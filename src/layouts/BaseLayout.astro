@@ -62,7 +62,11 @@ const software = {
   softwareVersion: SITE.version,
   description: SITE.description,
   url: SITE.url,
-  sameAs: [SITE.project.githubUrl],
+  sameAs: [
+    SITE.project.githubUrl,
+    'https://crates.io/crates/plumb-lang',
+    'https://www.npmjs.com/package/plumb-lang',
+  ],
   applicationCategory: 'DeveloperApplication',
   applicationSubCategory: 'Formal verification for physics',
   operatingSystem: 'macOS, Linux, Windows',
