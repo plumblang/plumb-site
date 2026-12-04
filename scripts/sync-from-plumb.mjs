@@ -23,7 +23,7 @@ const verIdx = process.argv.indexOf('--version');
 const DOC_VERSION = verIdx !== -1 ? process.argv[verIdx + 1] : 'latest';
 
 const SITE_URL = 'https://plumb-lang.sh';
-const REPO_URL = 'https://github.com/sprajs/plumb';
+const REPO_URL = 'https://github.com/plumblang/plumb';
 
 if (!fs.existsSync(path.join(PLUMB_ROOT, 'guide'))) {
   console.error(`Cannot find Plumb repository at ${PLUMB_ROOT}. Set PLUMB_REPO=/path/to/plumb.`);
@@ -827,8 +827,8 @@ if (DOC_VERSION === 'latest') {
     '',
     `- Website: ${SITE_URL}`,
     `- Full single-file guide: ${SITE_URL}/llms-full.txt`,
-    `- Install (macOS / Linux): \`curl -LsSf ${SITE_URL}/install.sh | sh\` or \`brew install sprajs/tap/plumb\``,
-    `- Install (Windows): \`irm ${SITE_URL}/install.ps1 | iex\` or \`scoop bucket add sprajs https://github.com/sprajs/scoop-bucket && scoop install sprajs/plumb\``,
+    `- Install (macOS / Linux): \`curl -LsSf ${SITE_URL}/install.sh | sh\` or \`brew install plumblang/tap/plumb\``,
+    `- Install (Windows): \`irm ${SITE_URL}/install.ps1 | iex\` or \`scoop bucket add plumblang https://github.com/plumblang/scoop-bucket && scoop install plumblang/plumb\``,
     `- Install (Cargo / npm): \`cargo install plumb-lang\` or \`npm install -g plumb-lang\` (\`npx plumb-lang\`)`,
     `- Repository & Releases: ${REPO_URL}`,
   ].join('\n');

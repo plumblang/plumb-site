@@ -35,7 +35,7 @@ write `by lean theorem Model.balance from lake "formal" module Model`. Add
 `by lean refute theorem Mod.disproof from lake "formal" module Mod`) to verify
 the negation and report `conflict` (`exact_witness`). See the
 [worked examples](/docs#plug-in-your-existing-lean-4-proof-in-60-seconds)
-and [the Etherington distance-duality audit](https://github.com/sprajs/plumb/blob/main/examples/cosmology/etherington_duality_lean.plumb).
+and [the Etherington distance-duality audit](https://github.com/plumblang/plumb/blob/main/examples/cosmology/etherington_duality_lean.plumb).
 
 ## Toolchains, kernel replay & verdicts
 
@@ -89,7 +89,7 @@ Run `plumb check balance.plumb`. Closed rational claims check offline against Le
 
 ### Universal algebraic theorem (`OrderedField`) discharged into an audit
 
-Quantified polynomial and rational-function claims lower to universal ordered-field targets and can discharge a `MathematicalPremise` used by an empirical theory (excerpted from [`etherington_duality_lean.plumb`](https://github.com/sprajs/plumb/blob/main/examples/cosmology/etherington_duality_lean.plumb)):
+Quantified polynomial and rational-function claims lower to universal ordered-field targets and can discharge a `MathematicalPremise` used by an empirical theory (excerpted from [`etherington_duality_lean.plumb`](https://github.com/plumblang/plumb/blob/main/examples/cosmology/etherington_duality_lean.plumb)):
 
 ```plumb
 import std.cosmology.duality

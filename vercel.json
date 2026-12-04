@@ -19,12 +19,12 @@
     },
     {
       "source": "/install.sh",
-      "destination": "https://github.com/sprajs/plumb/releases/latest/download/plumb-installer.sh",
+      "destination": "https://github.com/plumblang/plumb/releases/latest/download/plumb-installer.sh",
       "permanent": false
     },
     {
       "source": "/install.ps1",
-      "destination": "https://github.com/sprajs/plumb/releases/latest/download/plumb-installer.ps1",
+      "destination": "https://github.com/plumblang/plumb/releases/latest/download/plumb-installer.ps1",
       "permanent": false
     }
   ],

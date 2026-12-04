@@ -76,7 +76,7 @@ Run `plumb explain <CODE>` for details about a diagnostic you encountered.
 
 ### Published exclusion contour (`by exclusion_contour`)
 
-Test a prediction against a published upper limit or two-sided scalar interval while keeping conditioning assumptions enforced (from [`dark_sirens.plumb`](https://github.com/sprajs/plumb/blob/main/examples/astronomy/dark_sirens.plumb)):
+Test a prediction against a published upper limit or two-sided scalar interval while keeping conditioning assumptions enforced (from [`dark_sirens.plumb`](https://github.com/plumblang/plumb/blob/main/examples/astronomy/dark_sirens.plumb)):
 
 ```plumb
 compare dark_sirens_allow_trial_hubble: gwtc5_des_dark_hubble ~ gr_population_trial

@@ -74,14 +74,14 @@
     "chapter": "Editor & LSP Setup",
     "section": "Getting Started",
     "href": "/docs/editors",
-    "snippet": "Tree-sitter highlights .plumb files using the grammar from a local checkout. For language-server features, install a Plumb build that includes plumb lsp and put it on your editor's PATH. VS Code, Cursor, Windsurf and VSCodium See the VS Code extension for syntax highlighting, snippets, and plumb lsp integration. Build a local package by running npm ci && npm run package in editors/vscode/, then select Install from VSIX… in the editor's Extensions view. Neovim This recipe uses Neovim 0.11+ APIs and the main branch of nvim-treesitter, which currently requires Neovim 0.12+. Add this to init.lua, set the grammar path, run :TSInstall plumb, and restart Neovim. Helix Add this to languages.toml in your Helix config directory and set the grammar path. In your Helix config directory, create runtime"
+    "snippet": "Tree-sitter highlights .plumb files using the grammar from a local checkout. For language-server features, install a Plumb build that includes plumb lsp and put it on your editor's PATH. VS Code, Cursor, Windsurf and VSCodium Install the Plumb extension (sprajs.plumb) from the Visual Studio Marketplace (VS Code) or Open VSX (Cursor, Windsurf, VSCodium) for syntax highlighting, snippets, and plumb lsp integration. You can also download the signed .vsix from GitHub Releases or build locally with npm ci && npm run package in editors/vscode/. Neovim This recipe uses Neovim 0.11+ APIs and the main branch of nvim-treesitter, which currently requires Neovim 0.12+. Add this to init.lua, set the grammar path, run :TSInstall plumb, and restart Neovim. Helix Add this to languages.toml in your Helix c"
   },
   {
     "title": "VS Code, Cursor, Windsurf and VSCodium",
     "chapter": "Editor & LSP Setup",
     "section": "Getting Started · Editor & LSP Setup",
     "href": "/docs/editors#vs-code-cursor-windsurf-and-vscodium",
-    "snippet": "See the VS Code extension for syntax highlighting, snippets, and plumb lsp integration. Build a local package by running npm ci && npm run package in editors/vscode/, then select Install from VSIX… in the editor's Extensions view."
+    "snippet": "Install the Plumb extension (sprajs.plumb) from the Visual Studio Marketplace (VS Code) or Open VSX (Cursor, Windsurf, VSCodium) for syntax highlighting, snippets, and plumb lsp integration. You can also download the signed .vsix from GitHub Releases or build locally with npm ci && npm run package in editors/vscode/."
   },
   {
     "title": "Neovim",

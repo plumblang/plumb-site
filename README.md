@@ -1,6 +1,6 @@
 # Plumb Website (`plumb-site`)
 
-Static documentation and landing website for [Plumb](https://github.com/sprajs/plumb), built with Astro, Shiki (loading Plumb's official TextMate grammar), and KaTeX, ready for zero-config deployment on Vercel.
+Static documentation and landing website for [Plumb](https://github.com/plumblang/plumb), built with Astro, Shiki (loading Plumb's official TextMate grammar), and KaTeX, ready for zero-config deployment on Vercel.
 
 ## Development
 

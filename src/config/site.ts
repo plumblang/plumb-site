@@ -13,12 +13,12 @@ export const SITE = {
     url: 'https://github.com/sprajs',
   },
   project: {
-    githubUrl: 'https://github.com/sprajs/plumb',
-    discussionsUrl: 'https://github.com/sprajs/plumb/discussions',
-    issuesUrl: 'https://github.com/sprajs/plumb/issues',
-    releasesUrl: 'https://github.com/sprajs/plumb/releases',
-    latestReleaseUrl: 'https://github.com/sprajs/plumb/releases/tag/v0.0.1',
-    changelogUrl: 'https://github.com/sprajs/plumb/blob/main/CHANGELOG.md',
+    githubUrl: 'https://github.com/plumblang/plumb',
+    discussionsUrl: 'https://github.com/plumblang/plumb/discussions',
+    issuesUrl: 'https://github.com/plumblang/plumb/issues',
+    releasesUrl: 'https://github.com/plumblang/plumb/releases',
+    latestReleaseUrl: 'https://github.com/plumblang/plumb/releases/tag/v0.0.1',
+    changelogUrl: 'https://github.com/plumblang/plumb/blob/main/CHANGELOG.md',
     contactEmail: 'contact@plumb-lang.sh',
   },
 } as const;

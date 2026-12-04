@@ -24,7 +24,7 @@ Run \`plumb check balance.plumb\`. Closed rational claims check offline against 
 
 ### Universal algebraic theorem (\`OrderedField\`) discharged into an audit
 
-Quantified polynomial and rational-function claims lower to universal ordered-field targets and can discharge a \`MathematicalPremise\` used by an empirical theory (excerpted from [\`etherington_duality_lean.plumb\`](https://github.com/sprajs/plumb/blob/main/examples/cosmology/etherington_duality_lean.plumb)):
+Quantified polynomial and rational-function claims lower to universal ordered-field targets and can discharge a \`MathematicalPremise\` used by an empirical theory (excerpted from [\`etherington_duality_lean.plumb\`](https://github.com/plumblang/plumb/blob/main/examples/cosmology/etherington_duality_lean.plumb)):
 
 \`\`\`plumb
 import std.cosmology.duality
@@ -221,7 +221,7 @@ export const CHECKER_EXAMPLES = `
 
 ### Published exclusion contour (\`by exclusion_contour\`)
 
-Test a prediction against a published upper limit or two-sided scalar interval while keeping conditioning assumptions enforced (from [\`dark_sirens.plumb\`](https://github.com/sprajs/plumb/blob/main/examples/astronomy/dark_sirens.plumb)):
+Test a prediction against a published upper limit or two-sided scalar interval while keeping conditioning assumptions enforced (from [\`dark_sirens.plumb\`](https://github.com/plumblang/plumb/blob/main/examples/astronomy/dark_sirens.plumb)):
 
 \`\`\`plumb
 compare dark_sirens_allow_trial_hubble: gwtc5_des_dark_hubble ~ gr_population_trial

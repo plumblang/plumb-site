@@ -417,9 +417,9 @@ artifact full_cov : Matrix from "data/full.cov.json"  axes my_axes includes zp_c
 
 JSON artifacts reject duplicate keys and unknown fields. An optional
 `"$schema"` string enables editor completion and validation. Use the schema
-for [Axes](https://raw.githubusercontent.com/sprajs/plumb/main/schemas/v1/axis_manifest.schema.json),
-[Table](https://raw.githubusercontent.com/sprajs/plumb/main/schemas/v1/table.schema.json),
-or [Matrix](https://raw.githubusercontent.com/sprajs/plumb/main/schemas/v1/matrix.schema.json).
+for [Axes](https://raw.githubusercontent.com/plumblang/plumb/main/schemas/v1/axis_manifest.schema.json),
+[Table](https://raw.githubusercontent.com/plumblang/plumb/main/schemas/v1/table.schema.json),
+or [Matrix](https://raw.githubusercontent.com/plumblang/plumb/main/schemas/v1/matrix.schema.json).
 
 Write numbers in tables and matrices as finite JSON numbers or exact strings
 such as `"67.4"` and `"1/3"`. Plumb parses both forms exactly. A `Table` or
@@ -2578,10 +2578,13 @@ and put it on your editor's PATH.
 
 ## VS Code, Cursor, Windsurf and VSCodium
 
-See the [VS Code extension](vscode/) for syntax highlighting, snippets, and
-`plumb lsp` integration. Build a local package by running
-`npm ci && npm run package` in `editors/vscode/`, then select
-**Install from VSIX…** in the editor's Extensions view.
+Install the **Plumb** extension (`sprajs.plumb`) from the
+[Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=sprajs.plumb)
+(VS Code) or [Open VSX](https://open-vsx.org/extension/sprajs/plumb)
+(Cursor, Windsurf, VSCodium) for syntax highlighting, snippets, and `plumb lsp`
+integration. You can also download the signed `.vsix` from
+[GitHub Releases](https://github.com/plumblang/plumb/releases/latest) or build
+locally with `npm ci && npm run package` in [editors/vscode/](vscode/).
 
 ## Neovim
 

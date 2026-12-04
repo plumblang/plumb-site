@@ -6,10 +6,10 @@
 
 - Website: https://plumb-lang.sh
 - Full single-file guide: https://plumb-lang.sh/llms-full.txt
-- Install (macOS / Linux): `curl -LsSf https://plumb-lang.sh/install.sh | sh` or `brew install sprajs/tap/plumb`
-- Install (Windows): `irm https://plumb-lang.sh/install.ps1 | iex` or `scoop bucket add sprajs https://github.com/sprajs/scoop-bucket && scoop install sprajs/plumb`
+- Install (macOS / Linux): `curl -LsSf https://plumb-lang.sh/install.sh | sh` or `brew install plumblang/tap/plumb`
+- Install (Windows): `irm https://plumb-lang.sh/install.ps1 | iex` or `scoop bucket add plumblang https://github.com/plumblang/scoop-bucket && scoop install plumblang/plumb`
 - Install (Cargo / npm): `cargo install plumb-lang` or `npm install -g plumb-lang` (`npx plumb-lang`)
-- Repository & Releases: https://github.com/sprajs/plumb
+- Repository & Releases: https://github.com/plumblang/plumb
 
 ## Start here
 
@@ -67,7 +67,7 @@ The quickstart starts with a labeled CSV table and an `Axes` file. JSON
 In a `Matrix`, use `includes` to list nuisances already in the covariance.
 An optional `"$schema"` string enables editor validation. In an `Axes` file,
 use the case-sensitive declared role name or its unique last segment. See the
-[artifact schemas](https://github.com/sprajs/plumb/tree/main/schemas/v1/) and [language reference](https://plumb-lang.sh/docs/language.md).
+[artifact schemas](https://github.com/plumblang/plumb/tree/main/schemas/v1/) and [language reference](https://plumb-lang.sh/docs/language.md).
 
 Write vectors as `[2 m, 3 m]` and matrices as `[[2, 1], [0, 3]]`. Use one
 physical dimension for all elements and equal row lengths. Index vectors,
