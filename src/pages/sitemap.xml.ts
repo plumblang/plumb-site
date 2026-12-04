@@ -4,7 +4,7 @@ import { SITE } from '../config/site';
 
 export const GET: APIRoute = async () => {
   const docs = (await getCollection('docs'))
-    .filter((d) => d.id !== 'quickstart')
+    .filter((d) => (d.data.version ?? 'latest') === 'latest' && d.id !== 'quickstart')
     .sort((a, b) => a.data.order - b.data.order);
 
   const paths = ['/', '/download', '/docs', ...docs.map((doc) => `/docs/${doc.id}`)];

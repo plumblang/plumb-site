@@ -1,64 +1,69 @@
-# 1. Mental Model: How Plumb Thinks
+# 1. What Plumb Checks
 
-Plumb is a **formal verification language and strict referee for empirical and theoretical physics**.
+Plumb checks whether a theory's predictions agree with measurements under stated
+assumptions. It can also check mathematical claims and test whether one set of
+parameters fits several observations at once.
 
-In real physics, major errors rarely come from basic arithmetic. They happen in the **hidden plumbing** around a calculation:
+A verdict applies to the observations, assumptions, parameter ranges and
+acceptance budgets you declare. An unmet prerequisite can block a comparison
+even when its arithmetic looks straightforward.
 
-- Smuggling a theory's ontology (such as cold dark matter or a fiducial cosmological template) into a "raw" measurement, then testing a competing theory against it.
-- Adding a deterministic worst-case systematic bound ($|\delta| \le 0.02\text{ mag}$) in quadrature with random Gaussian noise.
-- Forgetting that two measurements share a calibration zero-point — or double-counting a nuisance already baked into a covariance matrix.
-- Testing a model on data that was already used to calibrate it (**circular calibration**), or combining two published marginals from the same posterior as if they were independent.
-- Quietly dropping rows based on the observed outcome (Malmquist / selection bias) under a plain Gaussian likelihood, or permuting data table rows out of order.
-- Missing an **indirect contradiction** where every pair of measurements agrees, yet no single shared set of parameters satisfies the whole network at once.
+## What a comparison can establish
 
-Plumb makes assumptions, error models, theories, predictions, and comparisons explicit in **`.plumb` files** that can build on the standard library (`std/`).
+- **Model assumptions.** A summary derived under a model is an `inference`.
+  Declare its requirements with `conditioned on ... requires ...`. A comparison
+  can use it only if the theory or an evaluated prediction or rule grants them.
+- **Random noise and worst-case bounds.** Use statistical covariance for random
+  noise. Give a systematic with a known maximum shift its own `bounded` range.
+- **Shared inputs.** Declare shared calibration once so its effects can add or
+  cancel. Plumb refuses circular calibration and checks for overlapping data
+  before treating observations as independent.
+- **Joint agreement.** Two measurements can agree with different parameter
+  values while ruling out every common value. A joint check tests for one
+  parameter point that satisfies the declared budget.
 
-## The Three-File Separation
+For example, two magnitude readings may share a photometric zero point. Its
+shift cancels in their difference if both respond equally. Declare the
+calibration once and give each reading its response. Plumb then propagates
+the resulting uncertainty on the difference.
 
-Plumb keeps **scientific meaning**, **raw numbers**, and **integrity hashes** strictly separate:
+## Where to put your inputs
 
-| Layer | File type | What belongs here |
-| --- | --- | --- |
-| **Scientific meaning** | `*.plumb`, `*.lean` | Units, physical constants, assumptions, shared nuisances, bounded systematics, declared roles, measurements, model-conditioned inferences, theories, predictions, rules, claims, comparisons, scopes, and optional Lean 4 proof sources (including inside `std/`). |
-| **Raw numeric data** | `*.json` | Strictly raw bulk data: ordered axis manifests (`Axes`), numeric data tables (`Table`), and covariance matrices (`Matrix`). No prose or hidden physics assumptions. |
-| **Integrity lockfile** | `plumb.lock` / `std/lock.json` | Exact-byte SHA-256 digests and byte lengths for every `.plumb` module, referenced Lean proof source, and data artifact, generated and checked with `plumb lock`. |
+Use `.plumb` for quantities, assumptions, error models, theories and checks.
+Keep raw values and covariance matrices in data files when they are too large
+to write inline. Import published measurements and definitions from `std`.
 
-Your `.plumb` files stay readable and clean (`artifact desi_values : Table from "data/desi.table.json" ...`), while `plumb lock` freezes the exact bytes so nothing can drift silently.
+Use `plumb check` for your file's own checks and `plumb audit` to test a theory
+against a library scope. For a supported claim with an existing Lean 4 proof,
+use `by lean`. Use `plumb parity` to compare likelihoods at fixed points with an
+external fitter, then `plumb audit --witness` to check a proposed point.
+Ordinary checks read your current files. Use `plumb.lock` with `--locked`
+to pin a study for archival or CI. A workspace scope used as an audit
+referee must already be locked, including when the audit runs inside
+`plumb check`. See the [quickstart](02-quickstart.md) for examples.
 
-## Four Non-Negotiable Rules Plumb Enforces
-
-1. **State the ontology explicitly.** Declare model-dependent summaries with `inference ... conditioned on ... requires ...`. A comparison must satisfy those premises through the theory's `assume`, a prediction's `assuming`, or an evaluated rule's `grants`. Raw `measurement` declarations exclude `PhysicalOntology` premises.
-2. **Random noise $\ne$ deterministic bounds.** Statistical uncertainties (`noise`, `nuisance`) combine via exact covariance algebra ($LDL^T$). Deterministic worst-case bounds (`bounded`) are never added in quadrature to a covariance; they are evaluated across their full interval box.
-3. **Track lineage, cancel shared biases, refuse loops.** Shared biases pool coherently when measurements are combined and cancel cleanly when measurements are differenced. Structural cycles, circular calibration, and aliased/shared-posterior double counting are caught and refused automatically.
-4. **One verdict per check.** The receipt records whether each check is `Compared`, `ConditionalResult`, `Conflict`, `NonIdentifiable`, `SystematicsLimited`, `Blocked`, `Unassessed`, or `Unresolved`.
-
-## Built-In Checkers, Lean 4, and External Fitters
-
-Plumb stays fast and lightweight by focusing its own core on physics verification while connecting cleanly to established tools:
-
-- **Built-in Plumb checkers** handle empirical comparisons, shared-bias algebra, epistemic/cycle auditing, certified intervals, quadrature, symbolic derivatives, piecewise/trig/hyperbolic expressions, and targeted polynomial/radical/scaling claims and polynomial lower bounds on a box.
-- **Lean 4 (`by lean`)** checks proofs of closed rational comparisons: exact rational arithmetic, unit quantities, integer powers, `def` calls and sums and products over inline tables. Plumb refuses other claims. A proof can use libraries already vendored in a local Lake project, such as **Mathlib** or **Physlib**; nothing is fetched over the network. A rejected proof is `blocked` with Lean's error and a timeout is `unresolved`; Lean never reports a `conflict`. Write `by lean "proofs/c.lean"` or reference a local Lake theorem (`by lean theorem Mod.thm from lake "formal" module Mod`; local Lake projects build offline in the sandbox from pinned local sources), and optionally discharge a `MathematicalPremise` with `states ... discharged by <claim>`. Plumb generates the authoritative Lean target, checks statement agreement and transitive axioms (isolated `lake comparator` export verification when available, or kernel-environment replay), pins `.lean` sources in `plumb.lock`, and caches verified proofs locally so warm runs take milliseconds (`plumb doctor --lean` reports backend and cache status; see `plumb doc lean`).
-- **External MCMC & optimizers** (Cobaya, emcee, NumPyro, Stan, SciPy, etc.) stay outside Plumb's kernel: use `plumb parity` before sampling to confirm exact per-block $\chi^2$ and log-likelihood agreement at fixed parameter points, run your sampler as usual, and pass joint draws back through `plumb audit --witness` for independent certification.
-
-## Built-In Documentation for Humans and AI Agents
-
-Everything in this guide is embedded directly into the `plumb` CLI:
+## Read the guide offline
 
 ```sh
-plumb doc                  # list all topics
-plumb doc language         # print the complete .plumb syntax reference
-plumb doc --search "mus"   # search all documentation sections
-plumb doc --all            # export the entire guide as one Markdown stream
-plumb doc --json           # structured JSON export for tools and agents
+plumb doc
+plumb doc language
+plumb doc --search "covariance"
+plumb doc --all
+plumb doc --llms
 ```
 
 ---
 
 # 2. Quickstart & Everyday Workflow
 
-## Your First `.plumb` File
+In an empty directory, run `plumb init` and `plumb check main.plumb`.
+To start with a different example, pass `--template basic|data|audit|lean`
+and choose one of the four names.
 
-Save the following as `demo.plumb`. It declares a speed, records its Gaussian uncertainty in one line, and checks two predictions against the same $\chi^2$ budget.
+## Check your first theory in 60 seconds
+
+Save this as `demo.plumb`. It compares two predicted speeds with a measurement
+of 300 km/s and a Gaussian standard deviation of 10 km/s.
 
 <!-- plumb:check -->
 ```plumb
@@ -92,81 +97,190 @@ Run `plumb check` to see both verdicts.
 plumb check demo.plumb
 ```
 
-- `check_consistent` evaluates $\chi^2 = ((300 - 305)/10)^2 = 1/4 \le 4$ -> **`compared`**.
-- `check_conflict` evaluates $\chi^2 = ((300 - 350)/10)^2 = 25 > 4$ -> **`conflict (declared_budget_exceeded)`**.
-- The command exits with code `0`. Both verdicts are completed checks.
-- The prediction applies to any measurement of `demo.speed`.
+Plumb reports `compared` for 305 km/s ($\chi^2 = 0.25$) and
+`conflict declared_budget_exceeded` for 350 km/s ($\chi^2 = 25$). Both checks
+complete successfully. The declared budget is 4.
 
-## Everyday CLI Workflow
+## Check your first dataset in 60 seconds
 
-### 1. Format canonically
+Create these three files in an empty folder. This example treats the two readings
+as independent, each with a Gaussian standard deviation of 10 km/s.
 
-```sh
-plumb fmt demo.plumb          # rewrite in canonical Plumb style
-plumb fmt --check demo.plumb  # fail (exit 2) if not formatted
+**`obs.csv`**
+
+```csv
+id,speed
+first,300
+second,310
 ```
 
-### 2. Lock a workspace (`plumb.lock`)
+**`axes.json`**
 
-Whenever your workspace has `.plumb` files and/or external JSON data files (`artifact ... from "..."`), generate or verify `plumb.lock`:
-
-```sh
-plumb lock my_project          # creates or updates my_project/plumb.lock
-plumb lock --check my_project  # verifies exact-byte SHA-256 of every module & artifact
+```json
+{
+  "schema_version": "plumb.axis_manifest/v1",
+  "id": "speed_readings",
+  "items": [
+    {"id": "first", "role": "demo.speed", "unit": "km/s", "coordinate": "trial=1"},
+    {"id": "second", "role": "demo.speed", "unit": "km/s", "coordinate": "trial=2"}
+  ]
+}
 ```
 
-If you edit a `.plumb` module or a data file, `plumb lock --check` fails with exit code `2` until you deliberately re-run `plumb lock` (which bumps the module's revision and records `supersedes`).
+**`analysis.plumb`**
 
-### 3. Check and emit an immutable receipt
+```plumb
+assumption stat.independent: StatisticalModel "Independent Gaussian errors."
+role demo.speed: km/s "Carrier speed."
 
-```sh
-plumb check my_project/analysis.plumb --out runs/attempt-1
+artifact speed_axes: Axes from "axes.json"
+artifact readings: CSV layout table labels "id" from "obs.csv" axes speed_axes
+
+measurement speeds: Vector[speed_axes, km/s] {
+  value readings["speed"]
+  noise gaussian(sigma = 10 km/s) assuming stat.independent
+}
+
+theory constant_speed {
+  predict demo.speed = 305 km/s
+}
+
+compare agreement: speeds ~ constant_speed
+  accept chi2 <= 4
+  expect compared
+  by gaussian_ldlt
 ```
 
-This writes two files atomically inside `runs/attempt-1/`:
-- `receipt.json` (`plumb.receipt/v1`) — full machine-readable audit record with digests, verdicts, witnesses, and assumption ledgers.
-- `report.md` — human-readable Markdown summary.
-
-Plumb **refuses to overwrite** an existing attempt directory (exit code `2`), preserving append-only audit history.
-
-### 4. Inspect transitive assumptions (`plumb trace`)
+Run the comparison from that folder.
 
 ```sh
-plumb trace runs/attempt-1/receipt.json
-plumb trace runs/attempt-1/receipt.json my_compare_name
+plumb check analysis.plumb
 ```
 
-`plumb trace` prints every assumption and active bias stage that contributed to a finding — transitively across all imported modules and `derived from` chains.
+Plumb reports `compared` with $\chi^2 = 0.5$. The Axes file lists the rows in
+CSV order and gives each a role, unit and trial number. For your own data,
+match the row IDs and declare the uncertainty. Use a covariance matrix for
+correlated errors. [Data artifact formats](03-language.md#strict-json-schemas-for-data-artifacts)
 
-### 5. Compare two receipts safely (`plumb compare`)
+## Plug in your existing Lean 4 proof in 60 seconds
 
-To compare two candidate models against the exact same dataset, put your shared data and observables in `data_module.plumb`, then create two model modules (`model_a.plumb`, `model_b.plumb`) that `import data_module` and define the same `compare` check name(s) targeting the same observable(s). Importing `data_module` brings in its declarations without re-running its own checks.
+Plumb can check Lean proofs of closed rational comparisons. It checks that
+the proof matches the generated statement, verifies its dependency closure
+in the Lean kernel, and checks the axioms used. A proof that relies on
+`sorry` or an unapproved axiom is blocked.
+
+**A standalone proof file.** Save this as `balance.plumb`.
+
+```plumb
+claim balance: 1 / 2 + 1 / 2 == 1
+  by lean "balance.lean"
+```
+
+Run `plumb lean goal balance.plumb --claim balance` to see the Lean statement.
+Save the proof term from your theorem (the part after `:=`) as
+`balance.lean` next to the claim. For this example, use the following tactic
+body.
+
+```lean
+by decide +kernel
+```
 
 ```sh
-plumb check my_project/model_a.plumb --out runs/model-a
-plumb check my_project/model_b.plumb --out runs/model-b
+plumb check balance.plumb
+```
+
+The same sidecar can be a complete module with a theorem named
+`plumb_checked`. Replace the tactic body with the following module and run
+the same check.
+
+```lean
+import Std
+
+theorem plumb_checked : (1 : Rat) / 2 + (1 : Rat) / 2 = 1 := by decide +kernel
+```
+
+**A theorem in a Lake project.** If your local Lake project is in `formal/` and
+`formal/Model.lean` defines `Model.balance`, use the theorem name and module
+instead of the proof file.
+
+```plumb
+claim balance: 1 / 2 + 1 / 2 == 1
+  by lean theorem Model.balance from lake "formal" module Model
+```
+
+A matching theorem in `Model.lean` could be:
+
+```lean
+import Std
+
+theorem Model.balance : (1 : Rat) / 2 + (1 : Rat) / 2 = 1 := by decide +kernel
+```
+
+Run `plumb check balance.plumb` again. Plumb builds the module offline and
+reuses the project's `.lake` cache, including available Mathlib or Physlib
+dependencies, without writing to the original cache.
+
+Plumb tries the project's declared Lean toolchain when available and can
+fall back to another installed Lean 4 toolchain. A verified proof gives
+`conditional_result`. Add `--out runs/balance` to save the actual
+`toolchain`, the `declared_toolchain` and `lake_packages` when available,
+and the proof inputs and axioms. Run `plumb doctor --lean` to check setup.
+See [Lean proof checks](07-checkers-and-diagnostics.md#check-a-proof-with-lean-4)
+for supported statements and results.
+
+## Everyday workflow
+
+Use `check` to run the checks in your file. Use `audit` to test a theory against
+the observations and budgets in a library scope.
+
+```sh
+plumb check demo.plumb --out runs/attempt-1
+plumb trace runs/attempt-1/receipt.json check_consistent
+plumb audit candidate.plumb --scope std.cosmology.expansion
+```
+
+`--out` writes `receipt.json` and `report.md` to a new directory. `trace` shows the
+assumptions and biases behind a finding. Omit the check name to see the full
+trace. If the candidate file declares one theory, `audit` selects it
+automatically.
+
+For a model comparison, run each model against the same data with matching
+check names and save each receipt. Then run:
+
+```sh
 plumb compare runs/model-a/receipt.json runs/model-b/receipt.json
 ```
 
-`plumb compare` allows the candidate predictions (`prediction_sha256`) to differ while refusing if the two receipts differ in axis order, observation digest, covariance digest, conditioning, metric, units, active bias stack, or check set.
+Plumb checks that the observations, uncertainties and test conditions match
+before comparing results.
 
-### 6. Validate an entire locked project (`plumb validate`)
+| Command | Use |
+| --- | --- |
+| `plumb fmt demo.plumb` | Format the file in place. |
+| `plumb doc quickstart` | Read a guide page offline. |
+| `plumb doc --search "covariance"` | Search the guide. |
+| `plumb list units --filter pc` | Find units. Also list `roles`, `checkers`, `modules`, or `scopes`. |
+| `plumb show std.cosmology.expansion` | Inspect an audit scope. This also accepts a checker, module or receipt. |
+| `plumb explain P0312` | Look up a diagnostic you encountered. |
+
+## Pin inputs for archival or CI
+
+For archival or CI, pin the inputs of a shared study from its project folder.
 
 ```sh
-plumb validate .           # validate the locked project in the current directory
-plumb validate my_project  # verifies plumb.lock, strict JSON schemas, every module, and every `expect`
+plumb lock .
+plumb check analysis.plumb --locked
+plumb validate .
 ```
 
-### 7. Explore docs, `std` modules, checkers, and error codes
+`lock` records source and data files in `plumb.lock`. `--locked` verifies
+those pins for a single `check`, `audit`, or `parity` run. `validate` verifies
+the pins and reruns the checks and expectations in the project. Keep the
+lockfile with the study and regenerate it after intentional changes.
 
-```sh
-plumb doc                       # built-in user guide topics
-plumb doc language              # syntax reference
-plumb doc std.astronomy.ladder.cepheids  # inspect any built-in std module source verbatim
-plumb doc --search "bias"       # search built-in docs
-plumb list checkers             # list all built-in `by <method>` verification checkers
-plumb explain P0312             # explain a specific diagnostic code
-```
+A scope defined in your workspace and used as an audit referee must already
+be locked with its dependencies, even for a live audit or an inline
+`audit ... against ...`. Embedded `std.*` scopes are already pinned.
 
 ---
 
@@ -201,7 +315,8 @@ import std.gauge (sm_family_charges, math.sm_three_weyl_families)
 Workspace modules resolve relative to the workspace root (e.g., `import helpers.models` loads `helpers/models.plumb`). Standard library modules always begin with `std.` and cannot be shadowed by workspace files.
 
 - Imports are **transitive** and **diamond-safe** (if module `C` imports `B` which imports `A`, `C` sees `A`'s exports, and importing both `A` and `B` deduplicates cleanly without `P0121`).
-- Selective imports accept simple and dotted names. Each selection also loads the declarations it depends on. An alias after `as` is a single identifier.
+- Selective imports accept simple and dotted names. Each selection also loads the declarations it depends on. References to parameters and binders resolve in their local scope. An alias after `as` is a single identifier.
+- Unselected exports remain available as `module.name`, and conflicting wildcard imports report `P0121` until you use a qualified name or a selective import.
 - Importing a module makes its declarations available. Reference upstream checks through `derived from` or `scope ... after` to make their results prerequisites.
 
 ## Built-In Units (Closed Table)
@@ -285,7 +400,9 @@ Use `assumptions <Kind> { ... }` to group assumptions of one kind. Each entry ke
 
 ### `artifact` — External Raw Data Files
 
-External data files are declared by path relative to the workspace root (or `std/` for standard-library modules). Exact-byte SHA-256 digests are stored in `plumb.lock` via `plumb lock`, never inline.
+Give each external file a path relative to the project folder. Use `Axes` to
+name the rows, `CSV` or `Table` for values, and `CSV` or `Matrix` for
+covariance. Start with the [three-file CSV example](02-quickstart.md#check-your-first-dataset-in-60-seconds).
 
 ```plumb
 artifact my_axes  : Axes   from "data/my.axes.json"   rows 3
@@ -297,7 +414,19 @@ artifact full_cov : Matrix from "data/full.cov.json"  axes my_axes includes zp_c
 
 #### Strict JSON Schemas for Data Artifacts
 
-All JSON artifacts reject duplicate keys and unknown fields, except an optional `"$schema"` string for editor autocomplete and validation (pointing to `https://raw.githubusercontent.com/sprajs/plumb/main/schemas/v1/axis_manifest.schema.json`, `table.schema.json`, or `matrix.schema.json`). Adding `"$schema"` changes the file's bytes, so re-run `plumb lock` (and update `axis_manifest_sha256` if added to an `Axes` file). **All numeric entries in tables and matrices must be quoted decimal or rational strings** (e.g., `"0.3473"`, `"1/4"`) so exact rational parsing suffers zero floating-point drift. Both `Table` and `Matrix` must set `axis_manifest_sha256` to the exact SHA-256 hex digest of the referenced `Axes` file (compute it with `sha256sum data/my.axes.json`, then run `plumb lock <dir>`).
+JSON artifacts reject duplicate keys and unknown fields. An optional
+`"$schema"` string enables editor completion and validation. Use the schema
+for [Axes](https://raw.githubusercontent.com/sprajs/plumb/main/schemas/v1/axis_manifest.schema.json),
+[Table](https://raw.githubusercontent.com/sprajs/plumb/main/schemas/v1/table.schema.json),
+or [Matrix](https://raw.githubusercontent.com/sprajs/plumb/main/schemas/v1/matrix.schema.json).
+
+Write numbers in tables and matrices as finite JSON numbers or exact strings
+such as `"67.4"` and `"1/3"`. Plumb parses both forms exactly. A `Table` or
+`Matrix` can supply `axis_manifest_sha256` to verify the exact bytes of its
+`Axes` file. Omit it to bind the data to the declared `Axes` automatically.
+Plumb still checks row labels and order. In a matrix, list any nuisances
+already included in the covariance under `includes`. Leave the field out
+when there are none.
 
 **1. `Axes` (`plumb.axis_manifest/v1`):**
 ```json
@@ -312,7 +441,7 @@ All JSON artifacts reject duplicate keys and unknown fields, except an optional 
 }
 ```
 Two fields connect a row to the model side:
-- `"role"` names a **declared `role`** (see below). Write its full dotted path (`"demo.flux"`). A bare name without a dot (`"flux"`, `"Flux"`) is also accepted when it is the last segment of exactly one declared role, compared without regard to ASCII case. A row whose role is not declared, or whose bare name fits several declared roles, is `P0302`; a role whose dimension differs from the observable's unit is `P0301`.
+- `"role"` names a **visible `role`** (see below). Role names are case-sensitive. Plumb checks the full declared name first, such as `"demo.flux"`. If a bare name such as `"flux"` has no full match, it may match the last segment of exactly one visible role. Use the qualified name when several roles share that segment. An unknown or ambiguous name gives `P0302`. A role whose dimension differs from the observable's unit gives `P0301`.
 - `"coordinate"` (`"z=0.1"`) supplies the row's coordinate: the name before `=` (`z`) is the variable a prediction arm binds (`demo.flux(z) = ...`).
 
 **2. `Table` (`plumb.table/v1`):**
@@ -320,12 +449,11 @@ Two fields connect a row to the model side:
 {
   "schema_version": "plumb.table/v1",
   "id": "demo_values",
-  "axis_manifest_sha256": "<exact sha256 hex of demo.axes.json>",
   "columns": ["z", "m_B"],
   "rows": [
-    {"label": "r1", "values": {"z": "0.1", "m_B": "18.50"}},
-    {"label": "r2", "values": {"z": "0.2", "m_B": "20.10"}},
-    {"label": "r3", "values": {"z": "0.3", "m_B": "21.05"}}
+    {"label": "r1", "values": {"z": 0.1, "m_B": "18.50"}},
+    {"label": "r2", "values": {"z": 0.2, "m_B": 20.10}},
+    {"label": "r3", "values": {"z": 0.3, "m_B": 21.05}}
   ]
 }
 ```
@@ -335,20 +463,22 @@ Two fields connect a row to the model side:
 {
   "schema_version": "plumb.matrix/v1",
   "id": "demo_cov",
-  "axis_manifest_sha256": "<exact sha256 hex of demo.axes.json>",
   "labels": ["r1", "r2", "r3"],
-  "includes": [],
   "entries": [
-    ["0.01", "0.002", "0.002"],
-    ["0.002", "0.01", "0.002"],
-    ["0.002", "0.002", "0.01"]
+    [0.01, 0.002, 0.002],
+    [0.002, 0.01, 0.002],
+    [0.002, 0.002, 0.01]
   ]
 }
 ```
 
 ### Finite Artifact Sums and Products
 
-An `exact_rational` or `interval_enclosure` claim can fold over the rows of a pinned `Table` artifact with `sum` or `prod`; inline `table` folds also evaluate inside `def` and `predict` bodies. Declare one unit per column in the artifact type, in the JSON `columns` order. For the `z` and `m_B` columns above, write `Table[Dimensionless, mag]`.
+An `exact_rational` or `interval_enclosure` claim can fold over the rows of a
+`Table` artifact with `sum` or `prod`. Inline `table` folds also evaluate inside
+`def` and `predict` bodies. Declare one unit per column in the artifact type,
+in the JSON `columns` order. For the `z` and `m_B` columns above, write
+`Table[Dimensionless, mag]`.
 
 ```plumb
 artifact my_axes: Axes from "data/my.axes.json" rows 3
@@ -364,11 +494,11 @@ claim normalized_product: prod(r in my_table, r["m_B"] / r["m_B"]) == 1
   by exact_rational
 ```
 
-The column units are declarations supplied by the author from the data release. The numeric JSON contains no column units to check them against. Each cell is scaled by its declared column unit. A vector observable on the same manifest can read a column in its `value` expression, for example `value my_table["m_B"]`. The column is converted from its declared unit to the observable unit. A vector's `select mask covariate` may read typed columns on the same pinned manifest. Coordinate thresholds and comparison bindings must carry the column's physical dimension. Reading an observed response to select rows gives `blocked unconsumed_bias`, including when another declaration names the same column or the compared profile supplies the response. The row binder exposes the column names with those fixed units, so adding a redshift to a magnitude is a dimension error. Products require a dimensionless body, such as the ratio above. Sums and products traverse the exact manifest row order, and nested folds are supported within the evaluation budget. Table row labels, the axis digest and every declared column are checked before evaluation, including columns the expression does not use. The axis manifest must use one uniform row unit spelling.
+The column units are declarations supplied by the author from the data release. The numeric JSON contains no column units to check them against. Each cell is scaled by its declared column unit. A vector observable on the same manifest can read a column in its `value` expression, for example `value my_table["m_B"]`. The column is converted from its declared unit to the observable unit. A vector's `select mask covariate` may read typed columns on the same manifest. Coordinate thresholds and comparison bindings must carry the column's physical dimension. Reading an observed response to select rows gives `blocked unconsumed_bias`, including when another declaration names the same column or the compared profile supplies the response. The row binder exposes the column names with those fixed units, so adding a redshift to a magnitude is a dimension error. Products require a dimensionless body, such as the ratio above. Sums and products traverse the exact manifest row order, and nested folds are supported within the evaluation budget. Table row labels, the axis digest and every declared column are checked before evaluation, including columns the expression does not use. The axis manifest must use one uniform row unit spelling.
 
 Artifact folds currently require a direct `claim` goal with `by exact_rational` or `by interval_enclosure`. Use the latter for certified bounds on sums such as `sum(r in spectrum, ln(r["ratio"]) + sqrt(r["ratio"]) / pi)`. A bare `Table` needs column types before it can be folded. Definitions, comparisons and other claim methods refuse artifact folds. The table must contain at least one row and column. Each fold table may contain at most 65,536 cells, each numeric cell may contain at most 1,024 bytes, and the parsed numerators and denominators together may contain at most 16,777,216 bits. A claim has a shared evaluation budget of 750,000 expression steps, including nested folds.
 
-A passing checksum certifies arithmetic on the pinned central values. With `interval_enclosure`, the reported endpoints bound numerical error. Statistical uncertainty propagation requires an explicit error model and the applicable covariance, including its off-diagonal entries. Fold inputs retain their shared data lineage when claims are used downstream. Running `plumb lock` after changing source or data records new pins, and each check verifies those pins again.
+A passing checksum certifies arithmetic on the supplied central values. With `interval_enclosure`, the reported endpoints bound numerical error. Statistical uncertainty propagation requires an explicit error model and the applicable covariance, including its off-diagonal entries. Fold inputs retain their shared data lineage when claims are used downstream. Use `plumb check --locked` to verify that source and data still match their recorded pins.
 
 ### Inline `table` — Small Tables Directly in `.plumb`
 
@@ -481,6 +611,8 @@ def E_flat(z : Dimensionless, Omega_m : Dimensionless) : Dimensionless =
 def I_flat(z : Dimensionless, Omega_m : Dimensionless) : Dimensionless =
   integral(u in range(0, z), 1 / E_flat(u, Omega_m))
 ```
+
+A user declaration with a built-in name, such as `def range`, shadows the built-in in its lexical scope.
 
 Supported expression forms:
 - Arithmetic: `+`, `-`, `*`, `/`, `^`, unary `-`
@@ -636,6 +768,11 @@ claim grav_u1 : sum(f in sm_family_charges, f["d3"] * f["d2"] * f["Y"]) == 0
 -- Existing local Lake project theorem:
 claim balance : 1 / 2 + 1 / 2 == 1
   by lean theorem Model.balance from lake "formal" module Model
+
+-- Explicit Lean 4 counterproof (verifies ¬P and reports `conflict`):
+claim impossible : 1 == 0
+  expect conflict
+  by lean refute "proofs/impossible.lean"
 ```
 
 Claims can also test theory-condition correspondence (`T supports cond(...)` / `T conflicts cond(...)`), supply explicit `witness x = ...`, and declare `assuming ...`.
@@ -694,10 +831,12 @@ scope distance_tests {
 }
 ```
 
+For a single published limit or interval, write `check endpoint: observation by exclusion_contour`. Its published endpoints supply the acceptance criterion. Plumb compares the predicted enclosure (or point value when parameters are fixed via `plumb audit --fix`) against the published endpoints; a box that straddles an endpoint remains unresolved. Plumb evaluates each endpoint block individually, lists evaluated block IDs in `global_joint.measures["joint.endpoints"]`, and builds the joint Gaussian score from Gaussian blocks only.
+
 Frozen scope policies:
 - `baseline <theory>` — sets the reference theory used to measure a candidate's added `free_parameters` (when the candidate extends the baseline) and `dropped_assumptions`.
 - `limit price <= N, free_parameters <= M` — caps candidate complexity (`price = free_parameters + numeric_literals + dropped_assumptions`) and added free parameters. `plumb fmt` normalizes each limit onto its own `limit ...` clause.
-- `alpha <p>` — records a decimal significance level strictly in `(0, 1)` on the frozen scope. It is part of the scope's IR hash, but Plumb does not yet derive any χ² cut from it: each block's `accept` clause sets its cut.
+- `alpha <p>` — records a decimal significance level strictly in `(0, 1)` on the frozen scope. Each block's `accept` clause sets its χ² cut separately.
 - `allow <assumptions>` — explicitly authorizes listed library assumptions when asserted by a candidate theory or prediction under audit. Any library `MathematicalPremise` that is `discharged by` a passing library claim is also admitted automatically into conditioned audit blocks without requiring an `allow` entry.
 
 A candidate can declare its theory and referee immediately after the imports. Use the imported scope's full name.
@@ -782,20 +921,25 @@ compare upper_endpoint: released_distance ~ reference_distance
 
 A source may also supply a `value` within the interval. Both endpoints are included at their declared precision. The checker compares one scalar prediction with one published set. A bounded shift shared by the endpoints translates the entire interval coherently. Shared shifts on the prediction pool with those on the interval. The receipt records `interval.lower`, `interval.upper`, `interval.level` and the prediction relative to those endpoint shifts. An entire predicted range inside the set gives `compared`, and a disjoint range gives `conflict`. Attainable bounded shifts on both sides of the membership decision give `systematics_limited`. Uncertified numerical overlap gives `unresolved`. Use a separate observation with a source-backed likelihood for Gaussian scoring or joint fits.
 
-## Rule 1: Deterministic Bounds Never Enter Statistical Covariance (`P0312`)
+## Keep worst-case bounds separate from statistical covariance
 
-If a systematic error only has a worst-case limit ("this calibration drift is at most $\pm 0.02\text{ mag}$"), it is **not** a Gaussian random variable. Plumb forbids placing a `bounded` symbol inside a `gaussian(...)` covariance (`P0312`).
+A calibration drift bounded by $\pm 0.02\text{ mag}$ gives a range of possible
+shifts. Put it in `bounded`. Plumb reports `P0312` if a Gaussian covariance
+includes a bounded systematic.
 
-Instead:
-- Use `gaussian_ldlt` when there are no bounded systematics (only statistical noise + shared Gaussian nuisances).
-- Use `bounded_gaussian` (or `consistency_graph`) when bounded systematics are present. Plumb evaluates the exact best-case and worst-case $\chi^2$ across the bounded box:
-  - If **every** point in the box satisfies the budget -> **`compared`**.
-  - If **no** point in the box satisfies the budget -> **`conflict`**.
-  - If the box **straddles** the budget (some systematic shifts pass, others fail) -> **`systematics_limited`**, naming the exact `limited_by` systematic(s)!
+Use `gaussian_ldlt` for Gaussian errors alone. Use `bounded_gaussian` or
+`consistency_graph` when the comparison includes bounded shifts. At a fixed
+prediction, `bounded_gaussian` reports the following verdicts.
 
-## Rule 2: Shared Biases Pool Coherently and Cancel Exactly
+- `compared` means the budget holds throughout the allowed range of shifts.
+- `conflict` means no allowed shift meets the budget.
+- `systematics_limited` means the verdict depends on the shift. The finding
+  names the relevant systematics in `limited_by`.
 
-Plumb tracks every shared `nuisance` and top-level `bounded` systematic by its **canonical defining symbol** (even across module imports and `as` aliases).
+## Give shared biases one identity
+
+Declare each shared `nuisance` or `bounded` systematic once. Imports and
+aliases retain its identity.
 
 - **When combining two measurements jointly (`compare obs_a, obs_b ~ theory`):**
   Shared Gaussian nuisances add the full rank-1 cross-covariance $\sigma^2 S S^T$ across both blocks (including off-diagonal terms!). Shared bounded systematics share one single $\delta$ coordinate across both observables.
@@ -872,7 +1016,7 @@ compare joint_systematics_limited: anchor_ceph, host_ceph ~ ceph_model
   by bounded_gaussian
 ```
 
-## Rule 3: Never Double-Count Nuisances (`includes` vs `shared`)
+## Count each nuisance once
 
 Sometimes a published covariance matrix already marginalizes over a calibration nuisance. Declare that on the matrix artifact (and/or inside the JSON matrix's `"includes"` array):
 
@@ -880,16 +1024,20 @@ Sometimes a published covariance matrix already marginalizes over a calibration 
 artifact cov_with_zp : Matrix from "data/sn.cov_full.json" axes sn_axes includes zp_cal
 ```
 
-Plumb then enforces two automatic protections:
-1. **Same observable (`P0315`):** Declaring `shared zp_cal` on an observable whose covariance already `includes zp_cal` is a compile-time error.
-2. **Cross-observable (`UnknownDatasetDependence`):** Combining, stacking, or directly comparing Observable A (whose covariance `includes zp_cal`, hiding its sensitivity vector) with Observable B (which either `shared zp_cal` or also `includes zp_cal`) is refused because the cross-covariance between A and B cannot be reconstructed. To combine them honestly, use statistical-only covariances plus explicit `shared zp_cal along ...` on both!
+Plumb reports `P0315` if the observable also declares `shared zp_cal`.
+A comparison with another observable affected by that nuisance can be
+`blocked unknown_dataset_dependence` because the published covariance leaves
+the cross-covariance unknown. To combine the observables, supply the
+statistical covariance and declare the shared response on both.
 
-## Rule 4: Selection Stages — Covariate Masks vs Outcome Truncation
+## Use a likelihood that accounts for selection on outcomes
 
-Plumb enforces stage ordering and distinguishes two kinds of row selection:
-
-1. **Covariate mask (`select mask covariate <expr>`):** Drops rows based only on independent covariates (e.g., `R > 2 kpc` or `z < 1.5`). Safe for Gaussian likelihoods — unless the mask secretly reads the measured outcome column (directly, through a `def`, or through an aliased table file), in which case Plumb detects the leak and refuses with `UnconsumedBias`!
-2. **Outcome truncation (`select truncate observed <expr>`):** Drops rows based on the noisy measured value itself (e.g., Malmquist magnitude cut `x < 24.5 mag`). A plain Gaussian likelihood (`gaussian_ldlt` / `bounded_gaussian`) cannot ignore outcome truncation and refuses with `Blocked(UnconsumedBias)`.
+`select mask covariate <expr>` selects rows by an independent variable such
+as redshift. `select truncate observed <expr>` selects by the measured outcome,
+such as a magnitude cut. Plumb refuses with `blocked unconsumed_bias` when a
+plain Gaussian comparison faces outcome truncation or a covariate mask reads
+the measured outcome. Stage order matters. A shift applied before an
+outcome cut may change which rows survive.
 
 ## Correlations between observations
 
@@ -1032,17 +1180,18 @@ compare boosted_must_grant_for_itself: signal_fit ~ boosted
 
 Declare `assume regime.standard` inside `boosted` to run the comparison with the inherited prediction and the new `gain`.
 
-## Automatic Graph Protections
+## Avoid circular dependencies and repeated data
 
-Before running statistics, Plumb builds a unified dependency graph across all loaded modules and enforces three strict guards:
+### Keep dependencies acyclic
 
-### 1. Structural Cycles (`P0330`)
+Imports, definitions, theories, rules, lineage and check prerequisites must
+have a starting point. A loop within or across files produces `P0330`.
 
-Imports, `def`s, conventions, theories (including `extends`), predictions, rules, observables, `derived from`, `invariant` claim targets, and `scope ... after` dependencies must form a DAG. Any loop — direct or spanning multiple files — is rejected at check time with `P0330`.
+### Test against independent data
 
-### 2. Circular Calibration (`CircularCalibration`)
-
-You cannot test a theory or observable against data that already fed into the model side. Plumb traces every underlying **data leaf** (exact content SHA-256 + column for tables, or defining symbol origin for literal observables) on both the observed side and the model side. If they overlap (for example, comparing `cal_anchor` against a `prediction` or an inline `predict` arm derived from `cal_anchor`), Plumb refuses with `Blocked(CircularCalibration)`:
+If a prediction draws on the same data as the observation it is tested
+against, the comparison is `blocked circular_calibration`. In this example,
+`cal_self_model` is derived from `cal_anchor`:
 
 <!-- plumb:check -->
 ```plumb
@@ -1064,34 +1213,36 @@ compare circular_calibration_refused: cal_anchor ~ cal_self_model
   by gaussian_ldlt
 ```
 
-### 3. Aliased Data & Shared-Posterior Double Counting (`UnknownDatasetDependence`)
+### Account for overlap between observations
 
-Two observables in a joint `compare obs_a, obs_b ~ theory` (or two inputs stacked into one observable) must not read the same underlying data leaf:
+A joint comparison cannot count the same data twice. Copying a data file
+under a new name preserves its identity. A ladder summary and an anchor
+it uses also share inputs. Two marginals from one fit, such as
+`planck_2018_h0` and `planck_2018_rd`, cannot be treated as independent.
+The finding `blocked unknown_dataset_dependence` flags dependence the
+comparison has not accounted for.
 
-- Copying a JSON table to a second file name does not fool Plumb — data leaves are keyed by **content SHA-256**.
-- Combining an upstream rung with a downstream summary derived from it (e.g., `shoes_2022_h0` alongside `ngc4258_maser`) is refused.
-- Combining two published marginals from the **same posterior** (e.g., `planck_2018_h0` and `planck_2018_rd`, which both declare `derived from planck_2018_base_lcdm_posterior`) is refused so they can never be falsely treated as independent Gaussians.
+## Find conflicts that appear only in joint checks
 
-## Indirect Contradictions & Minimal Conflict Cores (`consistency_graph`)
+Use `consistency_graph` to test whether one point in the parameter box can
+meet the joint budget. A passing result records a witness in
+`witness.<parameter>` and certified bounds on the joint minimum in
+`chi2_min.lo` and `chi2_min.hi`. For independent partitions, `q_dmap.lo` and
+`q_dmap.hi` bound the difference between the joint minimum and the sum of
+the separate minima.
 
-When testing a network of measurements against a multi-parameter theory over a compact parameter box (`at p in [lo, hi], ...`), `consistency_graph` checks whether **one single shared parameter point** satisfies all measurements simultaneously within the budget:
+If the lower bound exceeds the budget throughout the box, Plumb reports
+`conflict certified_enclosure` and looks for minimal conflict cores. A core
+is a group of observations whose conflict disappears when any member is
+removed. In the receipt, `conflict_core` names a conflicting group.
+`conflict_core.minimal = "proved"` certifies its minimality.
+`conflict_cores` lists up to 20 certified minimal cores.
+`conflict_cores.complete` tells you whether that list is exhaustive.
+Fixed parameter bindings in a conflict appear as `<check>::fixed.<parameter>`
+in the assumptions.
 
-- **Feasible -> `Compared`:** Plumb finds and certifies a concrete witness point `(p_1, p_2, ...)` inside the box whose certified upper bound $\chi^2_{\text{hi}} \le \text{budget}$, and records the witness and bounds in the receipt's `measures`:
-  - `chi2_min.lo` and `chi2_min.hi` — two-sided certified enclosure of the minimum joint $\chi^2$ over the box (refined past the first feasible witness).
-  - `witness.<p>`, `witness.<p>.unit`, `at.<p>.unit`, and `param.<p>.lo` / `param.<p>.hi` / `param.<p>.unit` — witnesses and surviving parameter ranges converted back to each parameter's declared unit (`km/s/Mpc`, `Mpc`, `deg`, `rad`, `mag`, etc.). Systematic shift witnesses (`witness.systematic.<label>`) are recorded in SI because a single shared systematic can couple observables with different units.
-  - `q_dmap.lo` and `q_dmap.hi` — certified two-sided enclosure of the partition-tension statistic $Q_{\mathrm{DMAP}} = \chi^2_{\min}(A \cup B) - \sum_k \chi^2_{\min}(k)$ across independent observable blocks (emitted only when no shared Gaussian nuisance or bounded systematic couples distinct blocks).
-- **Infeasible -> `Conflict(CertifiedEnclosure)`:** Plumb certifies that $\chi^2$ exceeds the budget everywhere in the box, then runs MARCO minimal unsatisfiable subset (MUS) enumeration to isolate minimal conflict cores (up to 20 cores, bounded by deterministic solve and exploration budgets). A minimal core contains a conflict that disappears when any remaining member is removed.
-  - In `receipt.json`, the finding's `measures` record:
-    - `conflict_core` — comma-separated list of observables in the first minimal core
-    - `conflict_core.size` — number of observables in that core
-    - `conflict_core.minimal` — `"proved"` when minimality is certified
-    - `conflict_core.assumptions` — comma-separated assumptions carried by the core
-    - `conflict_cores` — semicolon-separated list of all certified minimal cores found (up to 20)
-    - `conflict_cores.complete` — `"true"` when enumeration exhausted all minimal cores within the cap and solver budgets, `"false"` otherwise
-    - `chi2_min.lo` and `core.chi2_min.lo` — certified lower bounds proving $\chi^2 > \text{budget}$ everywhere in the box
-  - On `Conflict` (and only on `Conflict`), any fixed parameter binding `at p = v` is recorded in the assumption ledger as `<name>::fixed.<p>` so fixed-point refutations explicitly show what was held constant without polluting passing ledgers.
-
-Here is a runnable example where `obs_x`, `obs_y`, and `obs_sum` form an indirect contradiction (forcing `x + y = 0` vs `x = 5, y = 5`) while `obs_bystander` is completely consistent — and Plumb isolates the exact 3-observable minimal conflict core (`conflict_core = "obs_x,obs_y,obs_sum"`):
+In this example, `obs_x`, `obs_y` and `obs_sum` require incompatible
+values of $x + y$. Plumb reports `conflict_core = "obs_x,obs_y,obs_sum"`.
 
 <!-- plumb:check -->
 ```plumb
@@ -1143,87 +1294,158 @@ A linear fit can add an upstream estimate with `pin p from upstream.p`.
 Use `pin (a, b) from upstream.view` for coordinates with joint covariance.
 Declare each upstream fit in one pin. Plumb checks parameter roles, the full
 data identity, nuisance pooling, and conditioning before using these rows.
+
+Use `valid p in [-1 mag, 5 mag]` on a linear fit to declare a closed validity
+range for design coordinate `p`. A pin checks any declared downstream range
+and the fitted coordinate against the upstream range, after unit conversion.
+A declared downstream range must fit entirely within the upstream range.
+A comparison checks its prediction over the whole point or parameter box it
+uses. Plumb blocks evaluations wholly outside the range and returns
+`unresolved` when an enclosure crosses its boundary. A projected view needs
+an axis giving each restricted design coordinate up to an affine change of
+units to retain a certificate. A fit consuming a restricted factor uses
+`pin` to identify the corresponding design coordinates.
+
+An exact affine GLS likelihood has zero Gaussianity defect. If the emitted
+likelihood approximates a richer model, `defect <= 1/4` declares a uniform
+absolute error of at most 1/4 in its chi-square contribution over the validity
+domain and over the nuisance values used in the likelihood. Use the same
+additive reference as the emitted likelihood. Supply
+this bound from a justified model discrepancy or remainder estimate. Plumb
+records the declaration as a premise. It adds the fit's own bound to any
+upstream bounds and widens the chi-square enclosure in both directions.
+An upper budget passes only when the widened upper endpoint is within budget.
+A conflict requires the widened lower endpoint to exceed it.
+
 A fit factor's `mean` and `cov_stat` describe the estimate with the named
 systematic shifts fixed at zero. Signed loadings and bounded responses describe
 how the estimate moves with those shifts. When the residuals constrain a
 nuisance, comparing this conditional summary alone can give a different
 center, variance and verdict from a Gaussian-marginalized fit of the original
 data. Its center and variance can depend on how a published covariance was
-split into statistical noise and named loadings. Use the original data for
-the full joint fit. Plumb refuses to pin a factor carrying a residual
-constraint. It also blocks a comparison with another observation that shares
-the constrained nuisance. The consumer reports the upstream fit's chi-square
-separately.
+split into statistical noise and named loadings. Plumb withholds the
+Gaussianity defect certificate when the factor drops residual dependence.
+Use the original observations to evaluate the full likelihood. The consumer
+reports the upstream fit's chi-square separately.
 
 ---
 
 # 6. Verdicts, Receipts & CLI Reference
 
-Plumb reports a disposition for each claim, comparison, and open scope entry.
+Plumb reports a verdict for each check and an overall result for an audit.
 
-## Complete Table of Dispositions & `expect` Syntax
+## Read a check's verdict
 
-You can assert the expected disposition right inside a `claim` or `compare` with `expect ...` (checked automatically by `plumb validate`):
+Use `expect ...` in a `claim` or `compare` to record its intended result.
+`plumb validate` verifies those expectations.
 
-| Disposition / Outcome | `expect` syntax | Meaning |
+| Verdict | `expect` syntax | Meaning |
 | --- | --- | --- |
-| `Evaluated(Compared)` | `expect compared` | Empirical comparison succeeded and stayed within the acceptance budget. |
-| `Evaluated(ConditionalResult)` | `expect conditional_result` | Theoretical or mathematical `claim` certified under its declared assumptions. |
-| `Evaluated(Conflict)` | `expect conflict exact_witness`<br>`expect conflict certified_enclosure`<br>`expect conflict declared_budget_exceeded` | Proven contradiction (exact point witness, certified enclosure across the full domain/box, or fixed-point budget exceeded). |
-| `Evaluated(NonIdentifiable)` | `expect non_identifiable` | Exact structural degeneracy / unbounded direction along a nonzero response. |
-| `Evaluated(SystematicsLimited)` | `expect systematics_limited [from <id>, ...]` | Deterministic bounded systematic box straddles the acceptance budget. |
-| `Evaluated(Unresolved)` | `expect unresolved bound_too_loose`<br>`expect unresolved optimizer_inconclusive` | Checker could not certify pass or conflict within its precision/node budget. |
+| `Compared` | `expect compared` | Empirical comparison succeeded and stayed within the acceptance budget. |
+| `ConditionalResult` | `expect conditional_result` | Theoretical or mathematical `claim` certified under its declared assumptions. |
+| `Conflict` | `expect conflict exact_witness`<br>`expect conflict certified_enclosure`<br>`expect conflict declared_budget_exceeded` | Certified conflict (exact point witness, certified enclosure across the full domain/box, or declared budget exceeded at the fixed point). |
+| `NonIdentifiable` | `expect non_identifiable` | Exact structural degeneracy / unbounded direction along a nonzero response. |
+| `SystematicsLimited` | `expect systematics_limited [from <id>, ...]` | Deterministic bounded systematic box straddles the acceptance budget. |
+| `Unresolved` | `expect unresolved bound_too_loose`<br>`expect unresolved optimizer_inconclusive` | Checker could not certify pass or conflict within its precision/node budget. |
 | `Blocked` | `expect blocked <reason> [from <id>]` | Scientific prerequisite failed (see refusal reasons below). |
 | `OutOfScope` | `expect out_of_scope out_of_claimed_scope`<br>`expect out_of_scope regime_not_applicable` | Reserved for explicit scope exclusions. Current checks do not emit this disposition. |
 | `Unassessed` | `expect unassessed open_obligation`<br>`expect unassessed no_applicable_checker` | Declared `open` or no applicable checker exists. |
 
-The receipt format also reserves `unresolved timeout` and `unresolved insufficient_power` for future checkers.
+A Lean proof check can also report `unresolved timeout`.
 
-### `RefusalReason` Values (for `expect blocked <reason>`)
+### Why a check was blocked
 
 | Reason | When Plumb emits it |
 | --- | --- |
 | `missing_bridge` | No prediction of the theory (own or inherited) targets an observed role and no chain of at most six rules reaches it, or the named prediction does not target the role. |
 | `ambiguous_bridge` | Two predictions of the same theory target an observed role, or two rules both reach it. Name one prediction as the model, or remove the duplicate route. |
-| `missing_asset` | Referenced artifact is missing bytes or not pinned in the lockfile. |
+| `missing_asset` | A checker needs an asset it could not load, such as a missing Lean sidecar in a live run. Check the referenced path. Missing declared data files are caught before the check. |
 | `missing_assumption` | Required statistical/calibration premise is absent. |
 | `backend_unavailable` | A Lean obligation was reached on a host without a capable Lean/Lake backend (or with `PLUMB_LEAN_DISABLE=1`). |
 | `domain_violation` | Expression undefined on domain (e.g. division by zero, `log` of non-positive), empty quantifier box, or `valid when` premise failed / could not be certified. |
 | `incompatible_conditioning` | Observable's `conditioned on ... requires ...` assumption is not granted by the theory or by a prediction or rule the comparison evaluates (an inherited prediction stops granting once the child theory replaces something it reads). |
-| `unknown_dataset_dependence` | Two combined observables share a data leaf (same file SHA-256 + column or shared posterior origin), share a hidden `includes` covariance nuisance, or multiple alternative models share one observation (`joint(...)`). |
+| `unknown_dataset_dependence` | Two combined observables share a data leaf (the same data column or a shared posterior), share a hidden `includes` covariance nuisance, or multiple alternative models share one observation (`joint(...)`). |
 | `unspecified_uncertainty` | A measurement or inference supplies a numerical value to a statistical comparison without a declared uncertainty model. The finding names the source. |
 | `axis_mismatch` | Row labels, row order, lengths, physical dimensions, or axis manifest digests do not match. |
-| `non_positive_definite_covariance` | Covariance matrix fails exact $LDL^T$ SPD check or has non-positive $\sigma$. |
+| `non_positive_definite_covariance` | The covariance is not positive definite or a standard deviation is zero or negative. |
 | `unconsumed_bias` | Outcome truncation (`select truncate observed`), outcome-dependent covariate mask, unconsumed bounded systematic under `gaussian_ldlt`, or post-selected Bell bound below Larsson threshold. |
 | `blocked_by_upstream` | An upstream check referenced via `scope ... after` or `derived from` did not pass. |
 | `circular_calibration` | The model side reads a data leaf that is also measured on the observed side. |
 
-## Receipt Format (`plumb.receipt/v1`)
+## Save and inspect a receipt
 
-Run `plumb check target.plumb --out runs/attempt-1` to write `receipt.json` and `report.md` in the attempt directory.
+Run `plumb check target.plumb --out runs/attempt-1` to save `report.md` and
+the machine-readable `receipt.json` (`plumb.receipt/v1`). Ordinary checks
+record the digests of the files they actually read. Pass `--force` with
+`--out` to replace an existing attempt.
 
 - The `envelope` records the attempt ID, optional `predecessor_attempt_id`, time, Plumb version, target, execution state, and evidence digests. Passing `--parent <receipt.json>` on `plumb check` or `plumb audit` verifies the parent receipt's digests, completed execution state, and matching scope before linking `predecessor_attempt_id` (exiting `2` if tampered, missing, incomplete, or from a different scope). When `--parent` is passed with `--json` (even without `--out`), stdout emits the full `Receipt` JSON so the attempt chain stays intact.
 - The `body` records coverage counts, findings, expectation checks, and (for audits) `audit_summary`. Each finding gives its disposition, assumptions, active biases, checker and relevant measures. The `bridge_id` field identifies the prediction or rule chain when applicable.
-- In an audit, `coverage.uncovered` counts individually blocked and unassessed obligations. `coverage.joint_excluded` lists evaluated scope blocks skipped by `global_joint` because they share data with included blocks, or because shared nuisances are already absorbed into the reported covariances and the cross-covariance is unknown. The field is omitted when the list is empty. The terminal summary and `report.md` show the count and IDs when any blocks were skipped.
+- In an audit, `coverage.uncovered` counts individually blocked and unassessed obligations. `coverage.joint_excluded` lists evaluated Gaussian blocks skipped by `global_joint` because they share data with included blocks, or because shared nuisances are already absorbed into the reported covariances and the cross-covariance is unknown. Published endpoint blocks (`by exclusion_contour`) are evaluated individually and recorded in `global_joint.measures["joint.endpoints"]` rather than `coverage.joint_excluded`. The field is omitted when the list is empty. The terminal summary and `report.md` show the count and IDs when any blocks were skipped.
 
 ## Auditing a candidate theory
 
-`plumb audit candidate.plumb --theory my_theory --scope std.cosmology.expansion` runs the frozen scope checks against the candidate's parameter boxes. The scope supplies observations, budgets, and policies (`baseline`, `limit`, `alpha`, `allow`). `alpha` is recorded in the scope's IR hash only; each block's χ² cut comes from its `accept` clause. The candidate supplies assumptions (`*.cand.*`), theories, predictions and claims. An audit records candidate assertions in the assumption ledger. A conditioned observation needs a referee premise granted by the trusted theory, by an explicitly `allow`ed candidate grant, by a library `MathematicalPremise` discharged by a passing library claim, or by the predictions and rules that produce its own rows. Declare `audit my_theory against std.cosmology.expansion` in the module to run the same scope with `plumb check`.
+```sh
+plumb audit candidate.plumb --scope std.cosmology.expansion
+```
 
-An audit comparison’s `observed` array lists the observations it faced after any supersession. Match a conflict-core member to its `name`. The `symbol` identifies its defining declaration across imports. Its `lineage` records upstream observable symbols in `origins`, opaque source labels in `tags`, row IDs by release in `releases`, and object IDs by catalogue in `objects`. A `null` selection means the whole release or catalogue. An empty lineage leaves the paper dataset unidentified. A joint finding lists the observations included in that joint attempt.
+Plumb selects the theory when the candidate file declares only one. Use
+`--theory <name>` to choose among several. A workspace referee scope must
+match its lockfile, including its dependencies. Embedded `std.*` scopes are
+already pinned.
 
-Every audit receipt and Markdown report includes a machine-readable `audit_summary`:
-- `status` — closed-enum overall audit verdict: `contradicted`, `vacuous`, `uncovered`, `unresolved`, `systematics_limited`, `accommodation`, or `not_contradicted`. When several apply, the first in the order `contradicted`, `uncovered`, `vacuous`, `unresolved`, `systematics_limited` wins.
-- `secondary_statuses` — the other statuses from that order that also apply, in the same order. For example, a scope with a missing bridge and a systematics-limited block reports `uncovered` with `secondary_statuses: ["systematics_limited"]`. Omitted when only one status applies.
-- `next_action` — closed-enum next step for automated loops: `retire`, `reduce_freedom`, `provide_bridge`, `escalate_tier`, `supply_witness`, `tighten_or_justify`, or `hold_for_promotion`.
-- `complexity` — `{ free_parameters, numeric_literals, candidate_assumptions, dropped_assumptions, price }`:
-  - `free_parameters` counts non-degenerate parameter boxes added beyond `baseline` (when the candidate extends `baseline`), or all free parameters otherwise; physical box endpoints are not double-charged as literals, while degenerate point-pinned boxes `[v, v]` are priced once.
-  - `numeric_literals` evaluates pure candidate constant subexpressions (including arithmetic chains, unit ratios such as `1 Mpc / 1 km`, non-zero dimensionful literals, and 0-argument candidate `def`s) and charges every value outside the structural dimensionless set `{0, ±1, ±2, ±1/2}` (and exact `0` in any unit).
-  - `dropped_assumptions` counts baseline grants absent from the candidate; `price = free_parameters + numeric_literals + dropped_assumptions`.
-- `exceeded_limits` — any `limit price <= N` or `limit free_parameters <= M` policies breached by the candidate (classifying the audit as `vacuous` / `reduce_freedom`).
-- `unused_parameters` — candidate-added free parameters that vanish after algebraic simplification across the planned scope blocks (catching cancelled knobs such as `0 * fudge` or `fudge - fudge`). An added parameter absent from this scope can be measured by another frozen scope that the audit loads. Inherited reference parameters are excluded. When all blocks are covered, unused parameters classify the audit as `vacuous` / `reduce_freedom`; when blocks are `Blocked`, `uncovered` (`provide_bridge` / `escalate_tier`) takes precedence.
-- `unsatisfied_conditioning` — conditioning requirements that still block a scope block after tier routing (below). They classify the audit as `uncovered` / `escalate_tier`.
-- `accommodation` — the predictive-surplus gate. When the scope declares a `baseline` and the candidate would otherwise be `not_contradicted`, Plumb evaluates the baseline against the same blocks and collects the observations of every certified conflict core. A parameter the candidate adds beyond the baseline that only conflict-core observations read (after algebraic simplification) explains nothing outside the conflict it absorbs. The audit is then classified `accommodation` / `reduce_freedom`, and `accommodation` lists the offending `parameters`, the baseline `conflict_core` and the `relabeled_assumptions` of the core observations the parameters act on. A parameter that also moves an observation outside the core keeps `not_contradicted`. If the baseline conflicts and incomplete core extraction leaves the parameter's membership undecided, the summary returns `unresolved`. Without a baseline, or when the baseline does not conflict, the gate does not apply.
+An audit tests the candidate's predictions over its declared parameter
+ranges against a scope's observations and budgets. Each block's `accept`
+clause sets its own χ² cut independently of the scope's recorded `alpha`.
+To use a conditioned observation, the comparison must establish its
+required premises. These can come from the trusted theory, an explicitly
+allowed candidate premise, a verified library claim, or a prediction or rule
+evaluated for those rows. Candidate assumptions use `*.cand.*` and appear in
+the receipt.
+
+Declare `audit my_theory against std.cosmology.expansion` in the file to run
+the same audit with `plumb check`.
+
+The `observed` array lists the observations each block tested. Match its
+`name` to the conflict-core entry and use `lineage` to inspect upstream
+observations, source tags, releases and objects. A `null` selection names
+the entire release or catalogue.
+
+The receipt's `audit_summary.status` gives the overall verdict:
+
+| Status | Meaning |
+| --- | --- |
+| `contradicted` | At least one required test establishes a conflict. |
+| `uncovered` | A required observation or joint check could not be assessed. |
+| `vacuous` | The theory exceeds a complexity limit or has unused or non-identifiable freedom. |
+| `unresolved` | The check could not certify a verdict. |
+| `systematics_limited` | The verdict depends on the allowed systematic shift. |
+| `accommodation` | Added freedom addresses a baseline conflict without affecting other observations in the scope. |
+| `not_contradicted` | One shared parameter point satisfies all required scope budgets. |
+
+The first five statuses take precedence in table order. When several apply,
+the rest appear in `secondary_statuses`. Use `next_action` as a starting point.
+For example, `provide_bridge` calls for a missing prediction or rule and
+`escalate_tier` calls for an observation with usable conditioning.
+
+- `complexity` counts new free parameters, numerical literals and assumptions.
+  The reported `price` adds `free_parameters`, `numeric_literals` and
+  `dropped_assumptions`. Non-degenerate boxes contribute free parameters.
+  When a candidate extends the baseline, only added free parameters count.
+  A fixed box contributes its fixed value once. Constant expressions count
+  as their simplified value, with structural values $0$, $\pm1$, $\pm2$ and
+  $\pm1/2$ excluded when dimensionless, and zero excluded in any unit.
+- `exceeded_limits` lists failed scope limits. `unused_parameters` lists
+  newly added free parameters that cancel out or affect none of the planned
+  checks. A parameter used by another loaded referee scope can still count
+  as measured.
+  `unsatisfied_conditioning` lists premises that still block a comparison.
+- `accommodation` lists added parameters that affect only observations in
+  certified conflict cores of the scope's `baseline`. It includes the
+  baseline `conflict_core` and any `relabeled_assumptions`. If the baseline
+  conflicts and the search cannot establish whether a parameter qualifies,
+  the audit reports `unresolved`. An inconclusive or blocked baseline refit
+  also yields `unresolved`.
 
 ### Tier routing with `supersedes_for`
 
@@ -1253,9 +1475,11 @@ When a candidate that does not grant `ontology.lcdm_early` reaches a block check
 
 In the example, a candidate that retains the premise faces the inclusive cut of 4 on the summary. A routed candidate faces the strict cut of 9 on the deeper observation, both in the block and at the shared witness in `global_joint`. The receipt records the applied `when` clause in `supersession`. These numbers illustrate the syntax. The referee must justify each cut for its observable and covariance.
 
-A `when a, b accept chi2 <= 9` clause names the **complete routed block**, including observations retained from the original block. It gives those observations one joint cut. Write a nonnegative, dimensionless number with `<` or `<=`. Supply an explicit budget if either tier is a vector, if multiple replacements measure the same scalar role, or if different dropped premises point to different replacements for the same summary. Scalar replacements with distinct roles can still be tested together under the original block cut when the block declares no replacement budgets. Once it declares budgets, a partial group or competing applicable groups leave the block uncovered. A budget does not supply missing predictions, certify a likelihood, or waive a conditioning requirement.
+A `when a, b accept chi2 <= 9` clause names the **complete routed block**, including observations retained from the original block. It replaces the joint cut and keeps any cuts that name retained observations, such as `b.chi2 <= 1`. Write a nonnegative, dimensionless number with `<` or `<=`. If the route takes several steps, provide a complete matching budget at every step when the block declares replacement budgets. A missing, partial, or competing budget leaves the block uncovered.
 
-The `global_joint` finding tests the covered blocks at one shared parameter assignment and retains each block's cuts. Its `joint.blocks` measure identifies the included blocks. The `joint.excluded` measure explains each exclusion listed in `coverage.joint_excluded`. Exclusions contribute `uncovered` to the audit verdict, including as a secondary status when the included blocks establish a conflict. If every pair overlaps, the joint finding reports the dependence. A successful check reports `param.<name>.lo`, `param.<name>.hi`, and `param.<name>.unit` in the parameter's declared unit.
+A scalar-to-scalar route can carry the original joint cut when the scope declares no replacement budgets. Box search, `--witness`, and `--fix` apply this rule to blocks of distinct scalar roles too. Supply an explicit budget when a vector is involved in the routed block, when multiple observations in the routed block measure the same scalar role, when two routes converge on the same observation, or when different dropped premises point to different replacements for the same summary. A named cut on an observation being replaced requires an explicit replacement budget even for a scalar-to-scalar route. Plumb refuses unrecognized acceptance cuts when applying a replacement budget. A route in a scope that declares a `backend` also needs a complete replacement budget if it involves multiple observations. The predictive surplus check refits the baseline against the same observations and cuts the candidate faced after routing.
+
+The `global_joint` finding tests the covered Gaussian blocks at one shared parameter assignment and retains each block's cuts. Its `joint.blocks` measure identifies the included blocks. Its `joint.endpoints` measure lists evaluated `by exclusion_contour` endpoint blocks (recorded on a `conditional_result` `global_joint` finding in search mode when fewer than two Gaussian blocks are evaluated). The `joint.excluded` measure explains each exclusion listed in `coverage.joint_excluded`. Exclusions contribute `uncovered` to the audit verdict, including as a secondary status when the included blocks establish a conflict. If every pair overlaps, the joint finding reports the dependence. A successful check reports `param.<name>.lo`, `param.<name>.hi`, and `param.<name>.unit` in the parameter's declared unit.
 
 Use `--witness point.json` to propose a point such as `{"H0":"70.02 km/s/Mpc","Omega_m":"0.285"}`. Supply all free parameters used by the tested blocks. Use `--fix fixed.json` (same JSON map format) to hold a subset of parameters strictly at their supplied points (never searching outside them or falling back to the theory box) while profiling the remaining free parameters over their declared boxes and keeping `complexity`/`price` computed from the original theory declaration. Unknown parameters or values outside the declared box are refused with exit code `2`. The receipt records the outcome for each block, including missing predictions, missing conditioning grants and explicitly open phenomena.
 
@@ -1267,7 +1491,7 @@ Before launching an external MCMC sampler (Cobaya, emcee, NumPyro, Stan) or nume
 plumb parity candidate.plumb --theory my_theory --scope std.cosmology.expansion --points points.json --json
 ```
 
-`points.json` accepts either a single JSON parameter map (`{"H0": "70 km/s/Mpc", "Omega_m": "0.3"}`) or an array of maps. Every point must specify all declared parameters of the theory as quoted quantity strings and stay inside each parameter's declared `[lo, hi]` box (missing or out-of-box parameters are refused with exit code `2`). Unlike `plumb audit --witness`, `plumb parity` evaluates **strictly at each fixed point** without searching parameter boxes, so external scripts can confirm zero unit, sign, axis-order, or shared-nuisance drift before running chains.
+`points.json` accepts either a single JSON parameter map (`{"H0": "70 km/s/Mpc", "Omega_m": "0.3"}`) or an array of maps. Every point must specify all declared parameters of the theory as quoted quantity strings and stay inside each parameter's declared `[lo, hi]` box (missing or out-of-box parameters are refused with exit code `2`). Unlike `plumb audit --witness`, `plumb parity` evaluates **strictly at each fixed point** without searching parameter boxes, so external scripts can confirm zero unit, sign, axis-order, or shared-nuisance drift before running chains. The joint disposition still checks each block's cut at that point, including any cut applied during promotion.
 
 ## Comparing Two Receipts (`plumb compare`)
 
@@ -1280,32 +1504,43 @@ Typical 2-model pattern:
 
 ## CLI Reference & Exit Codes
 
-All commands support `--json` for machine-readable output. On `plumb check --json` and `plumb audit --json`, static errors (syntax, type, audit-policy, lock, or validation errors) emit a structured JSON error report (`status: "error"`, `exit_code: 2` — or `3` for I/O/internal failures — and `diagnostics: [...]`) to stdout and, when `--out <dir>` is passed, atomically write `<dir>/diagnostics.json`.
+Use `--json` for machine-readable CLI output. On `plumb check --json` and `plumb audit --json`, static errors (syntax, type, audit-policy, lock, or validation errors) emit a structured JSON error report (`status: "error"`, `exit_code: 2` — or `3` for I/O/internal failures — and `diagnostics: [...]`) to stdout and, when `--out <dir>` is passed, atomically write `<dir>/diagnostics.json`.
 
 | Command | Purpose |
 | --- | --- |
-| `plumb check <file.plumb> [--out <dir>] [--parent <receipt.json>] [--std <dir>] [--deny <status>]...` | Check a `.plumb` module, optionally chain to a verified parent receipt, and write an atomic receipt + report. |
-| `plumb audit <file.plumb> --theory <name> --scope <name> [--witness <file.json>] [--fix <file.json>] [--parent <receipt.json>] [--out <dir>] [--std <dir>] [--deny <status>]...` | Test a theory against a frozen library scope and emit `audit_summary` (`status`, `next_action`, `complexity`, plus `fixed_parameters` when `--fix` is used). |
-| `plumb parity <file.plumb> --theory <name> --scope <name> --points <file.json> [--std <dir>]` | Export exact per-block $\chi^2$ and Gaussian log-likelihood at fixed parameter points for external MCMC/fitter parity checks. |
+| `plumb init [dir] [--template basic \| data \| audit \| lean]` | Create a starter project. |
+| `plumb check <file.plumb> [--locked] [--out <dir>] [--force]` | Run a module's checks. Use `--locked` to verify pinned inputs and `--force` to replace an existing output attempt. |
+| `plumb audit <file.plumb> --scope <name> [--theory <name>] [--locked] [--out <dir>] [--force]` | Test a theory against a frozen scope and emit `audit_summary`. |
+| `plumb parity <file.plumb> --theory <name> --scope <name> --points <file.json> [--locked] [--std <dir>]` | Export exact per-block $\chi^2$ and Gaussian log-likelihood at fixed parameter points for external MCMC/fitter parity checks. |
 | `plumb fmt <file.plumb>... [--check]` | Format one or more `.plumb` modules into canonical layout. |
 | `plumb lock [path] [--check]` | Generate or verify `plumb.lock` (or `std/lock.json` for `std`), automatically pinning referenced `.lean` proofs and local Lake inputs. |
 | `plumb validate [path]` | Verify lockfiles, strict JSON schemas, every module, and every `expect`. |
 | `plumb trace <receipt.json> [check]` | Print the full transitive assumption, bias, and discharged-premise/Lean-axiom chain for a receipt. |
 | `plumb compare <left.json> <right.json>` | Run the comparability gate across two receipts. |
-| `plumb show <receipt.json \| checker \| std.<module>>` | Summarize a receipt, describe a checker, or print a `std` module verbatim. |
-| `plumb list <checkers \| modules \| scopes>` | List all 20 built-in `by <method>` verification checkers, embedded `std.*` modules, or frozen `std.*` scopes. |
+| `plumb show <receipt.json \| checker \| module \| scope>` | Inspect a receipt, checker, standard library module or scope. |
+| `plumb list <units \| roles \| modules \| scopes \| checkers> [--filter <q>]` | List entries, optionally filtering by substring. |
 | `plumb explain <CODE>` | Explain a diagnostic code (e.g., `plumb explain P0315`). |
 | `plumb lean goal <file.plumb> [--claim <name>]` | Print the Plumb-generated Lean 4 theorem target for the selected claim. |
 | `plumb lean init <file.plumb> --claim <name> [--force]` | Scaffold a sidecar `.lean` proof file for a `by lean "..."` claim. |
 | `plumb doctor [--lean]` | Show Plumb’s version. Use `--lean` for backend and cache diagnostics. The JSON report includes those diagnostics with either spelling. |
-| `plumb doc [topic \| std.<module> \| --all \| --search <q> \| --llms]` | Read, search, or export this built-in user guide or any `std` module. |
+| `plumb doc [topic \| module \| --all \| --search <q> \| --llms]` | Read or search the guide and print standard library modules. |
+| `plumb lsp` | Start the editor language server over standard input and output. See the [editor setup](../editors/README.md). |
+
+Use `plumb show <scope>` for a scope's observations and budgets.
+`plumb doc <name>` prints the module when that name also identifies a module.
 
 ### Exit Codes
 
-- **`0`** — Completed cleanly. Note that scientific `Conflict`, `Blocked`, `NonIdentifiable`, `SystematicsLimited`, and `Unresolved` dispositions are valid audit outcomes and exit **`0`** by default.
-- **`1`** — Completed cleanly, and one or more repeatable `--deny <status>` filters (`conflict`, `contradicted`, `uncovered`, `blocked`, `unassessed`, `out_of_scope`, `unresolved`, `vacuous`, `non_identifiable`, `systematics_limited`, `accommodation`) matched a finding disposition or `audit_summary` status.
-- **`2`** — Preflight or input error: bad CLI usage, syntax/type/cycle diagnostic, malformed JSON or duplicate JSON key, lockfile or SHA-256 mismatch, missing file, failed `expect` during `validate`, or refusing to overwrite an existing `--out` attempt directory.
-- **`3`** — Internal or I/O execution error.
+- **`0`** means the check completed. Scientific conflicts and blocked or
+  unresolved findings are valid outcomes. For example, a missing Lean sidecar
+  can yield `blocked missing_asset` in a live run.
+- **`1`** means a completed `check` or `audit` matched a repeatable
+  `--deny <status>` filter in a finding or the audit summary.
+- **`2`** means an input or validation error. Examples include a missing
+  `.plumb` entry or declared data file, malformed data, failed expectations
+  during `validate`, a missing or stale pin under `--locked`, a tampered or
+  unpinned local referee, and an existing `--out` attempt without `--force`.
+- **`3`** means an internal or I/O execution error.
 
 Dense covariance checks can reuse an authenticated positive-definiteness certificate in your private cache. The attempt envelope lists reused certificate keys in `certificate_memo_hits`. The checker recomputes residuals and test statistics on every attempt. Use `--no-cache` with `check`, `audit`, or `parity` to reproduce a cold check. Set `PLUMB_CACHE_DIR` to choose an owner-only cache directory outside the workspace.
 
@@ -1320,6 +1555,15 @@ A factor produced using a pin also carries the upstream data identity and
 assumption ledger. Its downstream chi-square measures the agreement of the
 new data with the pinned estimates.
 
+The `validity_domain` map gives exact closed bounds and units for restricted
+axes. The `gaussianity_defect_bound` gives a dimensionless error enclosure
+for the factor's chi-square contribution. Exact GLS factors carry
+`{"lo":"0","hi":"0"}` when the view retains the required likelihood
+information. A null bound means the view lacks a certificate for pinning or
+comparison. When a view drops restricted design coordinates, the receipt
+names them under `omitted_validity_coordinates`.
+With a positive defect, the factor's mean describes the affine approximation.
+
 ---
 
 # 7. Built-In Checkers & Diagnostics
@@ -1328,27 +1572,71 @@ new data with the pinned estimates.
 
 | Method | Best for | What it certifies |
 | --- | --- | --- |
-| `exact_rational` | Exact arithmetic identities and finite sums/products over inline tables and typed `Table` artifacts | Exact rational arithmetic (`Q`) with zero rounding error. |
+| `exact_rational` | Exact arithmetic identities and finite sums/products over inline tables and typed `Table` artifacts | Exact rational arithmetic. |
 | `exact_enumeration` | Finite discrete checks (e.g., Bell/CHSH local vertices) | Exhaustive exact evaluation over finite sets. |
 | `exact_symbolic` | Polynomial, radical-field, and domain-guarded transcendental identities | Symbolic equality/inequality in exact polynomial/radical form, symbolic `deriv`, and domain-checked `exp`/`ln`/`sqrt` reductions. |
 | `exact_scaling` | Structural non-identifiability (`forall s in (0, inf), invariant prediction under ...`) | Exact multiplicative scaling invariance (even through integrals like `I_flat`). |
 | `exact_witness` | Existential or counterexample witnesses (`witness x = ...`) | Exact evaluation of the supplied witness point. |
 | `sos_certificate` | Polynomial lower bounds `forall x in [a, b], forall y in [0, inf), p(x, y) >= m` with `p` at most quadratic in `y` | The exact minimum, located at a rational critical point and certified by exact Sturm-sequence and discriminant checks. It is not a general sum-of-squares search: other shapes, more variables or an irrational minimizer are `unresolved`. |
 | `finite_monotone_bound` | Theory correspondence on finite intervals (`T supports cond(...)` / `T conflicts cond(...)`) | Certified finite-domain enclosure and monotone error bounds. |
-| `interval_enclosure` | Inequalities involving `sin`/`cos`/`tan`, `sinh`/`cosh`/`tanh`, `atan`/`asin`/`acos`, `log10`/`ln`/`exp`/`sqrt`, `let`, `if`, `deriv`, `certified_root`, `pi`, `pc` | Outward-rounded validated interval arithmetic, including finite sums and products over pinned typed tables in claim goals. |
+| `interval_enclosure` | Inequalities involving `sin`/`cos`/`tan`, `sinh`/`cosh`/`tanh`, `atan`/`asin`/`acos`, `log10`/`ln`/`exp`/`sqrt`, `let`, `if`, `deriv`, `certified_root`, `pi`, `pc` | Outward-rounded validated interval arithmetic, including finite sums and products over typed tables in claim goals. |
 | `exact_quadrature` | Exact polynomial integrals | Exact integration of polynomial integrands. |
 | `certified_quadrature` | Transcendental integrals (e.g., `r_d_comoving`, `I_flat`) | Certified adaptive Gauss-Legendre quadrature with rigorous remainder bounds. |
 | `asymptotic_ratio` | Limit ratios with explicit remainder premises | Asymptotic limit ratio verification. |
-| `lean` | External machine-checked Lean 4 proofs | Verifies a sidecar proof (`by lean "proofs/file.lean"`) or local Lake theorem (`by lean theorem Mod.thm from lake "formal" module Mod`) against the Plumb-generated target and audits exact transitive axioms. |
+| `lean` | External machine-checked Lean 4 proofs and counterproofs | Verifies a sidecar proof (`by lean "proofs/file.lean"`), local Lake theorem (`by lean theorem Mod.thm from lake "formal" module Mod`), or explicit counterproof (`by lean refute ...`) against the generated target and checks the axioms it depends on. |
 
-### When & How to Use Lean 4 (`by lean`)
+### Check a proof with Lean 4
 
-Plumb's built-in checkers intentionally cover a compact set of exact rational, polynomial/radical, scaling, polynomial lower-bound, interval, derivative, quadrature, and asymptotic shapes. When a closed comparison `claim` needs a machine-checked proof, for example to discharge a `MathematicalPremise`, **use Lean 4** rather than working around `Unresolved`. Plumb lowers only closed rational comparisons to a Lean target: exact rational arithmetic, unit quantities, integer powers, `def` calls and sums and products over inline tables. Any other claim, including one with free variables, `sqrt` or trigonometric functions, is `blocked domain_violation`. A verified proof gives a `conditional_result` with `machine_checked_certificate` evidence. A rejected proof is `blocked domain_violation` with Lean's error in the detail, a timeout is `unresolved timeout`, and a missing backend is `blocked backend_unavailable`. Lean never reports a `conflict`.
+Use `by lean` to check a mathematical claim or refutation in Lean 4:
 
-- **Sidecar proofs (`by lean "proofs/file.lean"`):** Run `plumb lean goal model.plumb --claim balance` to inspect the exact Lean theorem target Plumb generates, and `plumb lean init model.plumb --claim balance` to scaffold the sidecar proof file. For closed rational arithmetic and table folds, `by decide +kernel` checks the decision procedure in Lean's kernel. Paths are relative to the workspace root (or `std/` for standard-library proofs). Run `plumb lock` after changing a proof in a locked workspace.
-- **Existing Lake projects:** Write `by lean theorem Model.balance from lake "formal" module Model`. Plumb auto-pins the local Lake sources and builds them offline in the sandbox before verifying the theorem against its independently generated target. Because builds run offline without network access, external dependencies such as Mathlib or Physlib must already be locally vendored/staged inside the pinned Lake project rather than fetched during `plumb check`.
-- **System Lean, verification modes, caching, and diagnostics:** Plumb automatically discovers system Lean / `~/.elan` (honoring `lean-toolchain` when present). When `lake comparator` and sandboxing are available, Plumb verifies exported proof terms in isolation without loading untrusted `.olean` files; on older toolchains without `lake comparator`, Plumb compiles in the sandbox and replays the kernel environment without loading untrusted extensions (cross-checking `#print axioms`). Verification subprocesses are bounded by a timeout (`PLUMB_LEAN_TIMEOUT_SECS`, default `120` seconds). Verified results are cached in a private (`0700`) user cache outside the workspace and project git repositories so warm checks run in milliseconds. Run `plumb doctor --lean` to inspect backend mode and whether the local cache is active (or why it is disabled). A machine without Lean reports `blocked backend_unavailable` only on reachable Lean checks.
-- **Discharging premises:** A `MathematicalPremise` can declare `states <proposition>` followed by `discharged by <claim>`. The supplying claim must establish the same proposition; its own assumptions and exact Lean axioms remain visible in `receipt.json` and `plumb trace`.
+- **Closed rational comparisons** (exact rational arithmetic, unit quantities,
+  integer powers, `def` calls, and sums or products over inline tables) lower to
+  `Rat` and check offline with `Std`.
+- **Quantified or symbolic algebraic claims** (`forall`, `exists`, theory
+  parameters, `if`/`let`, boolean connectives, and polynomial `deriv`) lower to
+  universal ordered-field targets that hold over the reals and check offline
+  with `Std`. Empty intervals are refused.
+- **Real-valued claims** involving `sqrt`, `exp`, `ln`, `log10`, trigonometric
+  or hyperbolic functions, `pi`, `pc`, fractional powers, or Mathlib's `deriv`
+  lower to `Real` and require a prebuilt Mathlib library configured in
+  `PLUMB_LEAN_OLEAN_CACHE`.
+
+Run `plumb lean goal model.plumb --claim balance` to see the exact statement.
+Use `by lean "proofs/balance.lean"` with a tactic body or a complete module
+that declares `theorem plumb_checked`.
+`plumb lean init model.plumb --claim balance` creates a sidecar with the
+proposition in a `-- Target:` comment. To use a theorem in a Lake project,
+write `by lean theorem Model.balance from lake "formal" module Model`. Add
+`refute` after `by lean` (`by lean refute "proofs/counter.lean"` or
+`by lean refute theorem Mod.disproof from lake "formal" module Mod`) to verify
+the negation and report `conflict` (`exact_witness`). See the
+[worked examples](02-quickstart.md#plug-in-your-existing-lean-4-proof-in-60-seconds)
+and [the Etherington distance-duality audit](../examples/cosmology/etherington_duality_lean.plumb).
+
+Plumb tries the project's declared Lean 4 toolchain and falls back to an
+available installed toolchain if needed. For a Lake proof, it reuses local
+`.lake` builds and packages read-only in the sandbox without rebuilding
+Mathlib or Physlib, and builds offline. Compiled `.lake/` files never enter
+`plumb.lock`. Use `plumb doctor --lean` to inspect toolchain and cache status.
+
+Lean checks that the proof establishes the generated statement. Plumb
+replays the theorem's dependency closure in the Lean kernel and verifies
+the axiom report. The permitted axioms are `Classical.choice`, `Quot.sound`
+and `propext`. A proof that relies on `sorry` or another axiom is blocked.
+
+| Result | Meaning |
+| --- | --- |
+| `conditional_result` | The proof passed. The receipt records the actual `toolchain`, proof inputs and axioms, plus `declared_toolchain` and `lake_packages` when available. |
+| `conflict` | A `by lean refute` counterproof verified the negation (`exact_witness`) using only permitted axioms. A failed counterproof is `blocked`, never `conflict`. |
+| `blocked missing_asset` | The Lean sidecar or project proof sources are unavailable. Check the path. |
+| `blocked domain_violation` | The claim is outside the supported fragment (or has an empty interval), or Lean rejected the proof, statement or axioms. Read the finding detail. |
+| `blocked backend_unavailable` | Plumb could not find a usable Lean backend or required `PLUMB_LEAN_OLEAN_CACHE` library for a `Real` target. Run `plumb doctor --lean`. |
+| `unresolved timeout` | Verification ran out of time. Set `PLUMB_LEAN_TIMEOUT_SECS` to change the 120-second timeout. |
+
+Use `assumption math.balance: MathematicalPremise states <proposition>
+discharged by balance` to use a verified claim as a premise (a refuted claim
+cannot discharge a premise). The proof must establish the same proposition.
+Use `plumb trace` to see its assumptions and axioms in downstream checks.
 
 ## Built-In Compare Checkers (`compare ... by <method>`)
 
@@ -1356,7 +1644,7 @@ Plumb's built-in checkers intentionally cover a compact set of exact rational, p
 | --- | --- | --- |
 | `gaussian_ldlt` | Point comparisons with Gaussian noise and shared Gaussian nuisances | Checks positive definiteness and evaluates $\chi^2$ with shared nuisances. Large and decimal covariance blocks support certified enclosures with bounded offsets. |
 | `bounded_gaussian` | Point comparisons with Gaussian noise + deterministic `bounded` systematics | Exact $LDL^T$ combined with box/vertex evaluation over bounded systematics (`compared`, `conflict`, or `systematics_limited`). |
-| `consistency_graph` | Multi-observable networks over compact parameter boxes (`at p in [lo, hi]`) | Certified joint feasibility witness with two-sided $\chi^2_{\min}$ enclosure, declared-unit bounds/witnesses, and `q_dmap` partition tension — OR proven `Conflict(CertifiedEnclosure)` with MARCO all-MUS minimal conflict cores (`conflict_cores`). |
+| `consistency_graph` | Multi-observable networks over compact parameter boxes (`at p in [lo, hi]`) | Bounds on the joint minimum $\chi^2$ and a shared parameter witness when certified. For a proven conflict, see `conflict_cores`. |
 | `gaussian_bound` | Scalar Gaussian upper/lower bound tests (e.g., Bell/CHSH without post-selection) | Certified Gaussian bound comparison. |
 | `postselected_bound` | Post-selected Bell/CHSH tests (`select truncate latent coincidence(efficiency = eta)`) | Enforces Larsson's post-selected local bound $4/\eta - 2$ before testing. |
 | `published_null_test` | Comparing a theory against a published null interval/bound | Certified null-bound test. |
@@ -1364,7 +1652,9 @@ Plumb's built-in checkers intentionally cover a compact set of exact rational, p
 
 For Gaussian comparisons, covariance blocks with more than 64 rows and decimal CSV covariance matrices produce certified bounds `chi2.lo` and `chi2.hi`. For a joint budget `chi2 <= B`, an upper bound at or below `B` establishes agreement and a lower bound above `B` establishes conflict. A bound that straddles the budget can leave the result `unresolved bound_too_loose`, as can a covariance too close to singularity to certify. Shared Gaussian uncertainties enter once per declared nuisance. Bounded offsets retain their declared ranges.
 
-## Common Diagnostic Codes (`plumb explain <CODE>`)
+## Fix a diagnostic
+
+Run `plumb explain <CODE>` for details about a diagnostic you encountered.
 
 | Code | Name | Quick fix |
 | --- | --- | --- |
@@ -1377,7 +1667,7 @@ For Gaussian comparisons, covariance blocks with more than 64 rows and decimal C
 | `P0207` | `MethodGoalMismatch` | Pick a verification method matching your goal shape (see tables above). |
 | `P0301` | `DimensionMismatch` | Fix unit arithmetic so both sides of `==`, `<=`, `+`, `-`, or parameter/return annotations have matching physical dimensions. Also raised when an observable's unit, a prediction or rule arm, a parameter's default box, or a member that replaces an inherited one does not have the dimension it must. |
 | `P0302` | `RoleMismatch` | Compare observables with matching roles, or connect a theory via an inline prediction. Also raised when an axis manifest row names a role that is not declared (or a bare name several roles share), an arm is labelled with a role that is not a target, or a target has no arm. |
-| `P0312` | `BoundedInCovariance` | Keep `bounded` systematics out of `gaussian(...)`; attach them with `bounded` or `shared` and use `bounded_gaussian` / `consistency_graph`. |
+| `P0312` | `BoundedInCovariance` | Give bounded shifts their own `bounded` or `shared` stage and use `bounded_gaussian` or `consistency_graph`. |
 | `P0315` | `NuisanceDoubleCounted` | Do not declare `shared u` on an observable whose covariance already `includes u` (or duplicate `shared u`). |
 | `P0321` | `PredictionWithoutLineage` | Add `derived from <inputs>` to every `prediction`. |
 | `P0322` | `OntologyInMeasurement` | Move `PhysicalOntology` assumptions off `measurement`; declare the model-conditioned quantity as `inference ... conditioned on ... requires ...`. |
@@ -1388,31 +1678,44 @@ For Gaussian comparisons, covariance blocks with more than 64 rows and decimal C
 | `P0343` | `CandidateAssumptionNamespace` | Declare each new candidate premise under `<family>.cand.<name>`. |
 | `P0401` | `RowCountMismatch` | Match the `rows N` pin on `artifact` with the actual number of rows in the JSON file. |
 | `P0402` | `ArtifactHashMismatch` | File bytes differ from `plumb.lock`; verify the change and re-run `plumb lock`. |
-| `P0403` | `HashHole` | Run `plumb lock` so the artifact's SHA-256 is recorded in `plumb.lock`. |
+| `P0403` | `HashHole` | A required file is absent from the lockfile. For a locked check or CI replay, verify the file and run `plumb lock .` to record it. |
 | `P0404` | `InvalidDataArtifact` | Supply complete bytes in the declared format. For a Git LFS pointer, run `git lfs pull`. |
 | `P0405` | `ArtifactShapeMismatch` | Check covariance dimensions, manifest identity and axis order. |
 | `P0406` | `ReleaseRowConflict` | Check the release statement, object catalogue, duplicate IDs and metadata for repeated rows. |
-| `P0407` | `InvalidFoldTable` | Supply a pinned, nonempty typed `Table` with matching axes, complete numeric columns and values within the fold resource limits. |
+| `P0407` | `InvalidFoldTable` | Supply a nonempty typed `Table` with matching axes, complete numeric columns and values within the fold resource limits. |
+
+## Linear fits and emitted factors
 
 `validated_gls` is the method for a linear `fit`. P0316 flags an emission that cannot be expressed as an affine function of the named fitted coordinates with exact rational coefficients.
 
-A linear fit reports a certified interval for the minimum chi-square, its
-degrees of freedom and each fitted coordinate. The `qhat` receipt measures
+A linear fit reports a certified interval for the minimum chi-square and its
+degrees of freedom. With zero Gaussianity defect, the `qhat` receipt measures
 and `q["axis_id"]` in acceptance conditions use the same Gaussian-marginalized
 covariance as the minimum chi-square. With bounded shifts they enclose
-the fitted coordinate over all allowed shifts. A dependent design returns
+the fitted coordinate over all allowed shifts. With any nonzero Gaussianity
+defect, `surrogate_qhat` measures describe the minimizer of the affine
+approximation. Acceptance conditions that read a fitted coordinate then
+return `unresolved`. A dependent design returns
 `non_identifiable`. If a covariance null direction carries a data contrast,
-inspect `nullspace.contrast`. A declared `projected by B` fits the projected
-data and design after checking the range basis against the covariance. The
-receipt identifies the basis and its rank.
+inspect `nullspace.contrast`. A declared `projected by B` checks the
+covariance range and requires the discarded data, design, and systematic
+contrasts to vanish. If the covariance was rounded, `projected by B rounding
+<= r` gives the absolute error bound per covariance entry in the numerical
+coordinates of the observations. It does not give the data any extra
+uncertainty. Use `projected by B discard contrasts` to fit the marginal
+experiment on the retained coordinates. If needed, place the rounding
+allowance after `discard contrasts`. The receipt records the rank, discarded
+contrasts, and any covariance rounding allowance.
 
 `P0317` identifies split pins from one fit. Declare the needed coordinates in
 one upstream view and pin that view once. `P0302` identifies a role mismatch
 between a pinned axis and the consuming parameter.
+`P0318` identifies invalid fit bounds, such as reversed validity endpoints or
+a negative Gaussianity defect.
 
 ## CLASS thermodynamics at one cosmological point
 
-A frozen scope can admit a T3 point diagnostic with `backend class` or
+A scope can use a CLASS calculation at one point with `backend class` or
 `backend class_ede` inside its braces. In the candidate entry, bind an output
 explicitly inside the selected theory. For example, this CLASS-EDE binding names
 the comoving sound horizon at baryon drag:
@@ -1437,26 +1740,32 @@ theory parameters, including inherited ones, need singleton bounds.
 | `class_ede.theta_s(h, wb, wc, f, logz, theta_i, error)` | Dimensionless angle at maximum visibility | Same EDE model. The visibility maximum and unit optical depth define distinct epochs. |
 
 Both configurations use HyRec, BBN helium, one 0.06 eV massive neutrino
-and a 2.7255 K photon temperature. The public CLASS build uses its 2025 BBN
-table. The EDE build uses its 2017 table. Use a reviewed build of
-[CLASS v3.4.4](https://github.com/lesgourg/class_public/tree/3ad9caf3f9425cc7d6e17298e82c5b7b61f7bee3)
-or [CLASS-EDE](https://github.com/mwt5345/class_ede/tree/5a131c91d657dd9a7c6364cc45b038710f8d0d97),
-with the release's `external/` tables beside the executable. Supply the
-expected SHA-256 of that build.
+and a 2.7255 K photon temperature. The public CLASS configuration uses the
+2025 BBN table and the EDE configuration uses the 2017 table. Use an
+installed CLASS or CLASS-EDE executable that supports the selected
+configuration, with its `external/` tables beside it. The adapter follows the
+settings and output formats in the reference sources.
+[CLASS reference](https://github.com/lesgourg/class_public/tree/3ad9caf3f9425cc7d6e17298e82c5b7b61f7bee3),
+[CLASS-EDE reference](https://github.com/mwt5345/class_ede/tree/5a131c91d657dd9a7c6364cc45b038710f8d0d97)
 
 ```sh
-plumb lock .
-plumb audit point.plumb --theory proposal --scope frozen \
-  --class "$CLASS_BINARY" --class-sha256 "$EXPECTED_SHA256" --out point-attempt
+plumb audit point.plumb --scope frozen --class "$CLASS_BINARY" --out point-attempt
 ```
+
+`--class` uses the executable and tables on disk and records their digests
+in the receipt. Supply `--class-sha256` to verify the executable against a
+known digest and the tables against the reference digests. `--locked`
+requires that executable pin and verifies workspace inputs. The example's
+local `frozen` scope and its dependencies must already be in `plumb.lock`.
 
 Use the bound names in ordinary predictions. Each observation keeps its
 conditioning. A referee-declared `supersedes_for` can route a dropped premise
 from a single-observation block to a unique deeper observation under that block's cut. The referee should
 specify a companion block with its own cut when that statistic changes.
 
-The receipt's `backend_point` records the configuration, executable and table
-digests, typed outputs, and discrepancy and print-rounding allowances. Each
+The receipt's `backend_point` records the reported solver version,
+configuration, executable and table digests, typed outputs, and discrepancy
+and print-rounding allowances. Each
 comparison propagates the entire declared interval through its prediction.
 An interval crossing an acceptance boundary can leave the finding unresolved.
 These are backend-evaluated point diagnostics. They provide neither a whole-box
@@ -1465,11 +1774,87 @@ the stated discrepancies. The host runtime and dynamically linked system librari
 are part of the external solver trust boundary. The private cache reuses matching solver output;
 `--no-cache` executes the solver again.
 
+## CAMB thermodynamics and lensed spectra at one cosmological point
+
+A frozen scope authorizes these point diagnostics with `backend camb`. Place
+the bindings inside the selected theory and use the bound names in predictions.
+
+```text
+rd : Mpc from camb.drag_horizon(0.674, 0.0224, 0.12, 3.044, 0.245, 2.1e-9, 0.965, 0.054, 0.01 Mpc)
+theta : rad from camb.theta_s(0.674, 0.0224, 0.12, 3.044, 0.245, 2.1e-9, 0.965, 0.054, 0.0000001 rad)
+tt : Dimensionless from camb.lensed_tt(0.674, 0.0224, 0.12, 3.044, 0.245, 2.1e-9, 0.965, 0.054, 2000, 1e-14)
+```
+
+The first eight arguments, in order, are little *h*, the physical baryon and
+cold-dark-matter densities *ω*<sub>b</sub> and *ω*<sub>c</sub>, total *N*<sub>eff</sub>, the helium mass
+fraction *Y*<sub>He</sub>, scalar amplitude *A*<sub>s</sub> at 0.05 Mpc⁻¹, scalar
+tilt *n*<sub>s</sub>, and reionization optical depth *τ*. The densities, *h*,
+the scalar amplitude and the tilt must be positive. The adapter accepts
+*N*<sub>eff</sub> ≥ 1, 0 ≤ *Y*<sub>He</sub> < 1, and 0 < *τ* < 1. Coordinates
+are dimensionless literals or local parameters with equal literal bounds.
+Use the same cosmological coordinates for all bindings.
+
+| Binding | Quantity |
+| --- | --- |
+| `camb.drag_horizon` | Comoving sound horizon at baryon drag in Mpc |
+| `camb.theta_s` | Sound horizon angle at CAMB's recombination redshift *z*<sub>*</sub>, in radians |
+| `camb.lensed_tt`, `camb.lensed_ee`, `camb.lensed_te` | Dimensionless lensed *D*<sub>ℓ</sub> = ℓ(ℓ+1)*C*<sub>ℓ</sub>/(2π), with `CMB_outputscale = 1` |
+
+For the spectra, append a literal integer multipole `ell` from 2 through
+9000 after the cosmological coordinates. The final argument in every
+binding is a positive absolute discrepancy in the output's units. The
+example values illustrate syntax. Justify these allowances for your study.
+
+CAMB sets *z*<sub>*</sub> where the optical depth **excluding reionization**
+reaches one and prints 100 times the corresponding angle. Plumb divides it
+by 100. CLASS finds its unit-optical-depth crossing in the thermodynamics
+table and Plumb exposes that angle as `class.theta_star`. The quantity
+CLASS prints as `theta_s` is at peak visibility, exposed for CLASS-EDE
+as `class_ede.theta_s`. These epoch definitions give different acoustic
+angles. [CAMB recombination source](https://github.com/cmbant/CAMB/blob/53c1f1c0208f75223cf3da2b163187deb7310f42/fortran/results.f90#L2135),
+[CLASS thermodynamics source](https://github.com/lesgourg/class_public/blob/3ad9caf3f9425cc7d6e17298e82c5b7b61f7bee3/source/thermodynamics.c#L3955)
+
+The native configuration uses a flat ΛCDM background, Recfast, a 2.7255 K
+photon temperature and one massive neutrino with fixed `omnuh2 = 0.000645`
+and `share_delta_neff = T`. The neutrino mass is roughly 0.06 eV near the
+standard *N*<sub>eff</sub> of 3.044 and varies when scanning *N*<sub>eff</sub>.
+The configuration sets `accurate_reionization = T` and `do_nonlinear = 0`. It sets
+`do_lensing = T` when a spectrum is requested and `do_lensing = F` for
+thermodynamics alone. The lensed spectra use linear matter power. CAMB's
+Python `lens_potential_accuracy` setting belongs to a separate
+configuration. For example, `lens_potential_accuracy = 8` in
+`set_for_lmax` enables nonlinear lensing by default and raises the
+wavenumber cutoff. Account for these differences in high-ℓ comparisons.
+[CAMB Python configuration](https://github.com/cmbant/CAMB/blob/53c1f1c0208f75223cf3da2b163187deb7310f42/camb/model.py#L956)
+
+Use an installed native CAMB executable that accepts the requested settings
+and reports compatible point outputs. Place
+`HighLExtrapTemplate_lenspotentialCls.dat` beside it.
+[CAMB reference](https://github.com/cmbant/CAMB/tree/53c1f1c0208f75223cf3da2b163187deb7310f42)
+
+```sh
+plumb audit point.plumb --scope frozen --camb "$CAMB_BINARY" --out point-attempt
+```
+
+`--camb` uses the executable and template on disk and records their digests.
+Supply `--camb-sha256` to verify the executable and the reference template.
+Use `--camb-template-sha256` to verify a reviewed replacement template.
+`--locked` requires the executable pin and verifies workspace inputs.
+The local `frozen` scope and its dependencies must already be in `plumb.lock`.
+
+The receipt records the reported solver version, settings, binary and
+template digests, and typed quantities with their print-rounding and
+declared discrepancy allowances. Each finding is conditional on those
+allowances at this point.
+
 ---
 
 # 8. Standard Library (`std/`) Reference
 
-Use `plumb doc std.<module>` to inspect the declarations and their sources. You can import the bundled modules directly in your own checks.
+Import published measurements, assumptions and models from `std`. The worked
+comparisons apply under their stated conditioning and uncertainty models.
+Use `plumb list modules` to browse and `plumb doc std.<module>` to see a
+module's definitions and sources.
 
 ```sh
 plumb doc std.astroparticle.solar_neutrinos
@@ -1560,7 +1945,7 @@ compare electron_only_null: sno_salt_fluxes_stat ~ sno_boron8_fluxes
 | `std.cosmology` | Eight expansion blocks, DES Y6 shear and the B1608+656 time-delay distance, evaluated at one shared point. |
 | `std.cosmology.age` | Globular-cluster age constraints. |
 | `std.cosmology.bbn` | Cooke primordial deuterium and Aver helium. |
-| `std.cosmology.bbn.deuterium` | Primordial deuterium from metal-poor absorbers, CMB-calibrated BBN predictions and baryon-density comparisons. |
+| `std.cosmology.bbn.deuterium` | Primordial deuterium from metal-poor absorbers, CMB-calibrated BBN predictions and baryon-density comparisons. The `std.cosmology.bbn.baryon_density` scope switches to `cooke_2018_dh_for_bbn` when the Mossa rates or baryon-to-photon conservation premise is missing. The routed block checks `bbn.deuterium_ratio` directly and leaves `cosmo.omega_b` untested. |
 | `std.cosmology.bbn.helium` | Local primordial helium response to neutron lifetime at fixed baryon density and nuclear rates. |
 | `std.cosmology.bbn.pisanti` | Helium and deuterium from the PArthENoPE expansion-rate fits, with standard weak rates, fixed nuclear inputs and separate numerical error bounds. |
 | `std.cosmology.bbn.primordial` | Cooke deuterium and Aver helium, excess-radiation rules and central-rate abundance responses. |
@@ -1568,7 +1953,7 @@ compare electron_only_null: sno_salt_fluxes_stat ~ sno_boron8_fluxes
 | `std.cosmology.cmb.firas` | The 43-channel COBE/FIRAS monopole table and reproduction of its peak-normalized post-fit residual RMS. |
 | `std.cosmology.cmb.firas_fit_rank` | Local design-rank checks for the FIRAS temperature and Galactic foreground fit at zero distortion. |
 | `std.cosmology.cmb.firas_residual_metric` | The covariance-weighted quadratic of the 43 released FIRAS residuals at the published fit. |
-| `std.cosmology.cmb.early_lcdm` | Early-CMB compression using PR4 CamSpec spectra, PR4 lensing and the PR3 SimAll low-E likelihood. |
+| `std.cosmology.cmb.early_lcdm` | Early-CMB compression using PR4 CamSpec spectra, PR4 lensing and the PR3 SimAll low-E likelihood. The `std.cosmology.cmb.drag_ruler` scope switches from the Planck drag horizon to the compressed CMB vector when the flat ΛCDM background premise is missing. The routed block checks `(theta_star, omega_b, omega_bc)` and leaves `cosmo.drag_horizon` untested. |
 | `std.cosmology.cmb.muller_2013` | Molecular excitation thermometry in the PKS 1830−211 southwest absorber at redshift 0.88582. |
 | `std.cosmology.cmb.planck_2018` | Planck 2018 marginals and shared likelihood lineage. |
 | `std.cosmology.cmb.temperature_scaling` | CMB temperature as a function of redshift under adiabatic expansion. |
@@ -1820,7 +2205,7 @@ The selected NGC 4258 outer-halo tip, its extinction correction and the maser di
 
 ### `std.cosmology.cmb.planck_2018` and `std.cosmology.lss.desi_dr2_bao`
 - **Assumptions:** `regime.template_near_fiducial`, `calibration.supplied_ruler`, `stat.gaussian_compressed` (plus all `std.cosmology.recombination` exports).
-- **Pinned DESI DR2 13-row `ALL_GCcomb` artifacts:** `desi_dr2_axes`, `desi_dr2_values`, `desi_dr2_cov` (`std/data/desi_dr2_bao.*.json`).
+- **DESI DR2 `ALL_GCcomb` data.** `desi_dr2_axes`, `desi_dr2_values` and `desi_dr2_cov` describe the order, values and covariance of the 13 data points.
 - **Inferences:**
   - `desi_dr2_bao: Vector[desi_dr2_axes, Dimensionless]`: conditioned on `fiducial_lcdm_template` (`ontology.cold_dark_matter`, `regime.template_near_fiducial`).
   - `planck_2018_base_lcdm_posterior`: shared lineage origin for Planck 2018 VI base-$\Lambda$CDM marginals, under general relativity with constant Newtonian $G$.
@@ -1916,4 +2301,89 @@ compare custom_h0_box_check: planck_2018_h0, shoes_2022_h0 ~ common_h0
   accept chi2 <= 20
   expect conflict certified_enclosure
   by consistency_graph
+```
+
+---
+
+# Editing Plumb
+
+Tree-sitter highlights `.plumb` files using the grammar from a local checkout.
+For language-server features, install a Plumb build that includes `plumb lsp`
+and put it on your editor's PATH.
+
+## VS Code, Cursor, Windsurf and VSCodium
+
+See the [VS Code extension](vscode/) for syntax highlighting, snippets, and
+`plumb lsp` integration. Build a local package by running
+`npm ci && npm run package` in `editors/vscode/`, then select
+**Install from VSIX…** in the editor's Extensions view.
+
+## Neovim
+
+This recipe uses Neovim 0.11+ APIs and the `main` branch of
+`nvim-treesitter`, which currently requires Neovim 0.12+.
+Add this to `init.lua`, set the grammar path, run `:TSInstall plumb`,
+and restart Neovim.
+
+```lua
+vim.filetype.add({ extension = { plumb = "plumb" } })
+vim.api.nvim_create_autocmd("User", { pattern = "TSUpdate", callback = function()
+  require("nvim-treesitter.parsers").plumb = {
+    install_info = { path = "/path/to/plumb/editors/tree-sitter-plumb", queries = "queries" },
+  }
+end })
+vim.api.nvim_create_autocmd("FileType", { pattern = "plumb", callback = function()
+  vim.treesitter.start()
+end })
+vim.lsp.config("plumb", {
+  cmd = { "plumb", "lsp" }, filetypes = { "plumb" },
+  root_markers = { "plumb.lock", ".git" },
+})
+vim.lsp.enable("plumb")
+```
+
+## Helix
+
+Add this to `languages.toml` in your Helix config directory and set the
+grammar path.
+
+```toml
+[language-server.plumb]
+command = "plumb"
+args = ["lsp"]
+
+[[language]]
+name = "plumb"
+scope = "source.plumb"
+file-types = ["plumb"]
+comment-token = "--"
+roots = ["plumb.lock", ".git"]
+language-servers = ["plumb"]
+
+[[grammar]]
+name = "plumb"
+source = { path = "/path/to/plumb/editors/tree-sitter-plumb" }
+```
+
+In your Helix config directory, create `runtime/grammars/` and
+`runtime/queries/plumb/`. Copy `editors/tree-sitter-plumb/queries/helix/highlights.scm`
+to `runtime/queries/plumb/highlights.scm`. To build just Plumb, temporarily set
+`use-grammars = { only = ["plumb"] }` at the top of `languages.toml` and run
+`hx --grammar build`.
+
+## Zed
+
+From your Plumb checkout, run `bash editors/zed/setup.sh ~/plumb-zed` to
+create a local extension pinned to the checked-out commit. In Zed, choose
+**Install Dev Extension** in the Extensions view and select that directory.
+See [Zed's dev-extension prerequisites](https://zed.dev/docs/extensions/developing-extensions).
+
+If Zed needs an explicit path to Plumb, merge this into `settings.json`.
+
+```json
+{
+  "lsp": {
+    "plumb": { "binary": { "path": "/path/to/plumb", "arguments": ["lsp"] } }
+  }
+}
 ```

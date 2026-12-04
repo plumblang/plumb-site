@@ -4,9 +4,9 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
 import QuickInstall from '../../components/QuickInstall.astro';
 import Arrow from '../../components/Arrow.astro';
 
-const docs = (await getCollection('docs')).sort(
-  (a, b) => (a.id === 'quickstart' ? 0 : a.data.order) - (b.id === 'quickstart' ? 0 : b.data.order),
-);
+const docs = (await getCollection('docs'))
+  .filter((d) => (d.data.version ?? 'latest') === 'latest')
+  .sort((a, b) => a.data.order - b.data.order);
 const entry = docs.find((d) => d.id === 'quickstart') ?? docs[0];
 const next = docs[1];
 const { Content, headings } = await render(entry);
@@ -16,7 +16,9 @@ const allHeadings = [{ depth: 2, slug: 'install', text: 'Install' }, ...headings
 <DocsLayout
   title="Quickstart"
   description={entry.data.description}
+  section={entry.data.section}
   currentSlug={entry.id}
+  version="latest"
   docs={docs}
   headings={allHeadings}
   next={next}

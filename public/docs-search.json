@@ -1,309 +1,757 @@
 [
   {
-    "title": "Mental Model: How Plumb Thinks",
-    "chapter": "01",
-    "section": "Fundamentals",
-    "href": "/docs/mental-model",
-    "snippet": "Plumb is a formal verification language and strict referee for empirical and theoretical physics . In real physics, major errors rarely come from basic arithmetic. They happen in the hidden plumbing around a calculation: - Smuggling a theory's ontology (such as cold dark matter or a fiducial cosmological template) into a \"raw\" measurement, then testing a competing theory against it. - Adding a deterministic worst-case systematic bound ( \\delta \\le 0.02\\text{ mag} ) in quadrature with random Gaussian noise. - Forgetting that two measurements share a calibration zero-point — or double-counting a nuisance already baked into a covariance matrix. - Testing a model on data that was already used to calibrate it ( circular calibration ), or combining two published marginals from the same posterior"
-  },
-  {
-    "title": "The Three-File Separation",
-    "chapter": "01 · Mental Model",
-    "section": "Fundamentals",
-    "href": "/docs/mental-model#the-three-file-separation",
-    "snippet": "Plumb keeps scientific meaning , raw numbers , and integrity hashes strictly separate: Layer File type What belongs here --- --- --- Scientific meaning .plumb, .lean Units, physical constants, assumptions, shared nuisances, bounded systematics, declared roles, measurements, model-conditioned inferences, theories, predictions, rules, claims, comparisons, scopes, and optional Lean 4 proof sources (including inside std/). Raw numeric data .json Strictly raw bulk data: ordered axis manifests (Axes), numeric data tables (Table), and covariance matrices (Matrix). No prose or hidden physics assumptions. Integrity lockfile plumb.lock / std/lock.json Exact-byte SHA-256 digests and byte lengths for every .plumb module, referenced Lean proof source, and data artifact, generated and checked with plumb"
-  },
-  {
-    "title": "Four Non-Negotiable Rules Plumb Enforces",
-    "chapter": "01 · Mental Model",
-    "section": "Fundamentals",
-    "href": "/docs/mental-model#four-non-negotiable-rules-plumb-enforces",
-    "snippet": "1. State the ontology explicitly. Declare model-dependent summaries with inference ... conditioned on ... requires .... A comparison must satisfy those premises through the theory's assume, a prediction's assuming, or an evaluated rule's grants. Raw measurement declarations exclude PhysicalOntology premises. 2. Random noise \\ne deterministic bounds. Statistical uncertainties (noise, nuisance) combine via exact covariance algebra ( LDL^T ). Deterministic worst-case bounds (bounded) are never added in quadrature to a covariance; they are evaluated across their full interval box. 3. Track lineage, cancel shared biases, refuse loops. Shared biases pool coherently when measurements are combined and cancel cleanly when measurements are differenced. Structural cycles, circular calibration, and al"
-  },
-  {
-    "title": "Built-In Checkers, Lean 4, and External Fitters",
-    "chapter": "01 · Mental Model",
-    "section": "Fundamentals",
-    "href": "/docs/mental-model#built-in-checkers-lean-4-and-external-fitters",
-    "snippet": "Plumb stays fast and lightweight by focusing its own core on physics verification while connecting cleanly to established tools: - Built-in Plumb checkers handle empirical comparisons, shared-bias algebra, epistemic/cycle auditing, certified intervals, quadrature, symbolic derivatives, piecewise/trig/hyperbolic expressions, and targeted polynomial/radical/scaling claims and polynomial lower bounds on a box. - Lean 4 (by lean) checks proofs of closed rational comparisons: exact rational arithmetic, unit quantities, integer powers, def calls and sums and products over inline tables. Plumb refuses other claims. A proof can use libraries already vendored in a local Lake project, such as Mathlib or Physlib ; nothing is fetched over the network. A rejected proof is blocked with Lean's error and "
-  },
-  {
-    "title": "Built-In Documentation for Humans and AI Agents",
-    "chapter": "01 · Mental Model",
-    "section": "Fundamentals",
-    "href": "/docs/mental-model#built-in-documentation-for-humans-and-ai-agents",
-    "snippet": "Everything in this guide is embedded directly into the plumb CLI:"
-  },
-  {
     "title": "Quickstart & Everyday Workflow",
-    "chapter": "02",
-    "section": "Fundamentals",
+    "chapter": "Quickstart",
+    "section": "Getting Started",
     "href": "/docs",
-    "snippet": "Your First .plumb File Save the following as demo.plumb. It declares a speed, records its Gaussian uncertainty in one line, and checks two predictions against the same \\chi^2 budget. <!-- plumb:check -- Run plumb check to see both verdicts. - check consistent evaluates \\chi^2 = ((300 - 305)/10)^2 = 1/4 \\le 4 - compared . - check conflict evaluates \\chi^2 = ((300 - 350)/10)^2 = 25 4 - conflict (declared budget exceeded) . - The command exits with code 0. Both verdicts are completed checks. - The prediction applies to any measurement of demo.speed. Everyday CLI Workflow 1. Format canonically 2. Lock a workspace (plumb.lock) Whenever your workspace has .plumb files and/or external JSON data files (artifact ... from \"...\"), generate or verify plumb.lock: If you edit a .plumb module or a data f"
+    "snippet": "In an empty directory, run plumb init and plumb check main.plumb. To start with a different example, pass --template basic data audit lean and choose one of the four names. Check your first theory in 60 seconds Save this as demo.plumb. It compares two predicted speeds with a measurement of 300 km/s and a Gaussian standard deviation of 10 km/s. <!-- plumb:check -- Run plumb check to see both verdicts. Plumb reports compared for 305 km/s ( \\chi^2 = 0.25 ) and conflict declared budget exceeded for 350 km/s ( \\chi^2 = 25 ). Both checks complete successfully. The declared budget is 4. Check your first dataset in 60 seconds Create these three files in an empty folder. This example treats the two readings as independent, each with a Gaussian standard deviation of 10 km/s. obs.csv axes.json analys"
   },
   {
-    "title": "Your First .plumb File",
-    "chapter": "02 · Quickstart",
-    "section": "Fundamentals",
-    "href": "/docs#your-first-plumb-file",
-    "snippet": "Save the following as demo.plumb. It declares a speed, records its Gaussian uncertainty in one line, and checks two predictions against the same \\chi^2 budget. <!-- plumb:check -- Run plumb check to see both verdicts. - check consistent evaluates \\chi^2 = ((300 - 305)/10)^2 = 1/4 \\le 4 - compared . - check conflict evaluates \\chi^2 = ((300 - 350)/10)^2 = 25 4 - conflict (declared budget exceeded) . - The command exits with code 0. Both verdicts are completed checks. - The prediction applies to any measurement of demo.speed."
+    "title": "Check your first theory in 60 seconds",
+    "chapter": "Quickstart",
+    "section": "Getting Started · Quickstart",
+    "href": "/docs#check-your-first-theory-in-60-seconds",
+    "snippet": "Save this as demo.plumb. It compares two predicted speeds with a measurement of 300 km/s and a Gaussian standard deviation of 10 km/s. <!-- plumb:check -- Run plumb check to see both verdicts. Plumb reports compared for 305 km/s ( \\chi^2 = 0.25 ) and conflict declared budget exceeded for 350 km/s ( \\chi^2 = 25 ). Both checks complete successfully. The declared budget is 4."
   },
   {
-    "title": "Everyday CLI Workflow",
-    "chapter": "02 · Quickstart",
-    "section": "Fundamentals",
-    "href": "/docs#everyday-cli-workflow",
-    "snippet": "1. Format canonically 2. Lock a workspace (plumb.lock) Whenever your workspace has .plumb files and/or external JSON data files (artifact ... from \"...\"), generate or verify plumb.lock: If you edit a .plumb module or a data file, plumb lock --check fails with exit code 2 until you deliberately re-run plumb lock (which bumps the module's revision and records supersedes). 3. Check and emit an immutable receipt This writes two files atomically inside runs/attempt-1/: - receipt.json (plumb.receipt/v1) — full machine-readable audit record with digests, verdicts, witnesses, and assumption ledgers. - report.md — human-readable Markdown summary. Plumb refuses to overwrite an existing attempt directory (exit code 2), preserving append-only audit history. 4. Inspect transitive assumptions (plumb tra"
+    "title": "Check your first dataset in 60 seconds",
+    "chapter": "Quickstart",
+    "section": "Getting Started · Quickstart",
+    "href": "/docs#check-your-first-dataset-in-60-seconds",
+    "snippet": "Create these three files in an empty folder. This example treats the two readings as independent, each with a Gaussian standard deviation of 10 km/s. obs.csv axes.json analysis.plumb Run the comparison from that folder. Plumb reports compared with \\chi^2 = 0.5 . The Axes file lists the rows in CSV order and gives each a role, unit and trial number. For your own data, match the row IDs and declare the uncertainty. Use a covariance matrix for correlated errors. Data artifact formats"
   },
   {
-    "title": "The .plumb Language Reference",
-    "chapter": "03",
-    "section": "Language & Semantics",
+    "title": "Plug in your existing Lean 4 proof in 60 seconds",
+    "chapter": "Quickstart",
+    "section": "Getting Started · Quickstart",
+    "href": "/docs#plug-in-your-existing-lean-4-proof-in-60-seconds",
+    "snippet": "Plumb can check Lean proofs of closed rational comparisons. It checks that the proof matches the generated statement, verifies its dependency closure in the Lean kernel, and checks the axioms used. A proof that relies on sorry or an unapproved axiom is blocked. A standalone proof file. Save this as balance.plumb. Run plumb lean goal balance.plumb --claim balance to see the Lean statement. Save the proof term from your theorem (the part after :=) as balance.lean next to the claim. For this example, use the following tactic body. The same sidecar can be a complete module with a theorem named plu"
+  },
+  {
+    "title": "Everyday workflow",
+    "chapter": "Quickstart",
+    "section": "Getting Started · Quickstart",
+    "href": "/docs#everyday-workflow",
+    "snippet": "Use check to run the checks in your file. Use audit to test a theory against the observations and budgets in a library scope. --out writes receipt.json and report.md to a new directory. trace shows the assumptions and biases behind a finding. Omit the check name to see the full trace. If the candidate file declares one theory, audit selects it automatically. For a model comparison, run each model against the same data with matching check names and save each receipt. Then run: Plumb checks that the observations, uncertainties and test conditions match before comparing results. Command Use --- -"
+  },
+  {
+    "title": "Pin inputs for archival or CI",
+    "chapter": "Quickstart",
+    "section": "Getting Started · Quickstart",
+    "href": "/docs#pin-inputs-for-archival-or-ci",
+    "snippet": "For archival or CI, pin the inputs of a shared study from its project folder. lock records source and data files in plumb.lock. --locked verifies those pins for a single check, audit, or parity run. validate verifies the pins and reruns the checks and expectations in the project. Keep the lockfile with the study and regenerate it after intentional changes. A scope defined in your workspace and used as an audit referee must already be locked with its dependencies, even for a live audit or an inline audit ... against .... Embedded std. scopes are already pinned."
+  },
+  {
+    "title": "What Plumb Checks",
+    "chapter": "What Plumb Checks",
+    "section": "Getting Started",
+    "href": "/docs/mental-model",
+    "snippet": "Plumb checks whether a theory's predictions agree with measurements under stated assumptions. It can also check mathematical claims and test whether one set of parameters fits several observations at once. A verdict applies to the observations, assumptions, parameter ranges and acceptance budgets you declare. An unmet prerequisite can block a comparison even when its arithmetic looks straightforward. What a comparison can establish - Model assumptions. A summary derived under a model is an inference. Declare its requirements with conditioned on ... requires .... A comparison can use it only if the theory or an evaluated prediction or rule grants them. - Random noise and worst-case bounds. Use statistical covariance for random noise. Give a systematic with a known maximum shift its own boun"
+  },
+  {
+    "title": "What a comparison can establish",
+    "chapter": "What Plumb Checks",
+    "section": "Getting Started · What Plumb Checks",
+    "href": "/docs/mental-model#what-a-comparison-can-establish",
+    "snippet": "- Model assumptions. A summary derived under a model is an inference. Declare its requirements with conditioned on ... requires .... A comparison can use it only if the theory or an evaluated prediction or rule grants them. - Random noise and worst-case bounds. Use statistical covariance for random noise. Give a systematic with a known maximum shift its own bounded range. - Shared inputs. Declare shared calibration once so its effects can add or cancel. Plumb refuses circular calibration and checks for overlapping data before treating observations as independent. - Joint agreement. Two measure"
+  },
+  {
+    "title": "Where to put your inputs",
+    "chapter": "What Plumb Checks",
+    "section": "Getting Started · What Plumb Checks",
+    "href": "/docs/mental-model#where-to-put-your-inputs",
+    "snippet": "Use .plumb for quantities, assumptions, error models, theories and checks. Keep raw values and covariance matrices in data files when they are too large to write inline. Import published measurements and definitions from std. Use plumb check for your file's own checks and plumb audit to test a theory against a library scope. For a supported claim with an existing Lean 4 proof, use by lean. Use plumb parity to compare likelihoods at fixed points with an external fitter, then plumb audit --witness to check a proposed point. Ordinary checks read your current files. Use plumb.lock with --locked to"
+  },
+  {
+    "title": "Read the guide offline",
+    "chapter": "What Plumb Checks",
+    "section": "Getting Started · What Plumb Checks",
+    "href": "/docs/mental-model#read-the-guide-offline",
+    "snippet": ""
+  },
+  {
+    "title": "Editor & LSP Setup",
+    "chapter": "Editor & LSP Setup",
+    "section": "Getting Started",
+    "href": "/docs/editors",
+    "snippet": "Tree-sitter highlights .plumb files using the grammar from a local checkout. For language-server features, install a Plumb build that includes plumb lsp and put it on your editor's PATH. VS Code, Cursor, Windsurf and VSCodium See the VS Code extension for syntax highlighting, snippets, and plumb lsp integration. Build a local package by running npm ci && npm run package in editors/vscode/, then select Install from VSIX… in the editor's Extensions view. Neovim This recipe uses Neovim 0.11+ APIs and the main branch of nvim-treesitter, which currently requires Neovim 0.12+. Add this to init.lua, set the grammar path, run :TSInstall plumb, and restart Neovim. Helix Add this to languages.toml in your Helix config directory and set the grammar path. In your Helix config directory, create runtime"
+  },
+  {
+    "title": "VS Code, Cursor, Windsurf and VSCodium",
+    "chapter": "Editor & LSP Setup",
+    "section": "Getting Started · Editor & LSP Setup",
+    "href": "/docs/editors#vs-code-cursor-windsurf-and-vscodium",
+    "snippet": "See the VS Code extension for syntax highlighting, snippets, and plumb lsp integration. Build a local package by running npm ci && npm run package in editors/vscode/, then select Install from VSIX… in the editor's Extensions view."
+  },
+  {
+    "title": "Neovim",
+    "chapter": "Editor & LSP Setup",
+    "section": "Getting Started · Editor & LSP Setup",
+    "href": "/docs/editors#neovim",
+    "snippet": "This recipe uses Neovim 0.11+ APIs and the main branch of nvim-treesitter, which currently requires Neovim 0.12+. Add this to init.lua, set the grammar path, run :TSInstall plumb, and restart Neovim."
+  },
+  {
+    "title": "Helix",
+    "chapter": "Editor & LSP Setup",
+    "section": "Getting Started · Editor & LSP Setup",
+    "href": "/docs/editors#helix",
+    "snippet": "Add this to languages.toml in your Helix config directory and set the grammar path. In your Helix config directory, create runtime/grammars/ and runtime/queries/plumb/. Copy editors/tree-sitter-plumb/queries/helix/highlights.scm to runtime/queries/plumb/highlights.scm. To build just Plumb, temporarily set use-grammars = { only = [\"plumb\"] } at the top of languages.toml and run hx --grammar build."
+  },
+  {
+    "title": "Zed",
+    "chapter": "Editor & LSP Setup",
+    "section": "Getting Started · Editor & LSP Setup",
+    "href": "/docs/editors#zed",
+    "snippet": "From your Plumb checkout, run bash editors/zed/setup.sh /plumb-zed to create a local extension pinned to the checked-out commit. In Zed, choose Install Dev Extension in the Extensions view and select that directory. See Zed's dev-extension prerequisites. If Zed needs an explicit path to Plumb, merge this into settings.json."
+  },
+  {
+    "title": "Syntax, Units & Expressions",
+    "chapter": "Syntax & Units",
+    "section": "Language & Data",
     "href": "/docs/language",
     "snippet": "Lexical Rules & Comments - Line comments start with -- and run to the end of the line. - Identifiers use ASCII letters, digits, and (cannot start with a digit). - Qualified names join identifiers with . (e.g., ontology.cold dark matter, std.core.c). - Numbers support integers (42), decimals (73.04), and scientific notation (6.67430e-11). Use inf for infinity. - Always write explicit between a number and an identifier or function call (2 pi, never 2 pi — juxtaposition is rejected as P0107). - Attach unit exponents directly to the unit (2 kpc^2), or parenthesize the whole quantity ((2 kpc)^2). Writing 2 kpc ^ 2 with spaces is rejected (P0109). Imports Place import statements at the top of a file, before any declarations. Workspace modules resolve relative to the workspace root (e.g., import "
   },
   {
     "title": "Lexical Rules & Comments",
-    "chapter": "03 · Language Reference",
-    "section": "Language & Semantics",
+    "chapter": "Syntax & Units",
+    "section": "Language & Data · Syntax & Units",
     "href": "/docs/language#lexical-rules--comments",
-    "snippet": "- Line comments start with -- and run to the end of the line. - Identifiers use ASCII letters, digits, and (cannot start with a digit). - Qualified names join identifiers with . (e.g., ontology.cold dark matter, std.core.c). - Numbers support integers (42), decimals (73.04), and scientific notation (6.67430e-11). Use inf for infinity. - Always write explicit between a number and an identifier or function call (2 pi, never 2 pi — juxtaposition is rejected as P0107). - Attach unit exponents directly to the unit (2 kpc^2), or parenthesize the whole quantity ((2 kpc)^2). Writing 2 kpc ^ 2 with spaces is rejected (P0109)."
+    "snippet": "- Line comments start with -- and run to the end of the line. - Identifiers use ASCII letters, digits, and (cannot start with a digit). - Qualified names join identifiers with . (e.g., ontology.cold dark matter, std.core.c). - Numbers support integers (42), decimals (73.04), and scientific notation (6.67430e-11). Use inf for infinity. - Always write explicit between a number and an identifier or function call (2 pi, never 2 pi — juxtaposition is rejected as P0107). - Attach unit exponents directly to the unit (2 kpc^2), or parenthesize the whole quantity ((2 kpc)^2). Writing 2 kpc ^ 2 with spa"
   },
   {
     "title": "Imports",
-    "chapter": "03 · Language Reference",
-    "section": "Language & Semantics",
+    "chapter": "Syntax & Units",
+    "section": "Language & Data · Syntax & Units",
     "href": "/docs/language#imports",
-    "snippet": "Place import statements at the top of a file, before any declarations. Workspace modules resolve relative to the workspace root (e.g., import helpers.models loads helpers/models.plumb). Standard library modules always begin with std. and cannot be shadowed by workspace files. - Imports are transitive and diamond-safe (if module C imports B which imports A, C sees A's exports, and importing both A and B deduplicates cleanly without P0121). - Selective imports accept simple and dotted names. Each selection also loads the declarations it depends on. An alias after as is a single identifier. - Importing a module makes its declarations available. Reference upstream checks through derived from or scope ... after to make their results prerequisites."
+    "snippet": "Place import statements at the top of a file, before any declarations. Workspace modules resolve relative to the workspace root (e.g., import helpers.models loads helpers/models.plumb). Standard library modules always begin with std. and cannot be shadowed by workspace files. - Imports are transitive and diamond-safe (if module C imports B which imports A, C sees A's exports, and importing both A and B deduplicates cleanly without P0121). - Selective imports accept simple and dotted names. Each selection also loads the declarations it depends on. References to parameters and binders resolve in"
   },
   {
     "title": "Built-In Units (Closed Table)",
-    "chapter": "03 · Language Reference",
-    "section": "Language & Semantics",
+    "chapter": "Syntax & Units",
+    "section": "Language & Data · Syntax & Units",
     "href": "/docs/language#built-in-units-closed-table",
-    "snippet": "Plumb accepts the unit symbols in this table. For a prefix absent from the table, write the scale explicitly, such as 1e-12 s for a picosecond. Dimension Allowed unit symbols --- --- Dimensionless 1 (use Dimensionless in type annotations) Length m, cm, mm, km, um, nm, fm, AU, pc, kpc, Mpc Time s, ms, us, ns, d (86400 s), yr (Julian year, 31557600 s), Gyr (a billion Julian years) Frequency Hz, kHz, MHz, GHz Mass kg, g, Msun Energy J, erg, eV, meV, keV, MeV, GeV, TeV Force / Power / Pressure N, W, Pa Area / Cross-section barn, mbarn, ubarn, nbarn, pbarn, fbarn Spectral flux density Jy, mJy, kJy Electromagnetism A, C, V, Ohm, T, gauss Amount mol Magnitude mag Temperature K, mK Angle arcsec, mas, uas, deg (3600 arcsec), rad (648000 / pi arcsec) Join compound unit symbols without spaces, as in "
+    "snippet": "Plumb accepts the unit symbols in this table. For a prefix absent from the table, write the scale explicitly, such as 1e-12 s for a picosecond. Dimension Allowed unit symbols --- --- Dimensionless 1 (use Dimensionless in type annotations) Length m, cm, mm, km, um, nm, fm, AU, pc, kpc, Mpc Time s, ms, us, ns, d (86400 s), yr (Julian year, 31557600 s), Gyr (a billion Julian years) Frequency Hz, kHz, MHz, GHz Mass kg, g, Msun Energy J, erg, eV, meV, keV, MeV, GeV, TeV Force / Power / Pressure N, W, Pa Area / Cross-section barn, mbarn, ubarn, nbarn, pbarn, fbarn Spectral flux density Jy, mJy, kJy "
+  },
+  {
+    "title": "Expressions, Built-In Functions & Control Forms",
+    "chapter": "Syntax & Units",
+    "section": "Language & Data · Syntax & Units",
+    "href": "/docs/language#expressions-built-in-functions--control-forms",
+    "snippet": "- Elementary functions: - abs(x), sqrt(x), min(a, b), max(a, b), mod(a, b) - exp(x), ln(x), log10(x), sinh(x), cosh(x), tanh(x) (Dimensionless - Dimensionless) - sin(a), cos(a), tan(a) (Angle - Dimensionless; pass a dimensionless phase as sin(p 1 rad)) - atan(x), asin(x), acos(x) (Dimensionless - Angle; divide by 1 rad for a dimensionless radian count) - Local lexical bindings: let y = e in b (nonrecursive; e resolves in the outer scope, b in the extended scope, shared within the same evaluation environment). - Piecewise expressions: if p then a else b (mandatory else; p must be a comparison/b"
   },
   {
     "title": "Declarations",
-    "chapter": "03 · Language Reference",
-    "section": "Language & Semantics",
-    "href": "/docs/language#declarations",
+    "chapter": "Declarations",
+    "section": "Language & Data",
+    "href": "/docs/declarations",
     "snippet": "convention — Exact Adopted Constants Conventions are exact point values (no uncertainty propagated). Use measurement for a measured quantity and inference for an adjusted constant. In std.core, m e codata2022 and G codata2022 carry their published marginal uncertainties and input lineage. To convert Planck lengths to metres, derive the length from \\sqrt{\\hbar G/c^3} and propagate the uncertainty in G . assumption — Typed Epistemic Premises Each assumption has one of five kinds. - PhysicalOntology — postulates physical entities or couplings (forbidden on raw measurement!) - RegimeApproximation — validity regime (flat FLRW, weak field, low redshift, etc.) - CalibrationAndInstrument — telescope/detector/anchor calibration model - StatisticalModel — likelihood or error distribution assumption "
   },
   {
+    "title": "convention — Exact Adopted Constants",
+    "chapter": "Declarations",
+    "section": "Language & Data · Declarations",
+    "href": "/docs/declarations#convention--exact-adopted-constants",
+    "snippet": "Conventions are exact point values (no uncertainty propagated). Use measurement for a measured quantity and inference for an adjusted constant. In std.core, m e codata2022 and G codata2022 carry their published marginal uncertainties and input lineage. To convert Planck lengths to metres, derive the length from \\sqrt{\\hbar G/c^3} and propagate the uncertainty in G ."
+  },
+  {
+    "title": "assumption — Typed Epistemic Premises",
+    "chapter": "Declarations",
+    "section": "Language & Data · Declarations",
+    "href": "/docs/declarations#assumption--typed-epistemic-premises",
+    "snippet": "Each assumption has one of five kinds. - PhysicalOntology — postulates physical entities or couplings (forbidden on raw measurement!) - RegimeApproximation — validity regime (flat FLRW, weak field, low redshift, etc.) - CalibrationAndInstrument — telescope/detector/anchor calibration model - StatisticalModel — likelihood or error distribution assumption - MathematicalPremise — mathematical regularity or remainder premise Use assumptions <Kind { ... } to group assumptions of one kind. Each entry keeps its full name and can carry a short description."
+  },
+  {
+    "title": "artifact and Inline table",
+    "chapter": "Declarations",
+    "section": "Language & Data · Declarations",
+    "href": "/docs/declarations#artifact-and-inline-table",
+    "snippet": "External raw data files (Axes, Table, Matrix, CSV, FITS), finite table folds, and inline table declarations are documented in Data Artifacts."
+  },
+  {
+    "title": "role — What a Quantity Is",
+    "chapter": "Declarations",
+    "section": "Language & Data · Declarations",
+    "href": "/docs/declarations#role--what-a-quantity-is",
+    "snippet": "A role identifies a measurable quantity by name. For example, D M/r d and D H/r d are distinct roles with the same dimension. Observables record roles. Predictions and rules produce them. A role has an optional unit and description and defaults to Dimensionless. roles <prefix { ... } adds the prefix to each entry, giving bao.d m over r d and bao.d h over r d above. An imported role keeps its identity under aliases. Use plumb doc std to find roles in the standard library."
+  },
+  {
+    "title": "nuisance and Top-Level bounded",
+    "chapter": "Declarations",
+    "section": "Language & Data · Declarations",
+    "href": "/docs/declarations#nuisance-and-top-level-bounded",
+    "snippet": ""
+  },
+  {
+    "title": "measurement, inference, and prediction",
+    "chapter": "Declarations",
+    "section": "Language & Data · Declarations",
+    "href": "/docs/declarations#measurement-inference-and-prediction",
+    "snippet": "All three declare observables with shape <role , <role as <unit , or Vector[<axes artifact , <unit ]: - <role takes its unit from the declared role. <role as <unit states the unit, which may be any unit of the role's dimension (a Mpc role recorded in kpc); another dimension is P0301. - Vector[<axes artifact , <unit ] has one row per item of the axis manifest, and every row names its own declared role. - measurement : Raw empirical data. Cannot carry PhysicalOntology assumptions (P0322). - inference : Model-conditioned or derived summary. May carry PhysicalOntology via conditioned on ... requir"
+  },
+  {
+    "title": "def — Pure Functions & Expressions",
+    "chapter": "Declarations",
+    "section": "Language & Data · Declarations",
+    "href": "/docs/declarations#def--pure-functions--expressions",
+    "snippet": "A user declaration with a built-in name, such as def range, shadows the built-in in its lexical scope. Supported expression forms: - Arithmetic: +, -, , /, ^, unary - - Comparisons & logic: ==, !=, <, <=, , =, and, or, not - Built-in constants & math: pi, inf, ones, sqrt(x), abs(x), exp(x), ln(x), log10(x) - Indexing: my table[\"col name\"] - Binders & aggregations: integral(u in range(a, b), body), sum(row in my table, body), prod(...), let x = e1 in e2, if cond then e1 else e2 Circular functions take an angle. For example, sin(90 deg) is exactly 1, and one degree equals 3600 arcseconds. tan(a)"
+  },
+  {
+    "title": "theory — Parameters, Assumptions, Definitions, and extends",
+    "chapter": "Declarations",
+    "section": "Language & Data · Declarations",
+    "href": "/docs/declarations#theory--parameters-assumptions-definitions-and-extends",
+    "snippet": "- Declare a free parameter as name or name: Unit. Give it a default box with name in [lo, hi] for dimensionless values or name in [lo, hi] Unit for a shared unit. A consistency graph comparison uses the default box when it has no explicit at binding for that parameter. - assume <assumption , ... lists the premises the theory itself vouches for. - def members are functions and constants of the theory. A theory may extend another: The child inherits the parent's parameters, definitions, assumptions, and predictions. A replacement keeps the inherited member's argument count and dimension (P0301)."
+  },
+  {
+    "title": "predict — From a Theory to Roles",
+    "chapter": "Declarations",
+    "section": "Language & Data · Declarations",
+    "href": "/docs/declarations#predict--from-a-theory-to-roles",
+    "snippet": "Write predict <role = <expression inside a theory to supply a value for that role. A named group can predict several roles together. - Every target is a declared role, every arm is labelled with one target (by its full path or its last segment), and every target has exactly one arm (P0302, P0121). - An arm's body has the dimension of its role (P0301). - A binder takes the row's coordinate of the same name (a lone binder takes the row's only coordinate); any other binder takes the at binding of that name. - An arm may read a sibling role by its last segment or full path, as a value or applied t"
+  },
+  {
+    "title": "rule — Reviewed Role-to-Role Maps",
+    "chapter": "Declarations",
+    "section": "Language & Data · Declarations",
+    "href": "/docs/declarations#rule--reviewed-role-to-role-maps",
+    "snippet": "A rule derives roles from other roles independently of the theory. requires lists premises that must already hold. grants lists premises the rule contributes when applied. A rule can limit its numeric domain with one or more valid when clauses after requires and grants. Each clause compares a declared input role to a numeric literal of the same dimension. For a dimensionless input, valid when mod(input, 1) == 0 requires an exact integer. A continuous interval containing nonintegers fails this guard. For example, a rule with a lifetime input can specify a closed interval: Plumb checks the input"
+  },
+  {
+    "title": "condition",
+    "chapter": "Declarations",
+    "section": "Language & Data · Declarations",
+    "href": "/docs/declarations#condition",
+    "snippet": ""
+  },
+  {
+    "title": "claim and compare",
+    "chapter": "Declarations",
+    "section": "Language & Data · Declarations",
+    "href": "/docs/declarations#claim-and-compare",
+    "snippet": "claim verifies pure mathematical, symbolic, quadrature, scaling, or Lean-certified statements: Claims can also test theory-condition correspondence (T supports cond(...) / T conflicts cond(...)), supply explicit witness x = ..., and declare assuming .... compare tests one or more observables against a model: a theory (each observed role is produced by the theory's one prediction onto it, or by a chain of rules), a named prediction group (which must target every observed role), another observable obs1 obs2, or a condition: Supported accept budgets include chi2 <= B, chi2 < B, and abs(pull) <= B"
+  },
+  {
+    "title": "scope — Grouping, Sequential Gating (after), and open Phenomena",
+    "chapter": "Declarations",
+    "section": "Language & Data · Declarations",
+    "href": "/docs/declarations#scope--grouping-sequential-gating-after-and-open-phenomena",
+    "snippet": "If first check does not pass (Blocked, Conflict, NonIdentifiable, Unresolved, etc.), second check is automatically gated as Blocked(BlockedByUpstream). A referee can freeze observations, acceptance budgets, and audit policies before selecting a theory. A block can depend on a structural claim or another block in the same scope. In a multi-observation block, obs.chi2 names the score for that observation and chi2 names the joint score. For a single published limit or interval, write check endpoint: observation by exclusion contour. Its published endpoints supply the acceptance criterion. Plumb c"
+  },
+  {
+    "title": "Data Artifacts & Tables",
+    "chapter": "Data Artifacts",
+    "section": "Language & Data",
+    "href": "/docs/data-artifacts",
+    "snippet": "artifact — External Raw Data Files Give each external file a path relative to the project folder. Use Axes to name the rows, CSV or Table for values, and CSV or Matrix for covariance. Start with the three-file CSV example. Strict JSON Schemas for Data Artifacts JSON artifacts reject duplicate keys and unknown fields. An optional \" schema\" string enables editor completion and validation. Use the schema for Axes, Table, or Matrix. Write numbers in tables and matrices as finite JSON numbers or exact strings such as \"67.4\" and \"1/3\". Plumb parses both forms exactly. A Table or Matrix can supply axis manifest sha256 to verify the exact bytes of its Axes file. Omit it to bind the data to the declared Axes automatically. Plumb still checks row labels and order. In a matrix, list any nuisances alr"
+  },
+  {
+    "title": "artifact — External Raw Data Files",
+    "chapter": "Data Artifacts",
+    "section": "Language & Data · Data Artifacts",
+    "href": "/docs/data-artifacts#artifact--external-raw-data-files",
+    "snippet": "Give each external file a path relative to the project folder. Use Axes to name the rows, CSV or Table for values, and CSV or Matrix for covariance. Start with the three-file CSV example. Strict JSON Schemas for Data Artifacts JSON artifacts reject duplicate keys and unknown fields. An optional \" schema\" string enables editor completion and validation. Use the schema for Axes, Table, or Matrix. Write numbers in tables and matrices as finite JSON numbers or exact strings such as \"67.4\" and \"1/3\". Plumb parses both forms exactly. A Table or Matrix can supply axis manifest sha256 to verify the ex"
+  },
+  {
+    "title": "Strict JSON Schemas for Data Artifacts",
+    "chapter": "Data Artifacts",
+    "section": "Language & Data · Data Artifacts",
+    "href": "/docs/data-artifacts#strict-json-schemas-for-data-artifacts",
+    "snippet": "JSON artifacts reject duplicate keys and unknown fields. An optional \" schema\" string enables editor completion and validation. Use the schema for Axes, Table, or Matrix. Write numbers in tables and matrices as finite JSON numbers or exact strings such as \"67.4\" and \"1/3\". Plumb parses both forms exactly. A Table or Matrix can supply axis manifest sha256 to verify the exact bytes of its Axes file. Omit it to bind the data to the declared Axes automatically. Plumb still checks row labels and order. In a matrix, list any nuisances already included in the covariance under includes. Leave the fiel"
+  },
+  {
+    "title": "Finite Artifact Sums and Products",
+    "chapter": "Data Artifacts",
+    "section": "Language & Data · Data Artifacts",
+    "href": "/docs/data-artifacts#finite-artifact-sums-and-products",
+    "snippet": "An exact rational or interval enclosure claim can fold over the rows of a Table artifact with sum or prod. Inline table folds also evaluate inside def and predict bodies. Declare one unit per column in the artifact type, in the JSON columns order. For the z and m B columns above, write Table[Dimensionless, mag]. The column units are declarations supplied by the author from the data release. The numeric JSON contains no column units to check them against. Each cell is scaled by its declared column unit. A vector observable on the same manifest can read a column in its value expression, for exam"
+  },
+  {
+    "title": "Inline table — Small Tables Directly in .plumb",
+    "chapter": "Data Artifacts",
+    "section": "Language & Data · Data Artifacts",
+    "href": "/docs/data-artifacts#inline-table--small-tables-directly-in-plumb",
+    "snippet": "For small symbolic or exact rational tables (e.g., particle quantum numbers), you can declare an inline table:"
+  },
+  {
     "title": "Uncertainties, Biases & Selection",
-    "chapter": "04",
-    "section": "Language & Semantics",
+    "chapter": "Uncertainties & Selection",
+    "section": "Physics & Modeling",
     "href": "/docs/biases-and-errors",
     "snippet": "Every observable in Plumb carries an explicit affine forward model from physical truth to recorded numbers: x = \\mu + A\\epsilon + S u + W \\delta - \\mu is the central value (after any deterministic transform). - A\\epsilon is independent statistical noise (noise gaussian(...)). - S u are shared Gaussian nuisances (nuisance attached via shared ... along ...). - W \\delta are deterministic bounded systematics (bounded attached inline or via top-level shared ... along ...). Published centres and fixed covariates A published centre or event count can be recorded with value alone. To score it statistically, declare the applicable uncertainty model. A shared or bounded term can supply the entire declared uncertainty. When a comparison reads a bare empirical centre on either side, including through "
   },
   {
     "title": "Published centres and fixed covariates",
-    "chapter": "04 · Uncertainties, Biases & Selection",
-    "section": "Language & Semantics",
+    "chapter": "Uncertainties & Selection",
+    "section": "Physics & Modeling · Uncertainties & Selection",
     "href": "/docs/biases-and-errors#published-centres-and-fixed-covariates",
-    "snippet": "A published centre or event count can be recorded with value alone. To score it statistically, declare the applicable uncertainty model. A shared or bounded term can supply the entire declared uncertainty. When a comparison reads a bare empirical centre on either side, including through a derived value, Plumb reports blocked unspecified uncertainty and names the source. Adding Gaussian noise downstream leaves that source unresolved. When a definition transforms an observable, pass the observable as an argument, for example value normalize(reading). This carries its uncertainty through the calculation. When a scalar or vector is a fixed input for a particular test, state the premise at its declaration. For example, a test may use the tabulated ordinates of a published likelihood scan exactl"
+    "snippet": "A published centre or event count can be recorded with value alone. To score it statistically, declare the applicable uncertainty model. A shared or bounded term can supply the entire declared uncertainty. When a comparison reads a bare empirical centre on either side, including through a derived value, Plumb reports blocked unspecified uncertainty and names the source. Adding Gaussian noise downstream leaves that source unresolved. When a definition transforms an observable, pass the observable as an argument, for example value normalize(reading). This carries its uncertainty through the calc"
   },
   {
     "title": "Two-sided published intervals",
-    "chapter": "04 · Uncertainties, Biases & Selection",
-    "section": "Language & Semantics",
+    "chapter": "Uncertainties & Selection",
+    "section": "Physics & Modeling · Uncertainties & Selection",
     "href": "/docs/biases-and-errors#two-sided-published-intervals",
-    "snippet": "Use published interval when a source supplies both scalar endpoints, the interval level, and its statistical construction. Express the endpoints in the observable's physical dimension and the level as a fraction strictly between zero and one. Give the construction a StatisticalModel name. For a confidence interval, describe how the source established coverage. For a credible interval, state its prior and posterior construction. A likelihood-profile quantile can be reported in the source's own terms. A quoted pair of asymmetric errors alone does not specify any of these constructions. <!-- plumb:check -- A source may also supply a value within the interval. Both endpoints are included at their declared precision. The checker compares one scalar prediction with one published set. A bounded s"
+    "snippet": "Use published interval when a source supplies both scalar endpoints, the interval level, and its statistical construction. Express the endpoints in the observable's physical dimension and the level as a fraction strictly between zero and one. Give the construction a StatisticalModel name. For a confidence interval, describe how the source established coverage. For a credible interval, state its prior and posterior construction. A likelihood-profile quantile can be reported in the source's own terms. A quoted pair of asymmetric errors alone does not specify any of these constructions. <!-- plum"
   },
   {
-    "title": "Rule 1: Deterministic Bounds Never Enter Statistical Covariance (P0312)",
-    "chapter": "04 · Uncertainties, Biases & Selection",
-    "section": "Language & Semantics",
-    "href": "/docs/biases-and-errors#rule-1-deterministic-bounds-never-enter-statistical-covariance-p0312",
-    "snippet": "If a systematic error only has a worst-case limit (\"this calibration drift is at most \\pm 0.02\\text{ mag} \"), it is not a Gaussian random variable. Plumb forbids placing a bounded symbol inside a gaussian(...) covariance (P0312). Instead: - Use gaussian ldlt when there are no bounded systematics (only statistical noise + shared Gaussian nuisances). - Use bounded gaussian (or consistency graph) when bounded systematics are present. Plumb evaluates the exact best-case and worst-case \\chi^2 across the bounded box: - If every point in the box satisfies the budget - compared . - If no point in the box satisfies the budget - conflict . - If the box straddles the budget (some systematic shifts pass, others fail) - systematics limited , naming the exact limited by systematic(s)!"
+    "title": "Keep worst-case bounds separate from statistical covariance",
+    "chapter": "Uncertainties & Selection",
+    "section": "Physics & Modeling · Uncertainties & Selection",
+    "href": "/docs/biases-and-errors#keep-worst-case-bounds-separate-from-statistical-covariance",
+    "snippet": "A calibration drift bounded by \\pm 0.02\\text{ mag} gives a range of possible shifts. Put it in bounded. Plumb reports P0312 if a Gaussian covariance includes a bounded systematic. Use gaussian ldlt for Gaussian errors alone. Use bounded gaussian or consistency graph when the comparison includes bounded shifts. At a fixed prediction, bounded gaussian reports the following verdicts. - compared means the budget holds throughout the allowed range of shifts. - conflict means no allowed shift meets the budget. - systematics limited means the verdict depends on the shift. The finding names the releva"
   },
   {
-    "title": "Rule 2: Shared biases pool coherently and cancel exactly",
-    "chapter": "04 · Uncertainties, Biases & Selection",
-    "section": "Language & Semantics",
-    "href": "/docs/biases-and-errors#rule-2-shared-biases-pool-coherently-and-cancel-exactly",
-    "snippet": "Plumb tracks every shared nuisance and top-level bounded systematic by its canonical defining symbol (even across module imports and as aliases). - When combining two measurements jointly (compare obs a, obs b theory): Shared Gaussian nuisances add the full rank-1 cross-covariance \\sigma^2 S S^T across both blocks (including off-diagonal terms!). Shared bounded systematics share one single \\delta coordinate across both observables. - When differencing two measurements (inference diff ... value obs b - obs a or compare obs b obs a): Their response vectors subtract! If both carry shared zp phot along 1 and shared ceph metal sys along 1, then 1 - 1 = 0 : both shared systematics cancel completely and exactly . This runnable example uses two synthetic Cepheid magnitudes and locally declared bia"
+    "title": "Give shared biases one identity",
+    "chapter": "Uncertainties & Selection",
+    "section": "Physics & Modeling · Uncertainties & Selection",
+    "href": "/docs/biases-and-errors#give-shared-biases-one-identity",
+    "snippet": "Declare each shared nuisance or bounded systematic once. Imports and aliases retain its identity. - When combining two measurements jointly (compare obs a, obs b theory): Shared Gaussian nuisances add the full rank-1 cross-covariance \\sigma^2 S S^T across both blocks (including off-diagonal terms!). Shared bounded systematics share one single \\delta coordinate across both observables. - When differencing two measurements (inference diff ... value obs b - obs a or compare obs b obs a): Their response vectors subtract! If both carry shared zp phot along 1 and shared ceph metal sys along 1, then "
   },
   {
-    "title": "Rule 3: Never double-count nuisances (includes vs shared)",
-    "chapter": "04 · Uncertainties, Biases & Selection",
-    "section": "Language & Semantics",
-    "href": "/docs/biases-and-errors#rule-3-never-double-count-nuisances-includes-vs-shared",
-    "snippet": "Sometimes a published covariance matrix already marginalizes over a calibration nuisance. Declare that on the matrix artifact (and/or inside the JSON matrix's \"includes\" array): Plumb then enforces two automatic protections: 1. Same observable (P0315): Declaring shared zp cal on an observable whose covariance already includes zp cal is a compile-time error. 2. Cross-observable (UnknownDatasetDependence): Combining, stacking, or directly comparing Observable A (whose covariance includes zp cal, hiding its sensitivity vector) with Observable B (which either shared zp cal or also includes zp cal) is refused because the cross-covariance between A and B cannot be reconstructed. To combine them honestly, use statistical-only covariances plus explicit shared zp cal along ... on both!"
+    "title": "Count each nuisance once",
+    "chapter": "Uncertainties & Selection",
+    "section": "Physics & Modeling · Uncertainties & Selection",
+    "href": "/docs/biases-and-errors#count-each-nuisance-once",
+    "snippet": "Sometimes a published covariance matrix already marginalizes over a calibration nuisance. Declare that on the matrix artifact (and/or inside the JSON matrix's \"includes\" array): Plumb reports P0315 if the observable also declares shared zp cal. A comparison with another observable affected by that nuisance can be blocked unknown dataset dependence because the published covariance leaves the cross-covariance unknown. To combine the observables, supply the statistical covariance and declare the shared response on both."
   },
   {
-    "title": "Rule 4: Selection stages — Covariate Masks vs Outcome Truncation",
-    "chapter": "04 · Uncertainties, Biases & Selection",
-    "section": "Language & Semantics",
-    "href": "/docs/biases-and-errors#rule-4-selection-stages--covariate-masks-vs-outcome-truncation",
-    "snippet": "Plumb enforces stage ordering and distinguishes two kinds of row selection: 1. Covariate mask (select mask covariate <expr ): Drops rows based only on independent covariates (e.g., R 2 kpc or z < 1.5). Safe for Gaussian likelihoods — unless the mask secretly reads the measured outcome column (directly, through a def, or through an aliased table file), in which case Plumb detects the leak and refuses with UnconsumedBias! 2. Outcome truncation (select truncate observed <expr ): Drops rows based on the noisy measured value itself (e.g., Malmquist magnitude cut x < 24.5 mag). A plain Gaussian likelihood (gaussian ldlt / bounded gaussian) cannot ignore outcome truncation and refuses with Blocked(UnconsumedBias)."
+    "title": "Use a likelihood that accounts for selection on outcomes",
+    "chapter": "Uncertainties & Selection",
+    "section": "Physics & Modeling · Uncertainties & Selection",
+    "href": "/docs/biases-and-errors#use-a-likelihood-that-accounts-for-selection-on-outcomes",
+    "snippet": "select mask covariate <expr selects rows by an independent variable such as redshift. select truncate observed <expr selects by the measured outcome, such as a magnitude cut. Plumb refuses with blocked unconsumed bias when a plain Gaussian comparison faces outcome truncation or a covariate mask reads the measured outcome. Stage order matters. A shift applied before an outcome cut may change which rows survive."
   },
   {
     "title": "Correlations between observations",
-    "chapter": "04 · Uncertainties, Biases & Selection",
-    "section": "Language & Semantics",
+    "chapter": "Uncertainties & Selection",
+    "section": "Physics & Modeling · Uncertainties & Selection",
     "href": "/docs/biases-and-errors#correlations-between-observations",
-    "snippet": "Declare the cross-covariance when comparing two observations from a shared release or posterior. The checker matches selected rows against the matrix axes by release and row ID. A full covariance must also agree with each observation's own statistical covariance on the rows it covers. The assembled joint statistical covariance must be positive definite. A repeated data row still blocks the comparison. For two scalars, the covariance may be a quantity in the product of their units. A covariance between a speed per distance and a distance therefore has units of speed. Declare the source and conditioning premises of that covariance with assuming. When comparing two observables directly, the residual is their difference. For scalars in one unit its statistical variance is V a+V b-2C {ab} . For"
+    "snippet": "Declare the cross-covariance when comparing two observations from a shared release or posterior. The checker matches selected rows against the matrix axes by release and row ID. A full covariance must also agree with each observation's own statistical covariance on the rows it covers. The assembled joint statistical covariance must be positive definite. A repeated data row still blocks the comparison. For two scalars, the covariance may be a quantity in the product of their units. A covariance between a speed per distance and a distance therefore has units of speed. Declare the source and cond"
   },
   {
-    "title": "Stacking Modules, Lineage & Indirect Contradictions",
-    "chapter": "05",
-    "section": "Language & Semantics",
+    "title": "Stacking Modules, Lineage & Joint Conflicts",
+    "chapter": "Composition & Ladders",
+    "section": "Physics & Modeling",
     "href": "/docs/composition-and-ladders",
     "snippet": "Plumb is built so scientific knowledge stacks cleanly across modules — just like theorems stack in a proof assistant. Compositional Stacking Across Modules A module can import verified upstream modules, reuse their constants, formulas, assumptions, shared systematics, and observables, and stack new derived observables or comparisons on top: - Affine observable stacking: Write value obs b - obs a or value 2 obs a + obs b. Plumb automatically propagates noise covariances, pools or cancels shared nuisances and bounded systematics, and inherits every upstream assumption and valid when premise. - Explicit lineage (derived from): When a published summary (like SH0ES shoes 2022 h0) was inferred from earlier rungs (shoes 2022 mb0, shoes hubble flow aB, ngc4258 maser, lmc deb), declare derived from"
   },
   {
     "title": "Compositional Stacking Across Modules",
-    "chapter": "05 · Composition & Ladders",
-    "section": "Language & Semantics",
+    "chapter": "Composition & Ladders",
+    "section": "Physics & Modeling · Composition & Ladders",
     "href": "/docs/composition-and-ladders#compositional-stacking-across-modules",
-    "snippet": "A module can import verified upstream modules, reuse their constants, formulas, assumptions, shared systematics, and observables, and stack new derived observables or comparisons on top: - Affine observable stacking: Write value obs b - obs a or value 2 obs a + obs b. Plumb automatically propagates noise covariances, pools or cancels shared nuisances and bounded systematics, and inherits every upstream assumption and valid when premise. - Explicit lineage (derived from): When a published summary (like SH0ES shoes 2022 h0) was inferred from earlier rungs (shoes 2022 mb0, shoes hubble flow aB, ngc4258 maser, lmc deb), declare derived from .... Plumb transitively collects every upstream assumption into the finding's AssumptionLedger and blocks downstream checks if an upstream check failed or "
+    "snippet": "A module can import verified upstream modules, reuse their constants, formulas, assumptions, shared systematics, and observables, and stack new derived observables or comparisons on top: - Affine observable stacking: Write value obs b - obs a or value 2 obs a + obs b. Plumb automatically propagates noise covariances, pools or cancels shared nuisances and bounded systematics, and inherits every upstream assumption and valid when premise. - Explicit lineage (derived from): When a published summary (like SH0ES shoes 2022 h0) was inferred from earlier rungs (shoes 2022 mb0, shoes hubble flow aB, n"
   },
   {
     "title": "Roles Connect Models to Data",
-    "chapter": "05 · Composition & Ladders",
-    "section": "Language & Semantics",
+    "chapter": "Composition & Ladders",
+    "section": "Physics & Modeling · Composition & Ladders",
     "href": "/docs/composition-and-ladders#roles-connect-models-to-data",
-    "snippet": "A theory's prediction applies to every record of the role it targets. Declare a new record with that role to compare it against the same theory. Chaining rules to reach a role Plumb can chain up to six rules from the roles a theory predicts to the role a check needs. The ledger includes each applied rule's grants, and bridge id records the chain. Here two rules derive the product H 0 r d from the expansion rate and excess radiation. <!-- plumb:check -- A prediction of the theory always outranks a rule; two rules that both reach the role are refused as ambiguous bridge, and a cycle of rules is P0330. Inheritance: Variants That Face Their Consequences theory Child extends Parent inherits parameters, definitions, assumptions, and predictions. An inherited prediction reads the child's version "
+    "snippet": "A theory's prediction applies to every record of the role it targets. Declare a new record with that role to compare it against the same theory. Chaining rules to reach a role Plumb can chain up to six rules from the roles a theory predicts to the role a check needs. The ledger includes each applied rule's grants, and bridge id records the chain. Here two rules derive the product H 0 r d from the expansion rate and excess radiation. <!-- plumb:check -- A prediction of the theory always outranks a rule; two rules that both reach the role are refused as ambiguous bridge, and a cycle of rules is "
   },
   {
-    "title": "Automatic Graph Protections",
-    "chapter": "05 · Composition & Ladders",
-    "section": "Language & Semantics",
-    "href": "/docs/composition-and-ladders#automatic-graph-protections",
-    "snippet": "Before running statistics, Plumb builds a unified dependency graph across all loaded modules and enforces three strict guards: 1. Structural Cycles (P0330) Imports, defs, conventions, theories (including extends), predictions, rules, observables, derived from, invariant claim targets, and scope ... after dependencies must form a DAG. Any loop — direct or spanning multiple files — is rejected at check time with P0330. 2. Circular Calibration (CircularCalibration) You cannot test a theory or observable against data that already fed into the model side. Plumb traces every underlying data leaf (exact content SHA-256 + column for tables, or defining symbol origin for literal observables) on both the observed side and the model side. If they overlap (for example, comparing cal anchor against a p"
+    "title": "Chaining rules to reach a role",
+    "chapter": "Composition & Ladders",
+    "section": "Physics & Modeling · Composition & Ladders",
+    "href": "/docs/composition-and-ladders#chaining-rules-to-reach-a-role",
+    "snippet": "Plumb can chain up to six rules from the roles a theory predicts to the role a check needs. The ledger includes each applied rule's grants, and bridge id records the chain. Here two rules derive the product H 0 r d from the expansion rate and excess radiation. <!-- plumb:check -- A prediction of the theory always outranks a rule; two rules that both reach the role are refused as ambiguous bridge, and a cycle of rules is P0330."
   },
   {
-    "title": "Indirect Contradictions & Minimal Conflict Cores (consistency_graph)",
-    "chapter": "05 · Composition & Ladders",
-    "section": "Language & Semantics",
-    "href": "/docs/composition-and-ladders#indirect-contradictions--minimal-conflict-cores-consistency_graph",
-    "snippet": "When testing a network of measurements against a multi-parameter theory over a compact parameter box (at p in [lo, hi], ...), consistency graph checks whether one single shared parameter point satisfies all measurements simultaneously within the budget: - Feasible - Compared: Plumb finds and certifies a concrete witness point (p 1, p 2, ...) inside the box whose certified upper bound \\chi^2 {\\text{hi}} \\le \\text{budget} , and records the witness and bounds in the receipt's measures: - chi2 min.lo and chi2 min.hi — two-sided certified enclosure of the minimum joint \\chi^2 over the box (refined past the first feasible witness). - witness.<p , witness.<p .unit, at.<p .unit, and param.<p .lo / param.<p .hi / param.<p .unit — witnesses and surviving parameter ranges converted back to each param"
+    "title": "Inheritance: Variants That Face Their Consequences",
+    "chapter": "Composition & Ladders",
+    "section": "Physics & Modeling · Composition & Ladders",
+    "href": "/docs/composition-and-ladders#inheritance-variants-that-face-their-consequences",
+    "snippet": "theory Child extends Parent inherits parameters, definitions, assumptions, and predictions. An inherited prediction reads the child's version of each member. Replacing a member the prediction reads clears its inherited assuming premises. <!-- plumb:check -- Declare assume regime.standard inside boosted to run the comparison with the inherited prediction and the new gain."
   },
   {
-    "title": "Verdicts, Receipts & CLI Reference",
-    "chapter": "06",
-    "section": "Verification & Tooling",
+    "title": "Avoid circular dependencies and repeated data",
+    "chapter": "Composition & Ladders",
+    "section": "Physics & Modeling · Composition & Ladders",
+    "href": "/docs/composition-and-ladders#avoid-circular-dependencies-and-repeated-data",
+    "snippet": "Keep dependencies acyclic Imports, definitions, theories, rules, lineage and check prerequisites must have a starting point. A loop within or across files produces P0330. Test against independent data If a prediction draws on the same data as the observation it is tested against, the comparison is blocked circular calibration. In this example, cal self model is derived from cal anchor: <!-- plumb:check -- Account for overlap between observations A joint comparison cannot count the same data twice. Copying a data file under a new name preserves its identity. A ladder summary and an anchor it us"
+  },
+  {
+    "title": "Keep dependencies acyclic",
+    "chapter": "Composition & Ladders",
+    "section": "Physics & Modeling · Composition & Ladders",
+    "href": "/docs/composition-and-ladders#keep-dependencies-acyclic",
+    "snippet": "Imports, definitions, theories, rules, lineage and check prerequisites must have a starting point. A loop within or across files produces P0330."
+  },
+  {
+    "title": "Test against independent data",
+    "chapter": "Composition & Ladders",
+    "section": "Physics & Modeling · Composition & Ladders",
+    "href": "/docs/composition-and-ladders#test-against-independent-data",
+    "snippet": "If a prediction draws on the same data as the observation it is tested against, the comparison is blocked circular calibration. In this example, cal self model is derived from cal anchor: <!-- plumb:check --"
+  },
+  {
+    "title": "Account for overlap between observations",
+    "chapter": "Composition & Ladders",
+    "section": "Physics & Modeling · Composition & Ladders",
+    "href": "/docs/composition-and-ladders#account-for-overlap-between-observations",
+    "snippet": "A joint comparison cannot count the same data twice. Copying a data file under a new name preserves its identity. A ladder summary and an anchor it uses also share inputs. Two marginals from one fit, such as planck 2018 h0 and planck 2018 rd, cannot be treated as independent. The finding blocked unknown dataset dependence flags dependence the comparison has not accounted for."
+  },
+  {
+    "title": "Find conflicts that appear only in joint checks",
+    "chapter": "Composition & Ladders",
+    "section": "Physics & Modeling · Composition & Ladders",
+    "href": "/docs/composition-and-ladders#find-conflicts-that-appear-only-in-joint-checks",
+    "snippet": "Use consistency graph to test whether one point in the parameter box can meet the joint budget. A passing result records a witness in witness.<parameter and certified bounds on the joint minimum in chi2 min.lo and chi2 min.hi. For independent partitions, q dmap.lo and q dmap.hi bound the difference between the joint minimum and the sum of the separate minima. If the lower bound exceeds the budget throughout the box, Plumb reports conflict certified enclosure and looks for minimal conflict cores. A core is a group of observations whose conflict disappears when any member is removed. In the rece"
+  },
+  {
+    "title": "Verdicts, Receipts & Audits",
+    "chapter": "Verdicts & Audits",
+    "section": "Verification & Backends",
     "href": "/docs/verdicts-and-receipts",
-    "snippet": "Plumb reports a disposition for each claim, comparison, and open scope entry. Complete Table of Dispositions & expect Syntax You can assert the expected disposition right inside a claim or compare with expect ... (checked automatically by plumb validate): Disposition / Outcome expect syntax Meaning --- --- --- Evaluated(Compared) expect compared Empirical comparison succeeded and stayed within the acceptance budget. Evaluated(ConditionalResult) expect conditional result Theoretical or mathematical claim certified under its declared assumptions. Evaluated(Conflict) expect conflict exact witness<br expect conflict certified enclosure<br expect conflict declared budget exceeded Proven contradiction (exact point witness, certified enclosure across the full domain/box, or fixed-point budget exc"
+    "snippet": "Plumb reports a verdict for each check and an overall result for an audit. Read a check's verdict Use expect ... in a claim or compare to record its intended result. plumb validate verifies those expectations. Verdict expect syntax Meaning --- --- --- Compared expect compared Empirical comparison succeeded and stayed within the acceptance budget. ConditionalResult expect conditional result Theoretical or mathematical claim certified under its declared assumptions. Conflict expect conflict exact witness<br expect conflict certified enclosure<br expect conflict declared budget exceeded Certified conflict (exact point witness, certified enclosure across the full domain/box, or declared budget exceeded at the fixed point). NonIdentifiable expect non identifiable Exact structural degeneracy / u"
   },
   {
-    "title": "Complete Table of Dispositions & expect Syntax",
-    "chapter": "06 · Verdicts, Receipts & CLI",
-    "section": "Verification & Tooling",
-    "href": "/docs/verdicts-and-receipts#complete-table-of-dispositions--expect-syntax",
-    "snippet": "You can assert the expected disposition right inside a claim or compare with expect ... (checked automatically by plumb validate): Disposition / Outcome expect syntax Meaning --- --- --- Evaluated(Compared) expect compared Empirical comparison succeeded and stayed within the acceptance budget. Evaluated(ConditionalResult) expect conditional result Theoretical or mathematical claim certified under its declared assumptions. Evaluated(Conflict) expect conflict exact witness<br expect conflict certified enclosure<br expect conflict declared budget exceeded Proven contradiction (exact point witness, certified enclosure across the full domain/box, or fixed-point budget exceeded). Evaluated(NonIdentifiable) expect non identifiable Exact structural degeneracy / unbounded direction along a nonzero "
+    "title": "Read a check's verdict",
+    "chapter": "Verdicts & Audits",
+    "section": "Verification & Backends · Verdicts & Audits",
+    "href": "/docs/verdicts-and-receipts#read-a-checks-verdict",
+    "snippet": "Use expect ... in a claim or compare to record its intended result. plumb validate verifies those expectations. Verdict expect syntax Meaning --- --- --- Compared expect compared Empirical comparison succeeded and stayed within the acceptance budget. ConditionalResult expect conditional result Theoretical or mathematical claim certified under its declared assumptions. Conflict expect conflict exact witness<br expect conflict certified enclosure<br expect conflict declared budget exceeded Certified conflict (exact point witness, certified enclosure across the full domain/box, or declared budget"
   },
   {
-    "title": "Receipt Format (plumb.receipt/v1)",
-    "chapter": "06 · Verdicts, Receipts & CLI",
-    "section": "Verification & Tooling",
-    "href": "/docs/verdicts-and-receipts#receipt-format-plumbreceiptv1",
-    "snippet": "Run plumb check target.plumb --out runs/attempt-1 to write receipt.json and report.md in the attempt directory. - The envelope records the attempt ID, optional predecessor attempt id, time, Plumb version, target, execution state, and evidence digests. Passing --parent <receipt.json on plumb check or plumb audit verifies the parent receipt's digests, completed execution state, and matching scope before linking predecessor attempt id (exiting 2 if tampered, missing, incomplete, or from a different scope). When --parent is passed with --json (even without --out), stdout emits the full Receipt JSON so the attempt chain stays intact. - The body records coverage counts, findings, expectation checks, and (for audits) audit summary. Each finding gives its disposition, assumptions, active biases, c"
+    "title": "Why a check was blocked",
+    "chapter": "Verdicts & Audits",
+    "section": "Verification & Backends · Verdicts & Audits",
+    "href": "/docs/verdicts-and-receipts#why-a-check-was-blocked",
+    "snippet": "Reason When Plumb emits it --- --- missing bridge No prediction of the theory (own or inherited) targets an observed role and no chain of at most six rules reaches it, or the named prediction does not target the role. ambiguous bridge Two predictions of the same theory target an observed role, or two rules both reach it. Name one prediction as the model, or remove the duplicate route. missing asset A checker needs an asset it could not load, such as a missing Lean sidecar in a live run. Check the referenced path. Missing declared data files are caught before the check. missing assumption Requi"
+  },
+  {
+    "title": "Save and inspect a receipt",
+    "chapter": "Verdicts & Audits",
+    "section": "Verification & Backends · Verdicts & Audits",
+    "href": "/docs/verdicts-and-receipts#save-and-inspect-a-receipt",
+    "snippet": "Run plumb check target.plumb --out runs/attempt-1 to save report.md and the machine-readable receipt.json (plumb.receipt/v1). Ordinary checks record the digests of the files they actually read. Pass --force with --out to replace an existing attempt. - The envelope records the attempt ID, optional predecessor attempt id, time, Plumb version, target, execution state, and evidence digests. Passing --parent <receipt.json on plumb check or plumb audit verifies the parent receipt's digests, completed execution state, and matching scope before linking predecessor attempt id (exiting 2 if tampered, mi"
   },
   {
     "title": "Auditing a candidate theory",
-    "chapter": "06 · Verdicts, Receipts & CLI",
-    "section": "Verification & Tooling",
+    "chapter": "Verdicts & Audits",
+    "section": "Verification & Backends · Verdicts & Audits",
     "href": "/docs/verdicts-and-receipts#auditing-a-candidate-theory",
-    "snippet": "plumb audit candidate.plumb --theory my theory --scope std.cosmology.expansion runs the frozen scope checks against the candidate's parameter boxes. The scope supplies observations, budgets, and policies (baseline, limit, alpha, allow). alpha is recorded in the scope's IR hash only; each block's χ² cut comes from its accept clause. The candidate supplies assumptions ( .cand. ), theories, predictions and claims. An audit records candidate assertions in the assumption ledger. A conditioned observation needs a referee premise granted by the trusted theory, by an explicitly allowed candidate grant, by a library MathematicalPremise discharged by a passing library claim, or by the predictions and rules that produce its own rows. Declare audit my theory against std.cosmology.expansion in the modu"
+    "snippet": "Plumb selects the theory when the candidate file declares only one. Use --theory <name to choose among several. A workspace referee scope must match its lockfile, including its dependencies. Embedded std. scopes are already pinned. An audit tests the candidate's predictions over its declared parameter ranges against a scope's observations and budgets. Each block's accept clause sets its own χ² cut independently of the scope's recorded alpha. To use a conditioned observation, the comparison must establish its required premises. These can come from the trusted theory, an explicitly allowed candi"
+  },
+  {
+    "title": "Tier routing with supersedes_for",
+    "chapter": "Verdicts & Audits",
+    "section": "Verification & Backends · Verdicts & Audits",
+    "href": "/docs/verdicts-and-receipts#tier-routing-with-supersedes_for",
+    "snippet": "A candidate that drops an observation's conditioning premise is never excused from that observation. If the referee library declares a deeper-tier observation that supersedes it, the scope block faces that observation instead: <!-- plumb:check -- When a candidate that does not grant ontology.lcdm early reaches a block checking rd planck, the block is evaluated against cmb early. The candidate then needs a prediction for cosmo.theta, and it can pass or conflict there. The finding records the substitution in its supersession measure, for example rd planck - cmb early when not ontology.lcdm early"
   },
   {
     "title": "External MCMC & Fitter Parity (plumb parity)",
-    "chapter": "06 · Verdicts, Receipts & CLI",
-    "section": "Verification & Tooling",
+    "chapter": "Verdicts & Audits",
+    "section": "Verification & Backends · Verdicts & Audits",
     "href": "/docs/verdicts-and-receipts#external-mcmc--fitter-parity-plumb-parity",
-    "snippet": "Before launching an external MCMC sampler (Cobaya, emcee, NumPyro, Stan) or numerical optimizer, export Plumb's exact per-block \\chi^2 and Gaussian log-likelihood (-0.5 chi2, excluding the normalization constant) at a few fixed parameter points (including an off-optimum point with nonzero shared nuisance response): points.json accepts either a single JSON parameter map ({\"H0\": \"70 km/s/Mpc\", \"Omega m\": \"0.3\"}) or an array of maps. Every point must specify all declared parameters of the theory as quoted quantity strings and stay inside each parameter's declared [lo, hi] box (missing or out-of-box parameters are refused with exit code 2). Unlike plumb audit --witness, plumb parity evaluates strictly at each fixed point without searching parameter boxes, so external scripts can confirm zero u"
+    "snippet": "Before launching an external MCMC sampler (Cobaya, emcee, NumPyro, Stan) or numerical optimizer, export Plumb's exact per-block \\chi^2 and Gaussian log-likelihood (-0.5 chi2, excluding the normalization constant) at a few fixed parameter points (including an off-optimum point with nonzero shared nuisance response): points.json accepts either a single JSON parameter map ({\"H0\": \"70 km/s/Mpc\", \"Omega m\": \"0.3\"}) or an array of maps. Every point must specify all declared parameters of the theory as quoted quantity strings and stay inside each parameter's declared [lo, hi] box (missing or out-of-b"
   },
   {
     "title": "Comparing Two Receipts (plumb compare)",
-    "chapter": "06 · Verdicts, Receipts & CLI",
-    "section": "Verification & Tooling",
+    "chapter": "Verdicts & Audits",
+    "section": "Verification & Backends · Verdicts & Audits",
     "href": "/docs/verdicts-and-receipts#comparing-two-receipts-plumb-compare",
-    "snippet": "plumb compare left/receipt.json right/receipt.json checks the union of all check IDs across both receipts (exiting 0 with per-check COMPARABLE or REFUSED lines, or structured JSON with --json). A check is Comparable when both receipts evaluated it to Compared on the exact same dataset (matching axis sha256, observation sha256, covariance sha256, conditioning, metric, unit, and active biases), while allowing candidate predictions (prediction sha256) to differ. Typical 2-model pattern: 1. Put shared artifacts and observables in data module.plumb. 2. Create model a.plumb and model b.plumb, each doing import data module and declaring compare main fit: my obs ... with the same check name main fit. 3. Run plumb check model a.plumb --out runs/a, plumb check model b.plumb --out runs/b, and plumb c"
+    "snippet": "plumb compare left/receipt.json right/receipt.json checks the union of all check IDs across both receipts (exiting 0 with per-check COMPARABLE or REFUSED lines, or structured JSON with --json). A check is Comparable when both receipts evaluated it to Compared on the exact same dataset (matching axis sha256, observation sha256, covariance sha256, conditioning, metric, unit, and active biases), while allowing candidate predictions (prediction sha256) to differ. Typical 2-model pattern: 1. Put shared artifacts and observables in data module.plumb. 2. Create model a.plumb and model b.plumb, each d"
   },
   {
-    "title": "CLI Reference & Exit Codes",
-    "chapter": "06 · Verdicts, Receipts & CLI",
-    "section": "Verification & Tooling",
-    "href": "/docs/verdicts-and-receipts#cli-reference--exit-codes",
-    "snippet": "All commands support --json for machine-readable output. On plumb check --json and plumb audit --json, static errors (syntax, type, audit-policy, lock, or validation errors) emit a structured JSON error report (status: \"error\", exit code: 2 — or 3 for I/O/internal failures — and diagnostics: [...]) to stdout and, when --out <dir is passed, atomically write <dir /diagnostics.json. Command Purpose --- --- plumb check <file.plumb [--out <dir ] [--parent <receipt.json ] [--std <dir ] [--deny <status ]... Check a .plumb module, optionally chain to a verified parent receipt, and write an atomic receipt + report. plumb audit <file.plumb --theory <name --scope <name [--witness <file.json ] [--fix <file.json ] [--parent <receipt.json ] [--out <dir ] [--std <dir ] [--deny <status ]... Test a theory "
+    "title": "Caching and Emitted Factors",
+    "chapter": "Verdicts & Audits",
+    "section": "Verification & Backends · Verdicts & Audits",
+    "href": "/docs/verdicts-and-receipts#caching-and-emitted-factors",
+    "snippet": "Dense covariance checks can reuse an authenticated positive-definiteness certificate in your private cache. The attempt envelope lists reused certificate keys in certificate memo hits. The checker recomputes residuals and test statistics on every attempt. Use --no-cache with check, audit, or parity to reproduce a cold check. Set PLUMB CACHE DIR to choose an owner-only cache directory outside the workspace. A successful linear fit writes its emitted views under body.emitted. Each view includes named axes with roles and units, certified mean and statistical covariance intervals, input digests, a"
   },
   {
-    "title": "Built-In Checkers & Diagnostics",
-    "chapter": "07",
-    "section": "Verification & Tooling",
+    "title": "Checkers & Diagnostics",
+    "chapter": "Checkers & Diagnostics",
+    "section": "Verification & Backends",
     "href": "/docs/checkers-and-diagnostics",
-    "snippet": "Built-In Claim Checkers (claim ... by <method ) Method Best for What it certifies --- --- --- exact rational Exact arithmetic identities and finite sums/products over inline tables and typed Table artifacts Exact rational arithmetic (Q) with zero rounding error. exact enumeration Finite discrete checks (e.g., Bell/CHSH local vertices) Exhaustive exact evaluation over finite sets. exact symbolic Polynomial, radical-field, and domain-guarded transcendental identities Symbolic equality/inequality in exact polynomial/radical form, symbolic deriv, and domain-checked exp/ln/sqrt reductions. exact scaling Structural non-identifiability (forall s in (0, inf), invariant prediction under ...) Exact multiplicative scaling invariance (even through integrals like I flat). exact witness Existential or c"
+    "snippet": "Built-In Claim Checkers (claim ... by <method ) Method Best for What it certifies --- --- --- exact rational Exact arithmetic identities and finite sums/products over inline tables and typed Table artifacts Exact rational arithmetic. exact enumeration Finite discrete checks (e.g., Bell/CHSH local vertices) Exhaustive exact evaluation over finite sets. exact symbolic Polynomial, radical-field, and domain-guarded transcendental identities Symbolic equality/inequality in exact polynomial/radical form, symbolic deriv, and domain-checked exp/ln/sqrt reductions. exact scaling Structural non-identifiability (forall s in (0, inf), invariant prediction under ...) Exact multiplicative scaling invariance (even through integrals like I flat). exact witness Existential or counterexample witnesses (witn"
   },
   {
     "title": "Built-In Claim Checkers (claim ... by <method>)",
-    "chapter": "07 · Checkers & Diagnostics",
-    "section": "Verification & Tooling",
+    "chapter": "Checkers & Diagnostics",
+    "section": "Verification & Backends · Checkers & Diagnostics",
     "href": "/docs/checkers-and-diagnostics#built-in-claim-checkers-claim--by-method",
-    "snippet": "Method Best for What it certifies --- --- --- exact rational Exact arithmetic identities and finite sums/products over inline tables and typed Table artifacts Exact rational arithmetic (Q) with zero rounding error. exact enumeration Finite discrete checks (e.g., Bell/CHSH local vertices) Exhaustive exact evaluation over finite sets. exact symbolic Polynomial, radical-field, and domain-guarded transcendental identities Symbolic equality/inequality in exact polynomial/radical form, symbolic deriv, and domain-checked exp/ln/sqrt reductions. exact scaling Structural non-identifiability (forall s in (0, inf), invariant prediction under ...) Exact multiplicative scaling invariance (even through integrals like I flat). exact witness Existential or counterexample witnesses (witness x = ...) Exact "
+    "snippet": "Method Best for What it certifies --- --- --- exact rational Exact arithmetic identities and finite sums/products over inline tables and typed Table artifacts Exact rational arithmetic. exact enumeration Finite discrete checks (e.g., Bell/CHSH local vertices) Exhaustive exact evaluation over finite sets. exact symbolic Polynomial, radical-field, and domain-guarded transcendental identities Symbolic equality/inequality in exact polynomial/radical form, symbolic deriv, and domain-checked exp/ln/sqrt reductions. exact scaling Structural non-identifiability (forall s in (0, inf), invariant predict"
   },
   {
     "title": "Built-In Compare Checkers (compare ... by <method>)",
-    "chapter": "07 · Checkers & Diagnostics",
-    "section": "Verification & Tooling",
+    "chapter": "Checkers & Diagnostics",
+    "section": "Verification & Backends · Checkers & Diagnostics",
     "href": "/docs/checkers-and-diagnostics#built-in-compare-checkers-compare--by-method",
-    "snippet": "Method Best for What it certifies --- --- --- gaussian ldlt Point comparisons with Gaussian noise and shared Gaussian nuisances Checks positive definiteness and evaluates \\chi^2 with shared nuisances. Large and decimal covariance blocks support certified enclosures with bounded offsets. bounded gaussian Point comparisons with Gaussian noise + deterministic bounded systematics Exact LDL^T combined with box/vertex evaluation over bounded systematics (compared, conflict, or systematics limited). consistency graph Multi-observable networks over compact parameter boxes (at p in [lo, hi]) Certified joint feasibility witness with two-sided \\chi^2 {\\min} enclosure, declared-unit bounds/witnesses, and q dmap partition tension — OR proven Conflict(CertifiedEnclosure) with MARCO all-MUS minimal confl"
+    "snippet": "Method Best for What it certifies --- --- --- gaussian ldlt Point comparisons with Gaussian noise and shared Gaussian nuisances Checks positive definiteness and evaluates \\chi^2 with shared nuisances. Large and decimal covariance blocks support certified enclosures with bounded offsets. bounded gaussian Point comparisons with Gaussian noise + deterministic bounded systematics Exact LDL^T combined with box/vertex evaluation over bounded systematics (compared, conflict, or systematics limited). consistency graph Multi-observable networks over compact parameter boxes (at p in [lo, hi]) Bounds on "
   },
   {
-    "title": "Common Diagnostic Codes (plumb explain <CODE>)",
-    "chapter": "07 · Checkers & Diagnostics",
-    "section": "Verification & Tooling",
-    "href": "/docs/checkers-and-diagnostics#common-diagnostic-codes-plumb-explain-code",
-    "snippet": "Code Name Quick fix --- --- --- P0107 Juxtaposition Insert between a number and an identifier or call (2 pi, not 2 pi). P0108 MixedChain Keep comparison chains monotonic (0 <= x <= 1) or join with and. P0109 LooseUnit Attach exponents directly to the unit (2 kpc^2) or parenthesize ((2 kpc)^2). P0120 UnresolvedName Check spelling/qualification or add the missing import. A ... role, prediction target, or rule input must be a declared role. P0121 DuplicateDefinition Rename the colliding symbol (watch out for std.core constants like c, h, G when import std.core is active — or use selective imports!). P0124 UnknownUnit Use a symbol from the unit table in plumb doc language. For unlisted prefixes, write the scale explicitly, as in 1e-3 s. P0207 MethodGoalMismatch Pick a verification method match"
+    "title": "Fix a diagnostic",
+    "chapter": "Checkers & Diagnostics",
+    "section": "Verification & Backends · Checkers & Diagnostics",
+    "href": "/docs/checkers-and-diagnostics#fix-a-diagnostic",
+    "snippet": "Run plumb explain <CODE for details about a diagnostic you encountered. Code Name Quick fix --- --- --- P0107 Juxtaposition Insert between a number and an identifier or call (2 pi, not 2 pi). P0108 MixedChain Keep comparison chains monotonic (0 <= x <= 1) or join with and. P0109 LooseUnit Attach exponents directly to the unit (2 kpc^2) or parenthesize ((2 kpc)^2). P0120 UnresolvedName Check spelling/qualification or add the missing import. A ... role, prediction target, or rule input must be a declared role. P0121 DuplicateDefinition Rename the colliding symbol (watch out for std.core constant"
+  },
+  {
+    "title": "Lean 4 Integration",
+    "chapter": "Lean 4 Integration",
+    "section": "Verification & Backends",
+    "href": "/docs/lean",
+    "snippet": "Supported targets Use by lean to check a mathematical claim or refutation in Lean 4: - Closed rational comparisons (exact rational arithmetic, unit quantities, integer powers, def calls, and sums or products over inline tables) lower to Rat and check offline with Std. - Quantified or symbolic algebraic claims (forall, exists, theory parameters, if/let, boolean connectives, and polynomial deriv) lower to universal ordered-field targets that hold over the reals and check offline with Std. Empty intervals are refused. - Real-valued claims involving sqrt, exp, ln, log10, trigonometric or hyperbolic functions, pi, pc, fractional powers, or Mathlib's deriv lower to Real and require a prebuilt Mathlib library configured in PLUMB LEAN OLEAN CACHE. Sidecars, Lake projects & refutations Run plumb le"
+  },
+  {
+    "title": "Supported targets",
+    "chapter": "Lean 4 Integration",
+    "section": "Verification & Backends · Lean 4 Integration",
+    "href": "/docs/lean#supported-targets",
+    "snippet": "Use by lean to check a mathematical claim or refutation in Lean 4: - Closed rational comparisons (exact rational arithmetic, unit quantities, integer powers, def calls, and sums or products over inline tables) lower to Rat and check offline with Std. - Quantified or symbolic algebraic claims (forall, exists, theory parameters, if/let, boolean connectives, and polynomial deriv) lower to universal ordered-field targets that hold over the reals and check offline with Std. Empty intervals are refused. - Real-valued claims involving sqrt, exp, ln, log10, trigonometric or hyperbolic functions, pi, p"
+  },
+  {
+    "title": "Sidecars, Lake projects & refutations",
+    "chapter": "Lean 4 Integration",
+    "section": "Verification & Backends · Lean 4 Integration",
+    "href": "/docs/lean#sidecars-lake-projects--refutations",
+    "snippet": "Run plumb lean goal model.plumb --claim balance to see the exact statement. Use by lean \"proofs/balance.lean\" with a tactic body or a complete module that declares theorem plumb checked. plumb lean init model.plumb --claim balance creates a sidecar with the proposition in a -- Target: comment. To use a theorem in a Lake project, write by lean theorem Model.balance from lake \"formal\" module Model. Add refute after by lean (by lean refute \"proofs/counter.lean\" or by lean refute theorem Mod.disproof from lake \"formal\" module Mod) to verify the negation and report conflict (exact witness). See the"
+  },
+  {
+    "title": "Toolchains, kernel replay & verdicts",
+    "chapter": "Lean 4 Integration",
+    "section": "Verification & Backends · Lean 4 Integration",
+    "href": "/docs/lean#toolchains-kernel-replay--verdicts",
+    "snippet": "Plumb tries the project's declared Lean 4 toolchain and falls back to an available installed toolchain if needed. For a Lake proof, it reuses local .lake builds and packages read-only in the sandbox without rebuilding Mathlib or Physlib, and builds offline. Compiled .lake/ files never enter plumb.lock. Use plumb doctor --lean to inspect toolchain and cache status. Lean checks that the proof establishes the generated statement. Plumb replays the theorem's dependency closure in the Lean kernel and verifies the axiom report. The permitted axioms are Classical.choice, Quot.sound and propext. A pro"
+  },
+  {
+    "title": "Linear Fits & Cosmology Solvers",
+    "chapter": "Linear Fits & Solvers",
+    "section": "Verification & Backends",
+    "href": "/docs/fits-and-solvers",
+    "snippet": "Linear fits and emitted factors validated gls is the method for a linear fit. P0316 flags an emission that cannot be expressed as an affine function of the named fitted coordinates with exact rational coefficients. A linear fit reports a certified interval for the minimum chi-square and its degrees of freedom. With zero Gaussianity defect, the qhat receipt measures and q[\"axis id\"] in acceptance conditions use the same Gaussian-marginalized covariance as the minimum chi-square. With bounded shifts they enclose the fitted coordinate over all allowed shifts. With any nonzero Gaussianity defect, surrogate qhat measures describe the minimizer of the affine approximation. Acceptance conditions that read a fitted coordinate then return unresolved. A dependent design returns non identifiable. If "
+  },
+  {
+    "title": "Linear fits and emitted factors",
+    "chapter": "Linear Fits & Solvers",
+    "section": "Verification & Backends · Linear Fits & Solvers",
+    "href": "/docs/fits-and-solvers#linear-fits-and-emitted-factors",
+    "snippet": "validated gls is the method for a linear fit. P0316 flags an emission that cannot be expressed as an affine function of the named fitted coordinates with exact rational coefficients. A linear fit reports a certified interval for the minimum chi-square and its degrees of freedom. With zero Gaussianity defect, the qhat receipt measures and q[\"axis id\"] in acceptance conditions use the same Gaussian-marginalized covariance as the minimum chi-square. With bounded shifts they enclose the fitted coordinate over all allowed shifts. With any nonzero Gaussianity defect, surrogate qhat measures describe"
   },
   {
     "title": "CLASS thermodynamics at one cosmological point",
-    "chapter": "07 · Checkers & Diagnostics",
-    "section": "Verification & Tooling",
-    "href": "/docs/checkers-and-diagnostics#class-thermodynamics-at-one-cosmological-point",
-    "snippet": "A frozen scope can admit a T3 point diagnostic with backend class or backend class ede inside its braces. In the candidate entry, bind an output explicitly inside the selected theory. For example, this CLASS-EDE binding names the comoving sound horizon at baryon drag: The first six numbers give little h , physical baryon and cold-dark-matter densities, the peak EDE fraction, log₁₀ of the critical redshift, and the initial field angle. The final argument declares an absolute code/model discrepancy at this point. The 0.01 Mpc value illustrates the syntax. A study must justify its own discrepancy. A coordinate may also name a dimensionless parameter declared with equal literal bounds in the same theory. All remaining theory parameters, including inherited ones, need singleton bounds. Backend "
+    "chapter": "Linear Fits & Solvers",
+    "section": "Verification & Backends · Linear Fits & Solvers",
+    "href": "/docs/fits-and-solvers#class-thermodynamics-at-one-cosmological-point",
+    "snippet": "A scope can use a CLASS calculation at one point with backend class or backend class ede inside its braces. In the candidate entry, bind an output explicitly inside the selected theory. For example, this CLASS-EDE binding names the comoving sound horizon at baryon drag: The first six numbers give little h , physical baryon and cold-dark-matter densities, the peak EDE fraction, log₁₀ of the critical redshift, and the initial field angle. The final argument declares an absolute code/model discrepancy at this point. The 0.01 Mpc value illustrates the syntax. A study must justify its own discrepan"
+  },
+  {
+    "title": "CAMB thermodynamics and lensed spectra at one cosmological point",
+    "chapter": "Linear Fits & Solvers",
+    "section": "Verification & Backends · Linear Fits & Solvers",
+    "href": "/docs/fits-and-solvers#camb-thermodynamics-and-lensed-spectra-at-one-cosmological-point",
+    "snippet": "A frozen scope authorizes these point diagnostics with backend camb. Place the bindings inside the selected theory and use the bound names in predictions. The first eight arguments, in order, are little h , the physical baryon and cold-dark-matter densities ω <sub b</sub and ω <sub c</sub , total N <sub eff</sub , the helium mass fraction Y <sub He</sub , scalar amplitude A <sub s</sub at 0.05 Mpc⁻¹, scalar tilt n <sub s</sub , and reionization optical depth τ . The densities, h , the scalar amplitude and the tilt must be positive. The adapter accepts N <sub eff</sub ≥ 1, 0 ≤ Y <sub He</sub < "
+  },
+  {
+    "title": "CLI Reference & Exit Codes",
+    "chapter": "CLI Reference",
+    "section": "Reference",
+    "href": "/docs/cli",
+    "snippet": "Commands Use --json for machine-readable CLI output. On plumb check --json and plumb audit --json, static errors (syntax, type, audit-policy, lock, or validation errors) emit a structured JSON error report (status: \"error\", exit code: 2 — or 3 for I/O/internal failures — and diagnostics: [...]) to stdout and, when --out <dir is passed, atomically write <dir /diagnostics.json. Command Purpose --- --- plumb init [dir] [--template basic \\ data \\ audit \\ lean] Create a starter project. plumb check <file.plumb [--locked] [--out <dir ] [--force] Run a module's checks. Use --locked to verify pinned inputs and --force to replace an existing output attempt. plumb audit <file.plumb --scope <name [--theory <name ] [--locked] [--out <dir ] [--force] Test a theory against a frozen scope and emit audit "
+  },
+  {
+    "title": "Commands",
+    "chapter": "CLI Reference",
+    "section": "Reference · CLI Reference",
+    "href": "/docs/cli#commands",
+    "snippet": "Use --json for machine-readable CLI output. On plumb check --json and plumb audit --json, static errors (syntax, type, audit-policy, lock, or validation errors) emit a structured JSON error report (status: \"error\", exit code: 2 — or 3 for I/O/internal failures — and diagnostics: [...]) to stdout and, when --out <dir is passed, atomically write <dir /diagnostics.json. Command Purpose --- --- plumb init [dir] [--template basic \\ data \\ audit \\ lean] Create a starter project. plumb check <file.plumb [--locked] [--out <dir ] [--force] Run a module's checks. Use --locked to verify pinned inputs and"
+  },
+  {
+    "title": "Exit Codes",
+    "chapter": "CLI Reference",
+    "section": "Reference · CLI Reference",
+    "href": "/docs/cli#exit-codes",
+    "snippet": "- 0 means the check completed. Scientific conflicts and blocked or unresolved findings are valid outcomes. For example, a missing Lean sidecar can yield blocked missing asset in a live run. - 1 means a completed check or audit matched a repeatable --deny <status filter in a finding or the audit summary. - 2 means an input or validation error. Examples include a missing .plumb entry or declared data file, malformed data, failed expectations during validate, a missing or stale pin under --locked, a tampered or unpinned local referee, and an existing --out attempt without --force. - 3 means an in"
   },
   {
     "title": "Standard Library (std/) Reference",
-    "chapter": "08",
-    "section": "Verification & Tooling",
+    "chapter": "Standard Library (std/)",
+    "section": "Reference",
     "href": "/docs/std-reference",
-    "snippet": "Use plumb doc std.<module to inspect the declarations and their sources. You can import the bundled modules directly in your own checks. Comparisons using published data - SNO salt-phase solar neutrinos. The module transcribes the shape-constrained charged-current, neutral-current and elastic-scattering fluxes and reconstructs their statistical covariance. A single pair of electron and muon-plus-tau fluxes meets the joint budget chi2 <= 25. The electron-only null conflicts over the declared flux range without a solar production normalization prior. Both results use the undistorted boron-8 shape, nominal calibration and statistical covariance only. A systematics-inclusive comparison, spectral distortions and oscillation-parameter fits require further evidence. - LEP-I Z line shape. The modu"
+    "snippet": "Import published measurements, assumptions and models from std. The worked comparisons apply under their stated conditioning and uncertainty models. Use plumb list modules to browse and plumb doc std.<module to see a module's definitions and sources. Comparisons using published data - SNO salt-phase solar neutrinos. The module transcribes the shape-constrained charged-current, neutral-current and elastic-scattering fluxes and reconstructs their statistical covariance. A single pair of electron and muon-plus-tau fluxes meets the joint budget chi2 <= 25. The electron-only null conflicts over the declared flux range without a solar production normalization prior. Both results use the undistorted boron-8 shape, nominal calibration and statistical covariance only. A systematics-inclusive compar"
   },
   {
     "title": "Comparisons using published data",
-    "chapter": "08 · Standard Library (std/)",
-    "section": "Verification & Tooling",
+    "chapter": "Standard Library (std/)",
+    "section": "Reference · Standard Library (std/)",
     "href": "/docs/std-reference#comparisons-using-published-data",
-    "snippet": "- SNO salt-phase solar neutrinos. The module transcribes the shape-constrained charged-current, neutral-current and elastic-scattering fluxes and reconstructs their statistical covariance. A single pair of electron and muon-plus-tau fluxes meets the joint budget chi2 <= 25. The electron-only null conflicts over the declared flux range without a solar production normalization prior. Both results use the undistorted boron-8 shape, nominal calibration and statistical covariance only. A systematics-inclusive comparison, spectral distortions and oscillation-parameter fits require further evidence. - LEP-I Z line shape. The module contains the joint LEP-I summary for the Z mass, hadronic peak cross section and hadronic-to-leptonic width ratio. At chi2 <= 25, the width relation admits three light"
+    "snippet": "- SNO salt-phase solar neutrinos. The module transcribes the shape-constrained charged-current, neutral-current and elastic-scattering fluxes and reconstructs their statistical covariance. A single pair of electron and muon-plus-tau fluxes meets the joint budget chi2 <= 25. The electron-only null conflicts over the declared flux range without a solar production normalization prior. Both results use the undistorted boron-8 shape, nominal calibration and statistical covariance only. A systematics-inclusive comparison, spectral distortions and oscillation-parameter fits require further evidence. "
+  },
+  {
+    "title": "Run the SNO comparison",
+    "chapter": "Standard Library (std/)",
+    "section": "Reference · Standard Library (std/)",
+    "href": "/docs/std-reference#run-the-sno-comparison",
+    "snippet": "Save this as sno salt.plumb and run plumb check sno salt.plumb. The standard library supplies the data, assumptions and detector response rules. <!-- plumb:check --"
   },
   {
     "title": "Module index",
-    "chapter": "08 · Standard Library (std/)",
-    "section": "Verification & Tooling",
+    "chapter": "Standard Library (std/)",
+    "section": "Reference · Standard Library (std/)",
     "href": "/docs/std-reference#module-index",
-    "snippet": "Constants, roles and mathematical tools Module What it provides --- --- std.core SI and IAU constants including c, h, hbar, k B, e charge: C, N A: 1/mol, R gas: J/mol/K, AU, pc, and GM sun: m^3/s^2. Supplies adopted m e and G and the uncertainty-bearing CODATA 2022 records m e codata2022 and G codata2022. std.math.correlated estimates Two-input best linear unbiased estimation (BLUE), its covariance conditions and variance identities. std.math.rational equal half weights, a Lean proof that two equal half-weights sum to one. std.metrology.gravitational constant The correlated CODATA 2022 adjustment of Newton’s constant and its common uncertainty expansion. std.statistics The dimensionless common-mean role, the Birge ratio and chi-square under a common uncertainty scale. Astronomy, cosmology "
+    "snippet": "Constants, roles and mathematical tools Module What it provides --- --- std.core SI and IAU constants including c, h, hbar, k B, e charge: C, N A: 1/mol, R gas: J/mol/K, AU, pc, and GM sun: m^3/s^2. Supplies adopted m e and G and the uncertainty-bearing CODATA 2022 records m e codata2022 and G codata2022. std.math.correlated estimates Two-input best linear unbiased estimation (BLUE), its covariance conditions and variance identities. std.math.rational equal half weights, a Lean proof that two equal half-weights sum to one. std.metrology.gravitational constant The correlated CODATA 2022 adjustm"
+  },
+  {
+    "title": "Constants, roles and mathematical tools",
+    "chapter": "Standard Library (std/)",
+    "section": "Reference · Standard Library (std/)",
+    "href": "/docs/std-reference#constants-roles-and-mathematical-tools",
+    "snippet": "Module What it provides --- --- std.core SI and IAU constants including c, h, hbar, k B, e charge: C, N A: 1/mol, R gas: J/mol/K, AU, pc, and GM sun: m^3/s^2. Supplies adopted m e and G and the uncertainty-bearing CODATA 2022 records m e codata2022 and G codata2022. std.math.correlated estimates Two-input best linear unbiased estimation (BLUE), its covariance conditions and variance identities. std.math.rational equal half weights, a Lean proof that two equal half-weights sum to one. std.metrology.gravitational constant The correlated CODATA 2022 adjustment of Newton’s constant and its common "
+  },
+  {
+    "title": "Astronomy, cosmology and solar physics",
+    "chapter": "Standard Library (std/)",
+    "section": "Reference · Standard Library (std/)",
+    "href": "/docs/std-reference#astronomy-cosmology-and-solar-physics",
+    "snippet": "Module What it provides --- --- std.astronomy.galaxies.rotation Line-of-sight and in-plane speeds, disk projection, radius rescaling and baryonic force contributions. std.astronomy.galaxies.sparc SPARC rotation curves for UGC 6930 and UGC 7577 and the published flat-speed selection. std.astronomy.galaxies.stellar mass function Stellar mass-function density per natural logarithm and per decade of mass. std.astronomy.galaxies.zfourge 2014 Fourteen total-population stellar mass bins at 0.20 < z < 0.50 with a fixed Galacticus halo-occupation covariance. std.astronomy.ladder.cepheids Near-infrared "
+  },
+  {
+    "title": "Gravity, orbits and geophysics",
+    "chapter": "Standard Library (std/)",
+    "section": "Reference · Standard Library (std/)",
+    "href": "/docs/std-reference#gravity-orbits-and-geophysics",
+    "snippet": "Module What it provides --- --- std.geophysics.clock levelling Skytree height and gravity survey, terrestrial geopotential redshift and strontium clock comparisons. std.geophysics.earth energy budget Earth-system heat uptake and matched CERES radiation and ocean heat-content trends. std.geophysics.earth inertia PREM density integrals for Earth’s mass and inertia, with geodetic and orbital reference summaries. std.geophysics.geoneutrinos KamLAND prompt-energy data, KamLAND and Borexino fit summaries, and radiogenic heat under a mantle model. std.geophysics.normal gravity WGS 84 normal gravity o"
+  },
+  {
+    "title": "Particle, nuclear and neutrino physics",
+    "chapter": "Standard Library (std/)",
+    "section": "Reference · Standard Library (std/)",
+    "href": "/docs/std-reference#particle-nuclear-and-neutrino-physics",
+    "snippet": "Module What it provides --- --- std.astroparticle.cosmic electrons.calet 2018 CALET electron-plus-positron flux near 1.4 TeV in bins matched to DAMPE. std.astroparticle.cosmic electrons.dampe 2017 The 38-bin DAMPE electron-plus-positron spectrum with separate statistical and systematic uncertainties. std.astroparticle.cosmic electrons.dampe shape Tests of unbroken power laws under pointwise DAMPE flux excursions. std.astroparticle.dark matter recoil LZ and XENONnT spin-independent WIMP scattering upper limits with their halo and interaction assumptions. std.astroparticle.dm.indirect Fermi-LAT "
+  },
+  {
+    "title": "Atomic, molecular, optical and quantum physics",
+    "chapter": "Standard Library (std/)",
+    "section": "Reference · Standard Library (std/)",
+    "href": "/docs/std-reference#atomic-molecular-optical-and-quantum-physics",
+    "snippet": "Module What it provides --- --- std.atomic Hydrogen Lamb interval role; fine-structure constant records, their consistency checks and the std.atomic.alpha variation scope. std.atomic.electron moment Measured electron anomaly, QED predictions from caesium and rubidium recoil, and shared lineage with the electron-anomaly inference of \\alpha . std.atomic.hydrogen radius network Electronic hydrogen frequency and radius summaries, with a common radius and Rydberg-constant model. std.atomic.muonic hydrogen Muonic hydrogen singlet and triplet lines, Lamb and hyperfine intervals, and conditioned proto"
+  },
+  {
+    "title": "Detectors and radiation metrology",
+    "chapter": "Standard Library (std/)",
+    "section": "Reference · Standard Library (std/)",
+    "href": "/docs/std-reference#detectors-and-radiation-metrology",
+    "snippet": "Module What it provides --- --- std.detectors.germanium ionization Germanium nuclear-recoil quenching, the calibrated Lindhard response and lineage shared with the CONUS+ fit. std.detectors.silicon ionization Mean energy per collected electron–hole pair and full-energy manganese X-ray charge yields in silicon. std.nuclear.dosimetry BIPM comparison of the NPL and BIPM absorbed-dose-to-water standards for their 10 MV photon beams. std.nuclear.gamma energy HPGe reference peaks and channel-to-energy calibration. std.nuclear.residential radon Health Canada home radon survey counts and exceedance su"
+  },
+  {
+    "title": "Condensed matter, materials and electrical metrology",
+    "chapter": "Standard Library (std/)",
+    "section": "Reference · Standard Library (std/)",
+    "href": "/docs/std-reference#condensed-matter-materials-and-electrical-metrology",
+    "snippet": "Module What it provides --- --- std.condensed.cubic diffraction First-order Bragg angles and interplanar spacings for indexed cubic reflections. std.condensed.elastic sto Room-temperature SrTiO₃ echo times and cubic elastic predictions for two specimen directions. std.condensed.flux quantization Fluxoid winding step and the Deaver–Fairbank tin first trapped-flux plateau. std.condensed.graphene transport Graphene sheet transport from Johnson-noise thermometry and the elastic Wiedemann–Franz reference. std.condensed.hall fractional Six finite-current Hall bridge readings, leakage and rectificati"
+  },
+  {
+    "title": "Thermodynamics, fluids and soft matter",
+    "chapter": "Standard Library (std/)",
+    "section": "Reference · Standard Library (std/)",
+    "href": "/docs/std-reference#thermodynamics-fluids-and-soft-matter",
+    "snippet": "Module What it provides --- --- std.acoustics.gas thermometry Acoustic gas constant from the zero-density, zero-frequency sound-speed intercept. std.fluids.hfe7300 HFE-7300 density, calorimetry and compressibility relations for acoustic closure. std.fluids.oscillatory rheology NIST SRM 2490 complex viscosity and comparison with steady viscosity at matched rates. std.fluids.superpipe Smooth-pipe friction observations, Darcy and Fanning conversions, and friction correlations. std.fluids.wave dispersion Deep-water capillary–gravity dispersion, surface-tension inputs and optical reductions. std.nu"
   },
   {
     "title": "The Astronomical & Cosmological Distance Ladder",
-    "chapter": "08 · Standard Library (std/)",
-    "section": "Verification & Tooling",
+    "chapter": "Standard Library (std/)",
+    "section": "Reference · Standard Library (std/)",
     "href": "/docs/std-reference#the-astronomical--cosmological-distance-ladder",
-    "snippet": "The ladder brings geometric and early-universe evidence for H 0 into one comparison network using published summaries. std.astronomy.ladder.parallax - Gaia sensitivity scenario. gaia edr3 zp supplies an assumed bound of 0.015 mas for sensitivity studies. - Functions: - parallax from mu(mu: mag): mas - distance from mu(mu: mag): Mpc - Roles: astro.distance megamaser : Mpc, astro.modulus lmc : mag. - Measurements (zero PhysicalOntology): - ngc4258 maser: astro.distance megamaser gives 7.576 \\pm 0.082\\text{ (stat)} \\pm 0.076\\text{ (sys) Mpc} . - lmc deb: astro.modulus lmc gives 18.477 \\pm 0.004\\text{ (stat)} \\pm 0.026\\text{ (sys) mag} . - The disk-model and eclipsing-binary systematic scales are represented as separate Gaussian nuisances, each shared by uses of its anchor. std.astronomy.ladde"
+    "snippet": "The ladder brings geometric and early-universe evidence for H 0 into one comparison network using published summaries. std.astronomy.ladder.parallax - Gaia sensitivity scenario. gaia edr3 zp supplies an assumed bound of 0.015 mas for sensitivity studies. - Functions: - parallax from mu(mu: mag): mas - distance from mu(mu: mag): Mpc - Roles: astro.distance megamaser : Mpc, astro.modulus lmc : mag. - Measurements (zero PhysicalOntology): - ngc4258 maser: astro.distance megamaser gives 7.576 \\pm 0.082\\text{ (stat)} \\pm 0.076\\text{ (sys) Mpc} . - lmc deb: astro.modulus lmc gives 18.477 \\pm 0.004\\t"
+  },
+  {
+    "title": "std.astronomy.ladder.parallax",
+    "chapter": "Standard Library (std/)",
+    "section": "Reference · Standard Library (std/)",
+    "href": "/docs/std-reference#stdastronomyladderparallax",
+    "snippet": "- Gaia sensitivity scenario. gaia edr3 zp supplies an assumed bound of 0.015 mas for sensitivity studies. - Functions: - parallax from mu(mu: mag): mas - distance from mu(mu: mag): Mpc - Roles: astro.distance megamaser : Mpc, astro.modulus lmc : mag. - Measurements (zero PhysicalOntology): - ngc4258 maser: astro.distance megamaser gives 7.576 \\pm 0.082\\text{ (stat)} \\pm 0.076\\text{ (sys) Mpc} . - lmc deb: astro.modulus lmc gives 18.477 \\pm 0.004\\text{ (stat)} \\pm 0.026\\text{ (sys) mag} . - The disk-model and eclipsing-binary systematic scales are represented as separate Gaussian nuisances, eac"
+  },
+  {
+    "title": "std.astronomy.ladder.mw_parallax",
+    "chapter": "Standard Library (std/)",
+    "section": "Reference · Standard Library (std/)",
+    "href": "/docs/std-reference#stdastronomyladdermw_parallax",
+    "snippet": "The 67 Riess et al. (2021) Table 1 entries with usable parallaxes support comparisons between Gaia EDR3 measurements and predictions from HST Wesenheit magnitudes. The row comparison assumes fixed slopes and weights and lets one residual Gaia offset vary across the sample. The separate Table 2 absolute-magnitude and residual-offset marginals share a fit, so a joint score requires their covariance."
+  },
+  {
+    "title": "std.astronomy.ladder.cepheids",
+    "chapter": "Standard Library (std/)",
+    "section": "Reference · Standard Library (std/)",
+    "href": "/docs/std-reference#stdastronomyladdercepheids",
+    "snippet": "wesenheit plz(mu: mag, M H W: mag, b W: mag, Z W: mag, P: d, dOH): mag gives the near-infrared Wesenheit magnitude at a supplied distance modulus. The period term uses a 10-day pivot and the metallicity term uses the supplied abundance offset. Breuval et al. (2024) report an SMC H-band Wesenheit period slope of -3.31 \\pm 0.05 mag per dex of period. The fixed earlier LMC value of -3.26 gives \\chi^2=1 against that scalar summary, given the LMC-informed sample selection and the SMC depth correction. The H-band and optical iron-abundance slopes are -0.234 \\pm 0.052 and -0.264 \\pm 0.058 mag per dex"
+  },
+  {
+    "title": "std.astronomy.supernovae.shoes_2022",
+    "chapter": "Standard Library (std/)",
+    "section": "Reference · Standard Library (std/)",
+    "href": "/docs/std-reference#stdastronomysupernovaeshoes_2022",
+    "snippet": "- Assumptions: calibration.shoes 2022 baseline, calibration.sn standardization, regime.low z cosmography, stat.gaussian shoes (plus all std.astronomy.ladder.cepheids exports). - Function: h0 from mb ab(M B: mag, a B): km/s/Mpc. - Roles: astro.joint fit lineage, astro.hubble intercept (both Dimensionless), astro.sn ia fiducial mB : mag; shoes 2022 h0 records cosmo.hubble constant from std.cosmology.flrw. - Lineage origin. shoes 2022 joint fit traces the NGC 4258 and LMC geometric anchors, Riess et al. Milky Way Cepheid inputs, the separate HST spatial-scan constraint and eight supernovae also u"
+  },
+  {
+    "title": "std.astronomy.ladder.trgb",
+    "chapter": "Standard Library (std/)",
+    "section": "Reference · Standard Library (std/)",
+    "href": "/docs/std-reference#stdastronomyladdertrgb",
+    "snippet": "The selected NGC 4258 outer-halo tip, its extinction correction and the maser distance reproduce the published blue F814W TRGB zero point of about -4.050\\text{ mag} . The locally linearized inference inherits the maser uncertainty. Combining this zero point with its input distance therefore requires their dependence to be accounted for. std.astronomy.ladder.overlap reproduces the published Anand et al. calibrator means and tests the effect of covariance shared by supernovae in the same host. The SH0ES and Anand summaries reuse eight explosions. Their common event identities survive changes in "
+  },
+  {
+    "title": "std.cosmology.recombination",
+    "chapter": "Standard Library (std/)",
+    "section": "Reference · Standard Library (std/)",
+    "href": "/docs/std-reference#stdcosmologyrecombination",
+    "snippet": "- Explicit PhysicalOntology & regime assumptions: ontology.cold dark matter, ontology.standard neutrinos neff3046, ontology.standard bbn recombination, regime.flat lcdm background. - Convention: H100: km/s/Mpc = 100 km/s/Mpc. - Functions: - baryon photon ratio(a, omega b, omega gamma) - sound speed over c(a, omega b, omega gamma) - r d comoving(a d, omega b, omega m, omega r, omega gamma, h): Mpc"
+  },
+  {
+    "title": "std.cosmology.cmb.planck_2018 and std.cosmology.lss.desi_dr2_bao",
+    "chapter": "Standard Library (std/)",
+    "section": "Reference · Standard Library (std/)",
+    "href": "/docs/std-reference#stdcosmologycmbplanck_2018-and-stdcosmologylssdesi_dr2_bao",
+    "snippet": "- Assumptions: regime.template near fiducial, calibration.supplied ruler, stat.gaussian compressed (plus all std.cosmology.recombination exports). - DESI DR2 ALL GCcomb data. desi dr2 axes, desi dr2 values and desi dr2 cov describe the order, values and covariance of the 13 data points. - Inferences: - desi dr2 bao: Vector[desi dr2 axes, Dimensionless]: conditioned on fiducial lcdm template (ontology.cold dark matter, regime.template near fiducial). - planck 2018 base lcdm posterior: shared lineage origin for Planck 2018 VI base- \\Lambda CDM marginals, under general relativity with constant Ne"
+  },
+  {
+    "title": "Hubble tension example",
+    "chapter": "Standard Library (std/)",
+    "section": "Reference · Standard Library (std/)",
+    "href": "/docs/std-reference#hubble-tension-example",
+    "snippet": "- Theory: flat lcdm hubble network, which uses assume for ontology.cold dark matter and regime.flat lcdm background. - Predictions with their own assuming premises. - The cosmo.hubble constant prediction serves both records. Its premises cover standard neutrinos and BBN, constant- G general relativity, SH0ES calibration and low-redshift cosmography. - The cosmo.drag horizon prediction uses standard neutrinos and BBN and constant- G general relativity. - lcdm bao predicts the three bao. ratios under regime.template near fiducial. - planck vs shoes h0 evaluates the Hubble constant prediction and"
+  },
+  {
+    "title": "Testing a proposal against the expansion data",
+    "chapter": "Standard Library (std/)",
+    "section": "Reference · Standard Library (std/)",
+    "href": "/docs/std-reference#testing-a-proposal-against-the-expansion-data",
+    "snippet": "The scope std.cosmology.expansion combines the Pantheon+ Cepheid-calibrated absolute magnitude and 20 retained supernova bins, DESI DR2 BAO, early CMB, Cooke deuterium, Aver helium, 15 correlated chronometers and the Valcin cluster age. The CMB and each abundance have separate budgets, so a model that changes recombination can still be tested against primordial abundances. The Cepheid calibrators and retained supernova bins use the same release covariance, including its signed cross terms. The scope applies the separate magnitude and shape budgets at a shared parameter point. Pairing the Novem"
   },
   {
     "title": "Atoms, Heat and Materials",
-    "chapter": "08 · Standard Library (std/)",
-    "section": "Verification & Tooling",
+    "chapter": "Standard Library (std/)",
+    "section": "Reference · Standard Library (std/)",
     "href": "/docs/std-reference#atoms-heat-and-materials",
-    "snippet": "std.atomic - Records of 1/\\alpha (role atomic.fine structure alpha inv): - parker 2018 alpha inv (measurement, Cs recoil): 137.035999046(27) . - morel 2020 alpha inv (measurement, Rb recoil): 137.035999206(11) . - fan 2023 alpha inv (inference, electron g-2 ): 137.035999166(15) , conditioned on ontology.qed electron moment. It uses the same trapped-electron data as the anomaly measurement in std.atomic.electron moment. - alpha codata2022: atomic.fine structure alpha: 7.2973525643(11) \\times 10^{-3} , derived from the three records above. - Theories: universal alpha (one alpha inv) and universal alpha qed, which extends it and declares the QED premise with assume. - Verified comparisons: - cs vs rb recoil alpha: certified conflict (certified enclosure), \\chi^2 {\\min} = 512/17 \\approx 30.1 ("
+    "snippet": "std.atomic - Records of 1/\\alpha (role atomic.fine structure alpha inv): - parker 2018 alpha inv (measurement, Cs recoil): 137.035999046(27) . - morel 2020 alpha inv (measurement, Rb recoil): 137.035999206(11) . - fan 2023 alpha inv (inference, electron g-2 ): 137.035999166(15) , conditioned on ontology.qed electron moment. It uses the same trapped-electron data as the anomaly measurement in std.atomic.electron moment. - alpha codata2022: atomic.fine structure alpha: 7.2973525643(11) \\times 10^{-3} , derived from the three records above. - Theories: universal alpha (one alpha inv) and universa"
+  },
+  {
+    "title": "std.atomic",
+    "chapter": "Standard Library (std/)",
+    "section": "Reference · Standard Library (std/)",
+    "href": "/docs/std-reference#stdatomic",
+    "snippet": "- Records of 1/\\alpha (role atomic.fine structure alpha inv): - parker 2018 alpha inv (measurement, Cs recoil): 137.035999046(27) . - morel 2020 alpha inv (measurement, Rb recoil): 137.035999206(11) . - fan 2023 alpha inv (inference, electron g-2 ): 137.035999166(15) , conditioned on ontology.qed electron moment. It uses the same trapped-electron data as the anomaly measurement in std.atomic.electron moment. - alpha codata2022: atomic.fine structure alpha: 7.2973525643(11) \\times 10^{-3} , derived from the three records above. - Theories: universal alpha (one alpha inv) and universal alpha qed"
+  },
+  {
+    "title": "std.thermo",
+    "chapter": "Standard Library (std/)",
+    "section": "Reference · Standard Library (std/)",
+    "href": "/docs/std-reference#stdthermo",
+    "snippet": "- Present-day CMB temperature. cmb temperature fixsen2009 gives 2.72548 \\pm 0.00057\\text{ K} , the published inverse-variance weighted mean of 16 literature measurements, including the three FIRAS methods. The weighting treats the inputs as independent. The thermometer, colour and velocity results share lineage through the FIRAS external calibrator. A joint score with the literature mean and any of those FIRAS inputs requires their cross-covariance. - Exact claims: stefan boltzmann lower / upper ( 5.670374419 \\times 10^{-8} < \\sigma {\\text{SB}} < 5.670374420 \\times 10^{-8}\\text{ W/m}^2\\text{/K"
+  },
+  {
+    "title": "std.materials",
+    "chapter": "Standard Library (std/)",
+    "section": "Reference · Standard Library (std/)",
+    "href": "/docs/std-reference#stdmaterials",
+    "snippet": "- Electrical standards: von klitzing lower / upper ( R K \\approx 25812.80746\\ \\Omega ), josephson lower / upper, and the exact quantum metrology triangle ( K J R K e = 2 ). - Circular calibration: mu 0 codata2022 is derived from alpha codata2022, so alpha from mu 0 is circular is blocked circular calibration. - Quantum Hall universality: ribeiro palau 2015 qhe ( (-0.9 \\pm 8.2) \\times 10^{-11} , graphene against GaAs) passes universal quantum hall and excludes a host correction of 1 to 10 parts in 10^9 . - Superconducting gap ratio (materials.bcs gap ratio). The Giaever–Megerle Al inference use"
   },
   {
     "title": "Stacking Your Own Check on std/",
-    "chapter": "08 · Standard Library (std/)",
-    "section": "Verification & Tooling",
+    "chapter": "Standard Library (std/)",
+    "section": "Reference · Standard Library (std/)",
     "href": "/docs/std-reference#stacking-your-own-check-on-std",
     "snippet": "You can import any std/ module directly without copying numbers or data files: <!-- plumb:check --"
   }

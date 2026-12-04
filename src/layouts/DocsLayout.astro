@@ -2,6 +2,7 @@
 import type { CollectionEntry } from 'astro:content';
 import 'katex/dist/katex.min.css';
 import BaseLayout from './BaseLayout.astro';
+import { DOC_SECTIONS, DOCS_VERSIONS, docHref } from '../config/docs';
 
 interface Heading {
   depth: number;
@@ -12,38 +13,54 @@ interface Heading {
 interface Props {
   title: string;
   description: string;
+  section?: string;
   currentSlug?: string;
+  version?: string;
   docs: CollectionEntry<'docs'>[];
   headings?: Heading[];
   prev?: CollectionEntry<'docs'>;
   next?: CollectionEntry<'docs'>;
 }
 
-const { title, description, currentSlug, docs, headings = [], prev, next } = Astro.props;
+const {
+  title,
+  description,
+  section,
+  currentSlug,
+  version = 'latest',
+  docs,
+  headings = [],
+  prev,
+  next,
+} = Astro.props;
 
-const rank = (doc: CollectionEntry<'docs'>) =>
-  doc.id === 'quickstart' ? 0 : doc.data.order;
-const sorted = [...docs].sort((a, b) => rank(a) - rank(b));
-const docHref = (slug: string) => (slug === 'quickstart' ? '/docs' : `/docs/${slug}`);
-const groups = [
-  { name: 'Fundamentals', key: 'Fundamentals' },
-  { name: 'Language', key: 'Language & Semantics' },
-  { name: 'Verification', key: 'Verification & Tooling' },
-].map((g) => ({ ...g, items: sorted.filter((d) => d.data.section === g.key) }));
+const versionDocs = docs.filter((d) => (d.data.version ?? 'latest') === version);
+const sorted = [...versionDocs].sort((a, b) => a.data.order - b.data.order);
+const groups = DOC_SECTIONS.map((g) => ({
+  name: g.label,
+  key: g.key,
+  items: sorted.filter((d) => d.data.section === g.key),
+})).filter((g) => g.items.length > 0);
 
 const tocLabel = (text: string) =>
   text
     .split(' — ')[0]
     .replace(/\s*\([^)]*\)\s*$/, '')
     .trim();
-const toc = headings.filter((h) => h.depth === 2).map((h) => ({ slug: h.slug, label: tocLabel(h.text) }));
+
+const toc = headings
+  .filter((h) => h.depth === 2 || h.depth === 3)
+  .map((h) => ({ depth: h.depth, slug: h.slug, label: tocLabel(h.text) }));
+
 const breadcrumbs = [
   { name: 'Home', path: '/' },
   { name: 'Documentation', path: '/docs' },
   ...(currentSlug && currentSlug !== 'quickstart'
-    ? [{ name: title, path: `/docs/${currentSlug}` }]
+    ? [{ name: title, path: docHref(currentSlug, version) }]
     : []),
 ];
+
+const hasMultipleVersions = DOCS_VERSIONS.archived.length > 0;
 ---
 
 <BaseLayout
@@ -52,15 +69,52 @@ const breadcrumbs = [
   headline={title}
   active="docs"
   wide
-  markdownHref={currentSlug ? `/docs/${currentSlug}.md` : undefined}
+  markdownHref={currentSlug && version === 'latest' ? `/docs/${currentSlug}.md` : undefined}
   breadcrumbs={breadcrumbs}
 >
   <div class="docs-frame docs-grid">
     <aside class="sidebar" aria-label="Documentation">
       <div class="sidebar-inner">
+        {hasMultipleVersions && (
+          <div class="version-bar">
+            <label for="docs-version" class="sr-only">Documentation version</label>
+            <select id="docs-version" class="version-select" data-version-select>
+              <option value={DOCS_VERSIONS.current.prefix} selected={version === 'latest'}>
+                {DOCS_VERSIONS.current.label}
+              </option>
+              {DOCS_VERSIONS.archived.map((v) => (
+                <option value={v.prefix} selected={version === v.id}>
+                  {v.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
         <div class="search">
+          <svg
+            class="search-icon"
+            width="14"
+            height="14"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="7.25" cy="7.25" r="4.75" />
+            <path d="m10.75 10.75 3 3" />
+          </svg>
           <label for="docs-search" class="sr-only">Search documentation</label>
-          <input id="docs-search" type="search" placeholder="Search" autocomplete="off" spellcheck="false" />
+          <input
+            id="docs-search"
+            type="search"
+            placeholder="Search docs…"
+            autocomplete="off"
+            spellcheck="false"
+          />
           <kbd class="search-key" aria-hidden="true">/</kbd>
           <div id="docs-search-results" class="results" hidden></div>
         </div>
@@ -73,7 +127,7 @@ const breadcrumbs = [
                 <p class="nav-group-name">{group.name}</p>
                 {group.items.map((item) => (
                   <a
-                    href={docHref(item.id)}
+                    href={docHref(item.id, version)}
                     class:list={['nav-link', currentSlug === item.id && 'is-active']}
                     aria-current={currentSlug === item.id ? 'page' : undefined}
                   >
@@ -89,7 +143,9 @@ const breadcrumbs = [
 
     <article class="main">
       <header class="doc-header">
+        {section && <p class="doc-section">{section}</p>}
         <h1>{title}</h1>
+        {description && <p class="doc-lead">{description}</p>}
       </header>
 
       <div class="prose" data-doc-prose>
@@ -97,19 +153,19 @@ const breadcrumbs = [
       </div>
 
       {(prev || next) && (
-        <nav class="pager" aria-label="Chapters">
+        <nav class="pager" aria-label="Pagination">
           {prev ? (
-            <a href={docHref(prev.id)} class="pager-link">
-              <span class="pager-dir">Previous</span>
-              <span class="pager-title">← {prev.data.shortTitle}</span>
+            <a href={docHref(prev.id, version)} class="pager-card">
+              <span class="pager-dir">← Previous</span>
+              <span class="pager-title">{prev.data.shortTitle}</span>
             </a>
           ) : (
             <span />
           )}
           {next ? (
-            <a href={docHref(next.id)} class="pager-link pager-next">
-              <span class="pager-dir">Next</span>
-              <span class="pager-title">{next.data.shortTitle} →</span>
+            <a href={docHref(next.id, version)} class="pager-card pager-next">
+              <span class="pager-dir">Next →</span>
+              <span class="pager-title">{next.data.shortTitle}</span>
             </a>
           ) : (
             <span />
@@ -124,7 +180,7 @@ const breadcrumbs = [
           <p class="toc-title">On this page</p>
           <ul>
             {toc.map((h) => (
-              <li>
+              <li class:list={[h.depth === 3 && 'is-sub']}>
                 <a href={`#${h.slug}`}>{h.label}</a>
               </li>
             ))}
@@ -138,23 +194,82 @@ const breadcrumbs = [
 <script is:inline>
   (() => {
     const COPY_SVG =
-      '<svg class="icon-copy" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M3.5 10.5H3A1.5 1.5 0 0 1 1.5 9V3A1.5 1.5 0 0 1 3 1.5h6A1.5 1.5 0 0 1 10.5 3v.5"/></svg>' +
-      '<svg class="icon-check" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 8.4 6.5 11.7 13 4.8"/></svg>';
+      '<svg class="icon-copy" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M3.5 10.5H3A1.5 1.5 0 0 1 1.5 9V3A1.5 1.5 0 0 1 3 1.5h6A1.5 1.5 0 0 1 10.5 3v.5"/></svg>' +
+      '<svg class="icon-check" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 8.4 6.5 11.7 13 4.8"/></svg>';
+
+    const LANG_LABELS = {
+      plumb: 'plumb',
+      sh: 'shell',
+      bash: 'bash',
+      lean: 'lean 4',
+      json: 'json',
+      csv: 'csv',
+      toml: 'toml',
+      lua: 'lua',
+      markdown: 'markdown',
+    };
+
     const prose = document.querySelector('[data-doc-prose]');
+
+    // Enhance code blocks with subtle bordered frames, language label on multi-line blocks, and copy button
     prose?.querySelectorAll('pre.astro-code, pre.shiki').forEach((pre) => {
       if (pre.closest('.code-block')) return;
+      const text = (pre.textContent || '').trimEnd();
+      const lineCount = text.split('\n').length;
+      const rawLang = (pre.getAttribute('data-language') || '').toLowerCase();
+      const langLabel = LANG_LABELS[rawLang] || '';
+
       const wrap = document.createElement('div');
-      wrap.className = 'code-block is-bare doc-code';
+      const showHeader = Boolean(langLabel) && lineCount > 1;
+      wrap.className = showHeader ? 'code-block doc-code' : 'code-block is-bare doc-code';
+
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'copy-btn';
       btn.innerHTML = COPY_SVG;
       btn.setAttribute('aria-label', 'Copy code');
       btn.setAttribute('title', 'Copy');
-      btn.setAttribute('data-copy', (pre.textContent || '').trimEnd());
+      btn.setAttribute('data-copy', text);
+
       pre.parentNode?.insertBefore(wrap, pre);
-      wrap.appendChild(btn);
-      wrap.appendChild(pre);
+      if (showHeader) {
+        const head = document.createElement('div');
+        head.className = 'code-head';
+        const tag = document.createElement('span');
+        tag.className = 'code-file';
+        tag.textContent = langLabel;
+        head.append(tag, btn);
+        wrap.append(head, pre);
+      } else {
+        wrap.append(btn, pre);
+      }
+    });
+
+    // Wrap tables so wide reference tables scroll cleanly inside bordered frames
+    prose?.querySelectorAll('table').forEach((table) => {
+      if (table.closest('.table-wrap')) return;
+      const wrap = document.createElement('div');
+      wrap.className = 'table-wrap';
+      table.parentNode?.insertBefore(wrap, table);
+      wrap.appendChild(table);
+    });
+
+    // Subtle hoverable anchor links on H2/H3 headings
+    prose?.querySelectorAll('h2[id], h3[id]').forEach((heading) => {
+      if (heading.querySelector('.heading-anchor')) return;
+      const a = document.createElement('a');
+      a.className = 'heading-anchor';
+      a.href = `#${heading.id}`;
+      a.setAttribute('aria-label', `Link to ${heading.textContent || 'section'}`);
+      a.textContent = '#';
+      heading.appendChild(a);
+    });
+
+    // Version switcher (when archived versions exist)
+    document.querySelector('[data-version-select]')?.addEventListener('change', (e) => {
+      if (e.target instanceof HTMLSelectElement && e.target.value) {
+        window.location.href = e.target.value;
+      }
     });
 
     const details = document.querySelector('.nav-details');
@@ -165,13 +280,15 @@ const breadcrumbs = [
     syncNav();
     wide.addEventListener('change', syncNav);
 
-    const toc = Array.from(document.querySelectorAll('.toc a'));
-    if (toc.length) {
-      const targets = toc.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1)))).filter(Boolean);
+    const tocLinks = Array.from(document.querySelectorAll('.toc a'));
+    if (tocLinks.length) {
+      const targets = tocLinks
+        .map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))))
+        .filter(Boolean);
       const mark = () => {
         let current = targets[0];
         for (const t of targets) if (t.getBoundingClientRect().top < 120) current = t;
-        toc.forEach((a) => a.classList.toggle('is-active', a.hash === `#${current?.id}`));
+        tocLinks.forEach((a) => a.classList.toggle('is-active', a.hash === `#${current?.id}`));
       };
       mark();
       window.addEventListener('scroll', mark, { passive: true });
@@ -186,7 +303,7 @@ const breadcrumbs = [
 
     document.addEventListener('keydown', (e) => {
       const tag = document.activeElement?.tagName;
-      if (e.key === '/' && tag !== 'INPUT' && tag !== 'TEXTAREA') {
+      if (e.key === '/' && tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
         e.preventDefault();
         input.focus();
       } else if (e.key === 'Escape' && document.activeElement === input) {
@@ -218,7 +335,7 @@ const breadcrumbs = [
         })
         .filter(Boolean)
         .sort((a, b) => b.score - a.score)
-        .slice(0, 7);
+        .slice(0, 8);
 
       if (!hits.length) {
         const empty = document.createElement('p');
@@ -251,10 +368,10 @@ const breadcrumbs = [
 <style>
   .docs-grid {
     display: grid;
-    grid-template-columns: 220px minmax(0, 680px) 220px;
-    column-gap: 56px;
+    grid-template-columns: 244px minmax(0, 740px) 216px;
+    column-gap: 44px;
     align-items: stretch;
-    padding-top: 48px;
+    padding-top: 32px;
   }
 
   .sidebar,
@@ -263,34 +380,64 @@ const breadcrumbs = [
   }
 
   /* Sidebar */
+  .sidebar {
+    border-right: 1px solid var(--rule);
+    padding-right: 24px;
+  }
+
   .sidebar-inner {
     position: sticky;
     top: calc(var(--header-h) + 24px);
     max-height: calc(100vh - var(--header-h) - 48px);
     overflow-y: auto;
-    padding-bottom: 24px;
-    scrollbar-width: none;
+    padding-bottom: 32px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--rule) transparent;
+  }
+
+  .version-bar {
+    margin-bottom: 12px;
+  }
+
+  .version-select {
+    width: 100%;
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    background: var(--code-bg);
+    color: var(--fg);
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 500;
   }
 
   .search {
     position: relative;
-    margin-bottom: 28px;
+    margin-bottom: 24px;
+  }
+
+  .search-icon {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    pointer-events: none;
   }
 
   .search input {
     width: 100%;
-    height: 36px;
-    padding: 0 24px 0 14px;
-    border: 0;
-    border-bottom: 1px solid var(--rule);
-    border-radius: 0;
-    background: none;
+    height: 34px;
+    padding: 0 30px 0 30px;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    background: var(--code-bg);
     color: var(--fg);
     font-family: var(--sans);
-    font-size: 14.5px;
+    font-size: 13.5px;
     outline: none;
-    border-radius: 0;
-    transition: border-color 120ms ease;
+    transition: border-color 120ms ease, background-color 120ms ease;
   }
 
   .search input::placeholder {
@@ -298,7 +445,8 @@ const breadcrumbs = [
   }
 
   .search input:focus {
-    border-bottom-color: var(--fg);
+    border-color: var(--fg);
+    background: var(--bg);
   }
 
   .search input::-webkit-search-cancel-button {
@@ -307,33 +455,44 @@ const breadcrumbs = [
 
   .search-key {
     position: absolute;
-    right: 0;
-    top: 9px;
+    right: 7px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: inline-grid;
+    place-items: center;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 4px;
+    border: 1px solid var(--rule-strong);
+    border-radius: 4px;
+    background: var(--bg);
     font-family: var(--mono);
-    font-size: 12px;
-    color: var(--faint);
+    font-size: 11px;
+    line-height: 1;
+    color: var(--muted);
+    pointer-events: none;
   }
 
   .results {
     position: absolute;
     left: 0;
-    right: 0;
-    top: calc(100% + 8px);
+    right: -20px;
+    top: calc(100% + 6px);
     z-index: 30;
     padding: 6px 0;
     background: var(--bg);
-    border: 1px solid var(--rule);
-    border-radius: var(--radius);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
-    max-height: 360px;
+    border: 1px solid var(--rule-strong);
+    border-radius: 6px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.1);
+    max-height: 380px;
     overflow-y: auto;
   }
 
   .results :global(.result) {
     display: flex;
     flex-direction: column;
-    gap: 1px;
-    padding: 8px 14px;
+    gap: 2px;
+    padding: 8px 12px;
     text-decoration: none;
   }
 
@@ -344,20 +503,20 @@ const breadcrumbs = [
   }
 
   .results :global(.result-title) {
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 500;
     color: var(--fg);
   }
 
   .results :global(.result-section) {
-    font-size: 12.5px;
+    font-size: 12px;
     color: var(--muted);
   }
 
   .results :global(.result-empty) {
     margin: 0;
-    padding: 8px 14px;
-    font-size: 14px;
+    padding: 8px 12px;
+    font-size: 13.5px;
     color: var(--faint);
   }
 
@@ -368,77 +527,108 @@ const breadcrumbs = [
   .nav {
     display: flex;
     flex-direction: column;
-    gap: 22px;
+    gap: 20px;
   }
 
   .nav-group {
     display: flex;
     flex-direction: column;
+    gap: 1px;
   }
 
   .nav-group-name {
     margin: 0 0 6px;
-    padding-left: 14px;
-    font-size: 13px;
+    padding-left: 10px;
+    font-size: 11px;
     font-weight: 600;
-    color: var(--fg);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
   }
 
   .nav-link {
     display: block;
-    padding: 4px 0 4px 12px;
-    border-left: 2px solid transparent;
-    font-size: 14.5px;
-    line-height: 1.45;
+    padding: 5px 10px;
+    border-radius: 5px;
+    font-size: 13.5px;
+    line-height: 1.4;
     color: var(--muted);
     text-decoration: none;
-    transition: color 120ms ease, border-color 120ms ease;
+    transition: color 120ms ease, background-color 120ms ease;
   }
 
   .nav-link:hover {
     color: var(--fg);
-    border-left-color: var(--rule);
+    background: var(--tint);
   }
 
   .nav-link.is-active {
     color: var(--fg);
-    font-weight: 500;
-    border-left-color: var(--fg);
+    font-weight: 550;
+    background: var(--tint);
   }
 
   /* Main column */
   .main {
     min-width: 0;
+    padding-top: 4px;
   }
 
   .doc-header {
+    padding-bottom: 22px;
     margin-bottom: 28px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .doc-section {
+    margin: 0 0 8px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
   }
 
   .doc-header h1 {
     margin: 0;
-    font-size: 32px;
+    font-size: 30px;
     font-weight: 600;
-    line-height: 1.15;
+    line-height: 1.18;
     letter-spacing: -0.028em;
     text-wrap: balance;
+  }
+
+  .doc-lead {
+    margin: 10px 0 0;
+    max-width: 62ch;
+    font-size: 15.5px;
+    line-height: 1.58;
+    color: var(--muted);
   }
 
   .pager {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 24px;
-    margin-top: 72px;
+    gap: 16px;
+    margin-top: 64px;
     padding-top: 24px;
     border-top: 1px solid var(--rule);
   }
 
-  .pager-link {
+  .pager-card {
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    padding-block: 6px;
+    gap: 4px;
+    padding: 14px 16px;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
     text-decoration: none;
+    transition: border-color 120ms ease, background-color 120ms ease;
+  }
+
+  .pager-card:hover {
+    border-color: var(--rule-strong);
+    background: var(--code-bg);
   }
 
   .pager-next {
@@ -446,19 +636,15 @@ const breadcrumbs = [
   }
 
   .pager-dir {
-    font-size: 13px;
+    font-size: 12px;
+    font-weight: 500;
     color: var(--muted);
   }
 
   .pager-title {
-    font-size: 16px;
-    font-weight: 500;
+    font-size: 14.5px;
+    font-weight: 550;
     color: var(--fg);
-  }
-
-  .pager-link:hover .pager-title {
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
   }
 
   /* Right TOC */
@@ -467,14 +653,18 @@ const breadcrumbs = [
     top: calc(var(--header-h) + 24px);
     max-height: calc(100vh - var(--header-h) - 48px);
     overflow-y: auto;
+    padding-bottom: 32px;
     scrollbar-width: none;
   }
 
   .toc-title {
     margin: 4px 0 10px;
-    padding-left: 14px;
-    font-size: 13px;
+    padding-left: 12px;
+    font-size: 11px;
     font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
   }
 
   .toc ul {
@@ -487,9 +677,9 @@ const breadcrumbs = [
   .toc a {
     display: block;
     margin-left: -1px;
-    padding: 5px 0 5px 13px;
+    padding: 4px 0 4px 12px;
     border-left: 2px solid transparent;
-    font-size: 13.5px;
+    font-size: 13px;
     line-height: 1.38;
     color: var(--muted);
     text-decoration: none;
@@ -497,6 +687,12 @@ const breadcrumbs = [
     overflow-wrap: break-word;
     text-wrap: pretty;
     transition: color 120ms ease, border-color 120ms ease;
+  }
+
+  .toc li.is-sub a {
+    padding-left: 22px;
+    font-size: 12.5px;
+    color: var(--faint);
   }
 
   .toc a:hover {
@@ -511,7 +707,8 @@ const breadcrumbs = [
 
   @media (max-width: 1299px) {
     .docs-grid {
-      grid-template-columns: 220px minmax(0, 680px);
+      grid-template-columns: 236px minmax(0, 740px);
+      column-gap: 40px;
     }
 
     .toc {
@@ -522,7 +719,12 @@ const breadcrumbs = [
   @media (max-width: 999px) {
     .docs-grid {
       grid-template-columns: minmax(0, 1fr);
-      padding-top: 20px;
+      padding-top: 16px;
+    }
+
+    .sidebar {
+      border-right: 0;
+      padding-right: 0;
     }
 
     .sidebar-inner {
@@ -530,12 +732,12 @@ const breadcrumbs = [
       max-height: none;
       overflow: visible;
       padding-bottom: 0;
-      margin-bottom: 36px;
+      margin-bottom: 28px;
       border-bottom: 1px solid var(--rule);
     }
 
     .search {
-      margin-bottom: 4px;
+      margin-bottom: 8px;
     }
 
     .results {
@@ -546,8 +748,8 @@ const breadcrumbs = [
       display: flex;
       align-items: center;
       justify-content: space-between;
-      height: 44px;
-      font-size: 14.5px;
+      height: 42px;
+      font-size: 14px;
       font-weight: 500;
       cursor: pointer;
       list-style: none;
@@ -568,16 +770,15 @@ const breadcrumbs = [
     }
 
     .nav {
-      padding: 4px 0 24px;
+      padding: 6px 0 22px;
     }
 
     .doc-header h1 {
-      font-size: 30px;
+      font-size: 26px;
     }
 
-    .lead {
-      font-size: 18px;
-      text-wrap: wrap;
+    .pager {
+      grid-template-columns: 1fr;
     }
   }
 </style>

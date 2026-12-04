@@ -43,7 +43,7 @@ export default defineConfig({
     remarkPlugins: [remarkMath, remarkPlainHeadings],
     rehypePlugins: [rehypeKatex, rehypeShortCodeNoWrap],
     shikiConfig: {
-      langs: [plumbLanguage, 'sh', 'bash', 'json', 'toml', 'markdown', 'plaintext'],
+      langs: [plumbLanguage, 'sh', 'bash', 'json', 'toml', 'markdown', 'plaintext', 'lean', 'csv', 'lua'],
       themes: {
         light: plumbInkLight,
         dark: plumbInkDark,

@@ -204,6 +204,6 @@ export const GUARANTEES = [
   },
   {
     lead: 'Every verdict is exact and auditable.',
-    body: 'No synthetic scores. Each check returns compared, conflict, systematics-limited or blocked with a reason, recorded in a SHA\u2011256 pinned receipt.',
+    body: 'No synthetic scores. Each check returns compared, conflict, systematics-limited or blocked with a reason, recorded in a verifiable receipt.',
   },
 ] as const;

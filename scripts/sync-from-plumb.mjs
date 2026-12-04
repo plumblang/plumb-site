@@ -14,6 +14,12 @@ const PLUMB_ROOT = process.env.PLUMB_REPO
 const refIdx = process.argv.indexOf('--ref');
 const GIT_REF = refIdx !== -1 ? process.argv[refIdx + 1] : process.env.PLUMB_REF || null;
 
+const verIdx = process.argv.indexOf('--version');
+const DOC_VERSION = verIdx !== -1 ? process.argv[verIdx + 1] : 'latest';
+
+const SITE_URL = 'https://plumb-lang.sh';
+const REPO_URL = 'https://github.com/sprajs/plumb';
+
 if (!fs.existsSync(path.join(PLUMB_ROOT, 'guide'))) {
   console.error(`Cannot find Plumb repository at ${PLUMB_ROOT}. Set PLUMB_REPO=/path/to/plumb.`);
   process.exit(1);
@@ -40,98 +46,352 @@ function readPlumbFile(relPath) {
   return fs.readFileSync(path.join(PLUMB_ROOT, relPath), 'utf8');
 }
 
-const CHAPTERS = [
-  {
-    file: '01-mental-model.md',
-    slug: 'mental-model',
-    order: 1,
-    section: 'Fundamentals',
-    shortTitle: 'Mental Model',
-    description:
-      'How Plumb separates scientific meaning, raw data, and integrity hashes to catch hidden epistemic and statistical plumbing.',
-  },
-  {
-    file: '02-quickstart.md',
-    slug: 'quickstart',
-    order: 2,
-    section: 'Fundamentals',
-    shortTitle: 'Quickstart',
-    description:
-      'Write, format, lock, check, and trace your first .plumb module from scratch in five minutes.',
-  },
-  {
-    file: '03-language.md',
-    slug: 'language',
-    order: 3,
-    section: 'Language & Semantics',
-    shortTitle: 'Language Reference',
-    description:
-      'Complete lexical rules, physical units, declarations, expressions, and JSON data artifact schemas for .plumb.',
-  },
-  {
-    file: '04-biases-and-errors.md',
-    slug: 'biases-and-errors',
-    order: 4,
-    section: 'Language & Semantics',
-    shortTitle: 'Uncertainties, Biases & Selection',
-    description:
-      'The explicit affine forward model separating statistical covariance, shared nuisances, deterministic bounds, and selection.',
-  },
-  {
-    file: '05-composition-and-ladders.md',
-    slug: 'composition-and-ladders',
-    order: 5,
-    section: 'Language & Semantics',
-    shortTitle: 'Composition & Ladders',
-    description:
-      'Stacking modules across rungs, provenance lineage, refusing circular calibration, and Minimal Conflict Cores (MUS).',
-  },
-  {
-    file: '06-verdicts-and-receipts.md',
-    slug: 'verdicts-and-receipts',
-    order: 6,
-    section: 'Verification & Tooling',
-    shortTitle: 'Verdicts, Receipts & CLI',
-    description:
-      'Every algebraic disposition, expect syntax, tamper-evident receipt.json structure, and full CLI command reference.',
-  },
-  {
-    file: '07-checkers-and-diagnostics.md',
-    slug: 'checkers-and-diagnostics',
-    order: 7,
-    section: 'Verification & Tooling',
-    shortTitle: 'Checkers & Diagnostics',
-    description:
-      'Built-in claim and comparison kernels, Lean 4 certificate integration, and diagnostic error codes (P0xxx).',
-  },
-  {
-    file: '08-std-reference.md',
-    slug: 'std-reference',
-    order: 8,
-    section: 'Verification & Tooling',
-    shortTitle: 'Standard Library (std/)',
-    description:
-      'Reference for the lockfile-pinned physical constants, metrology, astronomy, cosmology, quantum, and particle modules.',
-  },
-];
-
-const FILE_TO_SLUG = new Map(CHAPTERS.map((c) => [c.file, c.slug]));
-
 function ensureDir(dir) {
   fs.mkdirSync(dir, { recursive: true });
 }
 
-function docWebPath(slug) {
-  return slug === 'quickstart' ? '/docs' : `/docs/${slug}`;
+function stripLeadingH1(md) {
+  return md
+    .replace(/^#\s+.+\r?\n+/, '')
+    .replace(/^This is the complete syntax reference for `\.plumb` modules\.\r?\n+/, '');
 }
 
-function rewriteLinks(md) {
+function shiftHeadings(md, delta) {
+  return md.replace(/^(#{1,6})(\s+)/gm, (_, hashes, space) => {
+    const next = Math.max(2, Math.min(6, hashes.length + delta));
+    return '#'.repeat(next) + space;
+  });
+}
+
+function findHeadingIndex(md, headingLine, label) {
+  const escaped = headingLine.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const match = md.match(new RegExp(`^${escaped}\\s*$`, 'm'));
+  if (!match || match.index === undefined) {
+    throw new Error(`Expected heading not found in ${label}: "${headingLine}"`);
+  }
+  return match.index;
+}
+
+function sliceBetween(md, startHeading, endHeading, label) {
+  const start = startHeading ? findHeadingIndex(md, startHeading, label) : 0;
+  const end = endHeading ? findHeadingIndex(md, endHeading, label) : md.length;
+  if (end <= start) {
+    throw new Error(`Invalid section slice in ${label}: "${startHeading}" -> "${endHeading}"`);
+  }
+  return md.slice(start, end).trim();
+}
+
+const GUIDE_FILES = [
+  '01-mental-model.md',
+  '02-quickstart.md',
+  '03-language.md',
+  '04-biases-and-errors.md',
+  '05-composition-and-ladders.md',
+  '06-verdicts-and-receipts.md',
+  '07-checkers-and-diagnostics.md',
+  '08-std-reference.md',
+];
+
+const rawGuide = Object.fromEntries(
+  GUIDE_FILES.map((file) => [file, readPlumbFile(`guide/${file}`)]),
+);
+const rawEditors = readPlumbFile('editors/README.md');
+
+// Split long upstream chapters at exact section headings so the docs site stays
+// easy to scan and navigate without forking any source prose.
+const langBody = stripLeadingH1(rawGuide['03-language.md']);
+const langSyntaxPart = sliceBetween(langBody, null, '## Declarations', '03-language.md')
+  .replace(/^### Expressions, Built-In Functions & Control Forms$/m, '## Expressions, Built-In Functions & Control Forms');
+const declBeforeArtifact = sliceBetween(
+  langBody,
+  '## Declarations',
+  '### `artifact` — External Raw Data Files',
+  '03-language.md',
+).replace(/^## Declarations\r?\n+/, '');
+const dataArtifactsRaw = sliceBetween(
+  langBody,
+  '### `artifact` — External Raw Data Files',
+  '### `role` — What a Quantity Is',
+  '03-language.md',
+);
+const declAfterTable = sliceBetween(
+  langBody,
+  '### `role` — What a Quantity Is',
+  null,
+  '03-language.md',
+);
+
+const declarationsBody =
+  shiftHeadings(declBeforeArtifact, -1) +
+  '\n\n## `artifact` and Inline `table`\n\n' +
+  'External raw data files (`Axes`, `Table`, `Matrix`, `CSV`, `FITS`), finite table folds, and inline `table` declarations are documented in [Data Artifacts](/docs/data-artifacts).\n\n' +
+  shiftHeadings(declAfterTable, -1);
+const dataArtifactsBody = shiftHeadings(dataArtifactsRaw, -1);
+
+const verdictsRaw = stripLeadingH1(rawGuide['06-verdicts-and-receipts.md']);
+const verdictsMain = sliceBetween(
+  verdictsRaw,
+  null,
+  '## CLI Reference & Exit Codes',
+  '06-verdicts-and-receipts.md',
+);
+const cliAndTail = sliceBetween(
+  verdictsRaw,
+  '## CLI Reference & Exit Codes',
+  null,
+  '06-verdicts-and-receipts.md',
+);
+const cacheSplitMarker = 'Dense covariance checks can reuse an authenticated';
+const cacheSplitIdx = cliAndTail.indexOf(cacheSplitMarker);
+if (cacheSplitIdx === -1) {
+  throw new Error('Expected cache/emitted tail marker not found in 06-verdicts-and-receipts.md');
+}
+const cliBody = cliAndTail
+  .slice(0, cacheSplitIdx)
+  .trim()
+  .replace(/^## CLI Reference & Exit Codes\r?\n+/, '## Commands\n\n')
+  .replace(/^### Exit Codes$/m, '## Exit Codes');
+const emittedCacheTail = cliAndTail.slice(cacheSplitIdx).trim();
+const verdictsBody = `${verdictsMain}\n\n## Caching and Emitted Factors\n\n${emittedCacheTail}`;
+
+const checkersRaw = stripLeadingH1(rawGuide['07-checkers-and-diagnostics.md']);
+const claimCheckersIntro = sliceBetween(
+  checkersRaw,
+  null,
+  '### Check a proof with Lean 4',
+  '07-checkers-and-diagnostics.md',
+);
+const leanRaw = sliceBetween(
+  checkersRaw,
+  '### Check a proof with Lean 4',
+  '## Built-In Compare Checkers (`compare ... by <method>`)',
+  '07-checkers-and-diagnostics.md',
+);
+const compareAndDiag = sliceBetween(
+  checkersRaw,
+  '## Built-In Compare Checkers (`compare ... by <method>`)',
+  '## Linear fits and emitted factors',
+  '07-checkers-and-diagnostics.md',
+);
+const fitsAndSolversBody = sliceBetween(
+  checkersRaw,
+  '## Linear fits and emitted factors',
+  null,
+  '07-checkers-and-diagnostics.md',
+);
+
+const checkersBody =
+  `${claimCheckersIntro}\n\nSee [Lean 4 Integration](/docs/lean) for external proofs, counterproofs, and Mathlib/Physlib reuse.\n\n${compareAndDiag}`;
+const leanBody = leanRaw
+  .replace(/^### Check a proof with Lean 4\r?\n+/, '## Supported targets\n\n')
+  .replace(
+    /^Run `plumb lean goal /m,
+    '## Sidecars, Lake projects & refutations\n\nRun `plumb lean goal ',
+  )
+  .replace(
+    /^Plumb tries the project's declared Lean 4 toolchain/m,
+    '## Toolchains, kernel replay & verdicts\n\nPlumb tries the project\'s declared Lean 4 toolchain',
+  );
+
+const editorsBody = stripLeadingH1(rawEditors).replace(
+  /\]\(vscode\/\)/g,
+  `](${REPO_URL}/tree/main/editors/vscode)`,
+);
+
+const PAGES = [
+  {
+    slug: 'quickstart',
+    order: 1,
+    chapter: 1,
+    section: 'Getting Started',
+    title: 'Quickstart & Everyday Workflow',
+    shortTitle: 'Quickstart',
+    description:
+      'Check a theory, a CSV dataset, or an existing Lean 4 proof in 60 seconds, then run everyday audits and traces.',
+    body: stripLeadingH1(rawGuide['02-quickstart.md']),
+  },
+  {
+    slug: 'mental-model',
+    order: 2,
+    chapter: 2,
+    section: 'Getting Started',
+    title: 'What Plumb Checks',
+    shortTitle: 'What Plumb Checks',
+    description:
+      'What a comparison can establish, how model assumptions stay separate from measurements, and where your inputs live.',
+    body: stripLeadingH1(rawGuide['01-mental-model.md']),
+  },
+  {
+    slug: 'editors',
+    order: 3,
+    chapter: 3,
+    section: 'Getting Started',
+    title: 'Editor & LSP Setup',
+    shortTitle: 'Editor & LSP Setup',
+    description:
+      'Live diagnostics, go-to-definition, formatting, and syntax highlighting for VS Code, Neovim, Helix, and Zed.',
+    body: editorsBody,
+  },
+  {
+    slug: 'language',
+    order: 4,
+    chapter: 4,
+    section: 'Language & Data',
+    title: 'Syntax, Units & Expressions',
+    shortTitle: 'Syntax & Units',
+    description:
+      'Lexical rules, module imports, the closed table of physical units, built-in functions, derivatives, and roots.',
+    body: langSyntaxPart,
+  },
+  {
+    slug: 'declarations',
+    order: 5,
+    chapter: 5,
+    section: 'Language & Data',
+    title: 'Declarations',
+    shortTitle: 'Declarations',
+    description:
+      'Reference for conventions, assumptions, roles, measurements, inferences, theories, rules, claims, comparisons, and scopes.',
+    body: declarationsBody,
+  },
+  {
+    slug: 'data-artifacts',
+    order: 6,
+    chapter: 6,
+    section: 'Language & Data',
+    title: 'Data Artifacts & Tables',
+    shortTitle: 'Data Artifacts',
+    description:
+      'Loading CSV, JSON, and FITS data files, covariance matrices, finite table folds, and inline tables.',
+    body: dataArtifactsBody,
+  },
+  {
+    slug: 'biases-and-errors',
+    order: 7,
+    chapter: 7,
+    section: 'Physics & Modeling',
+    title: 'Uncertainties, Biases & Selection',
+    shortTitle: 'Uncertainties & Selection',
+    description:
+      'Separating statistical covariance from worst-case systematic bounds, pooling shared calibrations, and modelling selection.',
+    body: stripLeadingH1(rawGuide['04-biases-and-errors.md']),
+  },
+  {
+    slug: 'composition-and-ladders',
+    order: 8,
+    chapter: 8,
+    section: 'Physics & Modeling',
+    title: 'Stacking Modules, Lineage & Joint Conflicts',
+    shortTitle: 'Composition & Ladders',
+    description:
+      'Stacking modules across rungs, connecting models via roles, refusing circular calibration, and certifying joint conflict cores.',
+    body: stripLeadingH1(rawGuide['05-composition-and-ladders.md']),
+  },
+  {
+    slug: 'verdicts-and-receipts',
+    order: 9,
+    chapter: 9,
+    section: 'Verification & Backends',
+    title: 'Verdicts, Receipts & Audits',
+    shortTitle: 'Verdicts & Audits',
+    description:
+      'Understanding verdicts, refusal reasons, reproducible receipts, candidate audits, tier routing, and external fitter parity.',
+    body: verdictsBody,
+  },
+  {
+    slug: 'checkers-and-diagnostics',
+    order: 10,
+    chapter: 10,
+    section: 'Verification & Backends',
+    title: 'Checkers & Diagnostics',
+    shortTitle: 'Checkers & Diagnostics',
+    description:
+      'Built-in claim and comparison checkers, published exclusion contours, and plain-English fixes for diagnostic codes.',
+    body: checkersBody,
+  },
+  {
+    slug: 'lean',
+    order: 11,
+    chapter: 11,
+    section: 'Verification & Backends',
+    title: 'Lean 4 Integration',
+    shortTitle: 'Lean 4 Integration',
+    description:
+      'Verifying proofs and counterproofs over rational, ordered-field, and real targets while reusing local Lake and Mathlib builds.',
+    body: leanBody,
+  },
+  {
+    slug: 'fits-and-solvers',
+    order: 12,
+    chapter: 12,
+    section: 'Verification & Backends',
+    title: 'Linear Fits & Cosmology Solvers',
+    shortTitle: 'Linear Fits & Solvers',
+    description:
+      'Projected linear fits, emitted affine factors, Gaussianity defect bounds, and CLASS and CAMB point evaluations.',
+    body: fitsAndSolversBody,
+  },
+  {
+    slug: 'cli',
+    order: 13,
+    chapter: 13,
+    section: 'Reference',
+    title: 'CLI Reference & Exit Codes',
+    shortTitle: 'CLI Reference',
+    description:
+      'Every command, flag, and exit code for checking, auditing, formatting, tracing, and inspecting Plumb modules.',
+    body: cliBody,
+  },
+  {
+    slug: 'std-reference',
+    order: 14,
+    chapter: 14,
+    section: 'Reference',
+    title: 'Standard Library (std/) Reference',
+    shortTitle: 'Standard Library (std/)',
+    description:
+      'Published measurements, assumptions, and audit scopes across cosmology, astronomy, gravity, particle, nuclear, atomic, and condensed-matter physics.',
+    body: stripLeadingH1(rawGuide['08-std-reference.md']),
+  },
+];
+
+const FILE_TO_SLUG = new Map([
+  ['01-mental-model.md', 'mental-model'],
+  ['02-quickstart.md', 'quickstart'],
+  ['03-language.md', 'language'],
+  ['04-biases-and-errors.md', 'biases-and-errors'],
+  ['05-composition-and-ladders.md', 'composition-and-ladders'],
+  ['06-verdicts-and-receipts.md', 'verdicts-and-receipts'],
+  ['07-checkers-and-diagnostics.md', 'checkers-and-diagnostics'],
+  ['08-std-reference.md', 'std-reference'],
+]);
+
+const ANCHOR_REDIRECTS = new Map([
+  ['03-language.md#strict-json-schemas-for-data-artifacts', 'data-artifacts#strict-json-schemas-for-data-artifacts'],
+  ['07-checkers-and-diagnostics.md#check-a-proof-with-lean-4', 'lean'],
+  ['07-checkers-and-diagnostics.md#linear-fits-and-emitted-factors', 'fits-and-solvers#linear-fits-and-emitted-factors'],
+]);
+
+function docWebPath(slug) {
+  const prefix = DOC_VERSION === 'latest' ? '/docs' : `/docs/${DOC_VERSION}`;
+  return slug === 'quickstart' ? prefix : `${prefix}/${slug}`;
+}
+
+function rewriteGuideLinks(md) {
   return md
     .replace(/\]\((?:\.\/|guide\/)?(0[1-8]-[a-z0-9-]+\.md)(#[^)]+)?\)/g, (_, file, hash = '') => {
+      const redirected = ANCHOR_REDIRECTS.get(`${file}${hash}`);
+      if (redirected) {
+        const [targetSlug, targetHash] = redirected.split('#');
+        return `](${docWebPath(targetSlug)}${targetHash ? `#${targetHash}` : ''})`;
+      }
       const slug = FILE_TO_SLUG.get(file);
       return slug ? `](${docWebPath(slug)}${hash})` : `](${file}${hash})`;
     })
-    .replace(/\]\((?:\.\/|guide\/)?SUMMARY\.md\)/g, '](/docs)')
+    .replace(/\]\((?:\.\/|guide\/)?SUMMARY\.md\)/g, `](${docWebPath('quickstart')})`)
+    .replace(/\]\(\.\.\/editors\/README\.md\)/g, `](${docWebPath('editors')})`)
+    .replace(/\]\(\.\.\/examples\/([^)]+)\)/g, `](${REPO_URL}/blob/main/examples/$1)`)
+    .replace(/\]\(\.\.\/schemas\/([^)]+)\)/g, `](${REPO_URL}/tree/main/schemas/$1)`)
     .replace(/\]\(\.\.\/llms\.txt\)/g, '](/llms.txt)')
     .replace(/\]\(\.\.\/README\.md\)/g, '](/)');
 }
@@ -169,112 +429,134 @@ fs.writeFileSync(
 fs.copyFileSync(brandIcon, path.join(publicDir, 'favicon.svg'));
 fs.copyFileSync(brandFavicon, path.join(publicDir, 'favicon.ico'));
 
-// 3. Sync guide chapters -> src/content/docs/*.md + search index + llms-full.txt
-const docsOutDir = path.join(SITE_ROOT, 'src', 'content', 'docs');
+// 3. Sync split docs pages -> src/content/docs/ + search index
+const docsOutDir =
+  DOC_VERSION === 'latest'
+    ? path.join(SITE_ROOT, 'src', 'content', 'docs')
+    : path.join(SITE_ROOT, 'src', 'content', 'docs', DOC_VERSION);
 ensureDir(docsOutDir);
 
+// Remove stale top-level .md files in target output dir before regenerating
+for (const entry of fs.readdirSync(docsOutDir, { withFileTypes: true })) {
+  if (entry.isFile() && entry.name.endsWith('.md')) {
+    fs.unlinkSync(path.join(docsOutDir, entry.name));
+  }
+}
+
 const searchEntries = [];
-const llmsFullChunks = [];
 
-for (const chapter of CHAPTERS) {
-  const raw = readPlumbFile(`guide/${chapter.file}`);
-  llmsFullChunks.push(raw.trim());
-
-  const titleMatch = raw.match(/^#\s+(.+)$/m);
-  const rawTitle = titleMatch ? titleMatch[1].trim() : chapter.shortTitle;
-  const cleanTitle = rawTitle.replace(/^\d+\.\s+/, '').replace(/`([^`]+)`/g, '$1');
-  const bodyWithoutH1 = raw
-    .replace(/^#\s+.+\r?\n+/, '')
-    .replace(/^This is the complete syntax reference for `\.plumb` modules\.\r?\n+/, '')
-    .replace(/^## Rule 2: Shared Biases Pool Coherently and Cancel Exactly$/m, '## Rule 2: Shared biases pool coherently and cancel exactly')
-    .replace(/^## Rule 3: Never Double-Count Nuisances/m, '## Rule 3: Never double-count nuisances')
-    .replace(/^## Rule 4: Selection Stages/m, '## Rule 4: Selection stages');
-  const rewritten = rewriteLinks(bodyWithoutH1);
+for (const page of PAGES) {
+  const rewritten = rewriteGuideLinks(page.body).trim() + '\n';
 
   const frontmatter = [
     '---',
-    `title: ${JSON.stringify(cleanTitle)}`,
-    `shortTitle: ${JSON.stringify(chapter.shortTitle)}`,
-    `chapter: ${chapter.order}`,
-    `order: ${chapter.order}`,
-    `section: ${JSON.stringify(chapter.section)}`,
-    `description: ${JSON.stringify(chapter.description)}`,
+    `title: ${JSON.stringify(page.title)}`,
+    `shortTitle: ${JSON.stringify(page.shortTitle)}`,
+    `chapter: ${page.chapter}`,
+    `order: ${page.order}`,
+    `section: ${JSON.stringify(page.section)}`,
+    `description: ${JSON.stringify(page.description)}`,
+    `version: ${JSON.stringify(DOC_VERSION)}`,
     '---',
     '',
   ].join('\n');
 
-  fs.writeFileSync(path.join(docsOutDir, `${chapter.slug}.md`), frontmatter + rewritten, 'utf8');
+  fs.writeFileSync(path.join(docsOutDir, `${page.slug}.md`), frontmatter + rewritten, 'utf8');
 
-  // Index chapter + H2 sections using github-slugger to match Astro's exact heading IDs
-  const chapterHref = docWebPath(chapter.slug);
+  if (DOC_VERSION !== 'latest') continue;
+
+  const pageHref = docWebPath(page.slug);
   searchEntries.push({
-    title: cleanTitle,
-    chapter: `0${chapter.order}`,
-    section: chapter.section,
-    href: chapterHref,
+    title: page.title,
+    chapter: page.shortTitle,
+    section: page.section,
+    href: pageHref,
     snippet: stripMarkdownForSearch(rewritten).slice(0, 800),
   });
 
   const slugger = new GithubSlugger();
-  // Walk all headings (H2-H6) in document order so duplicate-heading suffixes match rehype-slug
   const allHeadings = [...rewritten.matchAll(/^(#{2,6})\s+(.+)$/gm)];
   for (let i = 0; i < allHeadings.length; i++) {
     const match = allHeadings[i];
     const depth = match[1].length;
     const plain = headingPlainText(match[2]);
     const id = slugger.slug(plain);
-    if (depth !== 2) continue;
+    if (depth !== 2 && depth !== 3) continue;
     const start = match.index + match[0].length;
-    const nextH2 = allHeadings.slice(i + 1).find((m) => m[1].length === 2);
-    const end = nextH2 ? nextH2.index : rewritten.length;
-    const bodySlice = stripMarkdownForSearch(rewritten.slice(start, end)).slice(0, 800);
+    const nextPeer = allHeadings.slice(i + 1).find((m) => m[1].length <= depth);
+    const end = nextPeer ? nextPeer.index : rewritten.length;
+    const bodySlice = stripMarkdownForSearch(rewritten.slice(start, end)).slice(0, 600);
     searchEntries.push({
       title: plain,
-      chapter: `0${chapter.order} · ${chapter.shortTitle}`,
-      section: chapter.section,
-      href: `${chapterHref}#${id}`,
+      chapter: page.shortTitle,
+      section: `${page.section} · ${page.shortTitle}`,
+      href: `${pageHref}#${id}`,
       snippet: bodySlice,
     });
   }
 }
 
-// 4. Sync llms.txt (with absolute web Markdown doc routes) & generate llms-full.txt + search index
-const SITE_URL = 'https://plumb-lang.sh';
-const rawLlms = readPlumbFile('llms.txt');
-const webLlmsBody = rawLlms
-  .replace(/\]\((?:\.\/|guide\/)?(0[1-8]-[a-z0-9-]+\.md)(#[^)]+)?\)/g, (_, file, hash = '') => {
-    const slug = FILE_TO_SLUG.get(file);
-    return slug ? `](${SITE_URL}/docs/${slug}.md${hash})` : `](${file}${hash})`;
-  })
-  .replace(/\]\((?:\.\/|guide\/)?SUMMARY\.md\)/g, `](${SITE_URL}/docs)`)
-  .replace(/\]\(\.\.\/llms\.txt\)/g, `](${SITE_URL}/llms.txt)`)
-  .replace(/\]\(\.\.\/README\.md\)/g, `](${SITE_URL}/)`)
-  .replace('## Guide Pages (`guide/`)', '## Guide Pages (Raw Markdown at `/docs/<slug>.md`)');
-const agentMeta = [
-  '',
-  `- Website: ${SITE_URL}`,
-  `- Full single-file guide: ${SITE_URL}/llms-full.txt`,
-  `- Install (macOS / Linux): \`curl -LsSf ${SITE_URL}/install.sh | sh\` or \`brew install sprajs/tap/plumb\``,
-  `- Install (Windows): \`irm ${SITE_URL}/install.ps1 | iex\` or \`scoop bucket add sprajs https://github.com/sprajs/scoop-bucket && scoop install sprajs/plumb\``,
-  `- Install (Cargo / npm): \`cargo install plumb-lang\` or \`npm install -g plumb-lang\` (\`npx plumb-lang\`)`,
-  `- Repository & Releases: https://github.com/sprajs/plumb`,
-].join('\n');
-const webLlms = webLlmsBody.replace(
-  /(^> .+(?:\r?\n> .+)*)/m,
-  `$1\n${agentMeta}`,
-);
-fs.writeFileSync(path.join(publicDir, 'llms.txt'), webLlms, 'utf8');
-fs.writeFileSync(
-  path.join(publicDir, 'llms-full.txt'),
-  llmsFullChunks.join('\n\n---\n\n') + '\n',
-  'utf8',
-);
-fs.writeFileSync(
-  path.join(publicDir, 'docs-search.json'),
-  JSON.stringify(searchEntries, null, 2),
-  'utf8',
-);
+// 4. Sync llms.txt & generate llms-full.txt + search index (latest only)
+if (DOC_VERSION === 'latest') {
+  const rawLlms = readPlumbFile('llms.txt');
+  const webLlmsBody = rawLlms
+    .replace(/\]\((?:\.\/|guide\/)?(0[1-8]-[a-z0-9-]+\.md)(#[^)]+)?\)/g, (_, file, hash = '') => {
+      const redirected = ANCHOR_REDIRECTS.get(`${file}${hash}`);
+      if (redirected) {
+        const [targetSlug, targetHash] = redirected.split('#');
+        return `](${SITE_URL}/docs/${targetSlug}.md${targetHash ? `#${targetHash}` : ''})`;
+      }
+      const slug = FILE_TO_SLUG.get(file);
+      return slug ? `](${SITE_URL}/docs/${slug}.md${hash})` : `](${file}${hash})`;
+    })
+    .replace(/\]\((?:\.\/|guide\/)?SUMMARY\.md\)/g, `](${SITE_URL}/docs)`)
+    .replace(/\]\(editors\/README\.md\)/g, `](${SITE_URL}/docs/editors.md)`)
+    .replace(/\]\(schemas\/([^)]+)\)/g, `](${REPO_URL}/tree/main/schemas/$1)`)
+    .replace(/\]\(\.\.\/llms\.txt\)/g, `](${SITE_URL}/llms.txt)`)
+    .replace(/\]\(\.\.\/README\.md\)/g, `](${SITE_URL}/)`)
+    .replace(/^## Guide$/m, '## Guide (Raw Markdown at `/docs/<slug>.md`)');
+
+  const extraPages = [
+    `- [Declarations](${SITE_URL}/docs/declarations.md) — Conventions, assumptions, roles, measurements, theories, rules, claims, comparisons, and scopes.`,
+    `- [Data artifacts](${SITE_URL}/docs/data-artifacts.md) — CSV, JSON, and FITS data files, finite folds, and inline tables.`,
+    `- [Lean 4 integration](${SITE_URL}/docs/lean.md) — Proofs, counterproofs, lowering targets, and Lake/Mathlib reuse.`,
+    `- [Linear fits and solvers](${SITE_URL}/docs/fits-and-solvers.md) — Projected GLS fits, emitted factors, CLASS, and CAMB.`,
+    `- [CLI reference](${SITE_URL}/docs/cli.md) — Full command table and exit codes.`,
+    `- [Editor and LSP setup](${SITE_URL}/docs/editors.md) — VS Code, Neovim, Helix, and Zed configuration.`,
+  ].join('\n');
+
+  const agentMeta = [
+    '',
+    `- Website: ${SITE_URL}`,
+    `- Full single-file guide: ${SITE_URL}/llms-full.txt`,
+    `- Install (macOS / Linux): \`curl -LsSf ${SITE_URL}/install.sh | sh\` or \`brew install sprajs/tap/plumb\``,
+    `- Install (Windows): \`irm ${SITE_URL}/install.ps1 | iex\` or \`scoop bucket add sprajs https://github.com/sprajs/scoop-bucket && scoop install sprajs/plumb\``,
+    `- Install (Cargo / npm): \`cargo install plumb-lang\` or \`npm install -g plumb-lang\` (\`npx plumb-lang\`)`,
+    `- Repository & Releases: ${REPO_URL}`,
+  ].join('\n');
+
+  const webLlms =
+    webLlmsBody.replace(/(^> .+(?:\r?\n> .+)*)/m, `$1\n${agentMeta}`).trimEnd() +
+    `\n\n### Additional Reference Pages\n\n${extraPages}\n`;
+
+  const llmsFullChunks = [
+    ...GUIDE_FILES.map((file) => rawGuide[file].trim()),
+    rawEditors.trim(),
+  ];
+
+  fs.writeFileSync(path.join(publicDir, 'llms.txt'), webLlms, 'utf8');
+  fs.writeFileSync(
+    path.join(publicDir, 'llms-full.txt'),
+    llmsFullChunks.join('\n\n---\n\n') + '\n',
+    'utf8',
+  );
+  fs.writeFileSync(
+    path.join(publicDir, 'docs-search.json'),
+    JSON.stringify(searchEntries, null, 2),
+    'utf8',
+  );
+}
 
 console.log(
-  `Synced ${CHAPTERS.length} guide chapters, llms.txt, and the TextMate grammar from Plumb. Generated llms-full.txt and ${searchEntries.length} search entries. Copied favicons from public/brand/.`,
+  `Synced ${PAGES.length} docs pages (${DOC_VERSION}), llms.txt, and TextMate grammar from Plumb${GIT_REF ? ` (${GIT_REF})` : ''}. Generated llms-full.txt and ${searchEntries.length} search entries.`,
 );

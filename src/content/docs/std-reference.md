@@ -1,12 +1,16 @@
 ---
 title: "Standard Library (std/) Reference"
 shortTitle: "Standard Library (std/)"
-chapter: 8
-order: 8
-section: "Verification & Tooling"
-description: "Reference for the lockfile-pinned physical constants, metrology, astronomy, cosmology, quantum, and particle modules."
+chapter: 14
+order: 14
+section: "Reference"
+description: "Published measurements, assumptions, and audit scopes across cosmology, astronomy, gravity, particle, nuclear, atomic, and condensed-matter physics."
+version: "latest"
 ---
-Use `plumb doc std.<module>` to inspect the declarations and their sources. You can import the bundled modules directly in your own checks.
+Import published measurements, assumptions and models from `std`. The worked
+comparisons apply under their stated conditioning and uncertainty models.
+Use `plumb list modules` to browse and `plumb doc std.<module>` to see a
+module's definitions and sources.
 
 ```sh
 plumb doc std.astroparticle.solar_neutrinos
@@ -97,7 +101,7 @@ compare electron_only_null: sno_salt_fluxes_stat ~ sno_boron8_fluxes
 | `std.cosmology` | Eight expansion blocks, DES Y6 shear and the B1608+656 time-delay distance, evaluated at one shared point. |
 | `std.cosmology.age` | Globular-cluster age constraints. |
 | `std.cosmology.bbn` | Cooke primordial deuterium and Aver helium. |
-| `std.cosmology.bbn.deuterium` | Primordial deuterium from metal-poor absorbers, CMB-calibrated BBN predictions and baryon-density comparisons. |
+| `std.cosmology.bbn.deuterium` | Primordial deuterium from metal-poor absorbers, CMB-calibrated BBN predictions and baryon-density comparisons. The `std.cosmology.bbn.baryon_density` scope switches to `cooke_2018_dh_for_bbn` when the Mossa rates or baryon-to-photon conservation premise is missing. The routed block checks `bbn.deuterium_ratio` directly and leaves `cosmo.omega_b` untested. |
 | `std.cosmology.bbn.helium` | Local primordial helium response to neutron lifetime at fixed baryon density and nuclear rates. |
 | `std.cosmology.bbn.pisanti` | Helium and deuterium from the PArthENoPE expansion-rate fits, with standard weak rates, fixed nuclear inputs and separate numerical error bounds. |
 | `std.cosmology.bbn.primordial` | Cooke deuterium and Aver helium, excess-radiation rules and central-rate abundance responses. |
@@ -105,7 +109,7 @@ compare electron_only_null: sno_salt_fluxes_stat ~ sno_boron8_fluxes
 | `std.cosmology.cmb.firas` | The 43-channel COBE/FIRAS monopole table and reproduction of its peak-normalized post-fit residual RMS. |
 | `std.cosmology.cmb.firas_fit_rank` | Local design-rank checks for the FIRAS temperature and Galactic foreground fit at zero distortion. |
 | `std.cosmology.cmb.firas_residual_metric` | The covariance-weighted quadratic of the 43 released FIRAS residuals at the published fit. |
-| `std.cosmology.cmb.early_lcdm` | Early-CMB compression using PR4 CamSpec spectra, PR4 lensing and the PR3 SimAll low-E likelihood. |
+| `std.cosmology.cmb.early_lcdm` | Early-CMB compression using PR4 CamSpec spectra, PR4 lensing and the PR3 SimAll low-E likelihood. The `std.cosmology.cmb.drag_ruler` scope switches from the Planck drag horizon to the compressed CMB vector when the flat ΛCDM background premise is missing. The routed block checks `(theta_star, omega_b, omega_bc)` and leaves `cosmo.drag_horizon` untested. |
 | `std.cosmology.cmb.muller_2013` | Molecular excitation thermometry in the PKS 1830−211 southwest absorber at redshift 0.88582. |
 | `std.cosmology.cmb.planck_2018` | Planck 2018 marginals and shared likelihood lineage. |
 | `std.cosmology.cmb.temperature_scaling` | CMB temperature as a function of redshift under adiabatic expansion. |
@@ -357,7 +361,7 @@ The selected NGC 4258 outer-halo tip, its extinction correction and the maser di
 
 ### `std.cosmology.cmb.planck_2018` and `std.cosmology.lss.desi_dr2_bao`
 - **Assumptions:** `regime.template_near_fiducial`, `calibration.supplied_ruler`, `stat.gaussian_compressed` (plus all `std.cosmology.recombination` exports).
-- **Pinned DESI DR2 13-row `ALL_GCcomb` artifacts:** `desi_dr2_axes`, `desi_dr2_values`, `desi_dr2_cov` (`std/data/desi_dr2_bao.*.json`).
+- **DESI DR2 `ALL_GCcomb` data.** `desi_dr2_axes`, `desi_dr2_values` and `desi_dr2_cov` describe the order, values and covariance of the 13 data points.
 - **Inferences:**
   - `desi_dr2_bao: Vector[desi_dr2_axes, Dimensionless]`: conditioned on `fiducial_lcdm_template` (`ontology.cold_dark_matter`, `regime.template_near_fiducial`).
   - `planck_2018_base_lcdm_posterior`: shared lineage origin for Planck 2018 VI base-$\Lambda$CDM marginals, under general relativity with constant Newtonian $G$.
