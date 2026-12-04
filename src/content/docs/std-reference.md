@@ -69,6 +69,8 @@ compare electron_only_null: sno_salt_fluxes_stat ~ sno_boron8_fluxes
 | --- | --- |
 | `std.astronomy.galaxies.rotation` | Line-of-sight and in-plane speeds, disk projection, radius rescaling and baryonic force contributions. |
 | `std.astronomy.galaxies.sparc` | SPARC rotation curves for UGC 6930 and UGC 7577 and the published flat-speed selection. |
+| `std.astronomy.galaxies.stellar_mass_function` | Stellar mass-function density per natural logarithm and per decade of mass. |
+| `std.astronomy.galaxies.zfourge_2014` | Fourteen total-population stellar mass bins at 0.20 < z < 0.50 with a fixed Galacticus halo-occupation covariance. |
 | `std.astronomy.ladder.cepheids` | Near-infrared Wesenheit period–luminosity–metallicity relation and conditioned Magellanic Cloud period and iron-abundance slopes. |
 | `std.astronomy.ladder.h0dn` | H0DN V00 projected local distance scale. |
 | `std.astronomy.ladder.mw_parallax` | Milky Way Cepheid parallaxes and photometry, a residual Gaia zero-point model and shared fit lineage. |
@@ -83,22 +85,28 @@ compare electron_only_null: sno_salt_fluxes_stat ~ sno_boron8_fluxes
 | `std.astronomy.photometry.wfc3_f814w` | HST WFC3/UVIS F814W inverse sensitivities and transfer between detector chip calibrations. |
 | `std.astronomy.sirens.gw170817` | GW170817 host velocities, fixed-sky distance and prior-conditioned Hubble constant and inclination summaries. |
 | `std.astronomy.stars.helioseismology` | BiSON p-mode spacing curvature from activity-corrected and solar-minimum frequency summaries. |
+| `std.astronomy.stars.ngc6397` | NGC 6397 white-dwarf cooling-sequence age, progenitor lifetime and time elapsed since cluster formation. |
 | `std.astronomy.stars.solar_cno` | Borexino CNO rate profile and model-conditioned photospheric carbon-plus-nitrogen abundance. |
 | `std.astronomy.supernovae` | Type Ia magnitude, luminosity distance and intercept functions. |
 | `std.astronomy.supernovae.des_dovekie` | DES-Dovekie survey-separated magnitude compression. |
-| `std.astronomy.supernovae.pantheon_plus` | SH0ES-disjoint Pantheon+ magnitude compression. |
+| `std.astronomy.supernovae.jla` | JLA high-minus-low host-mass step with explicit standardization and shared supernovae across compilations. |
+| `std.astronomy.supernovae.pantheon_plus` | Cepheid-calibrated absolute magnitude and retained 20-bin Pantheon+ diagram with their cross-covariance. |
+| `std.astronomy.supernovae.ptf_rates` | PTF volumetric core-collapse and hydrogen-poor superluminous supernova rates, shared survey efficiency and distance-scale convention. |
 | `std.astronomy.supernovae.shoes_2022` | SH0ES 2022 calibrator magnitude, Hubble-flow intercept and local Hubble constant with shared fit lineage. |
-| `std.cosmology` | Eight expansion blocks plus DES Y6 shear, evaluated at one shared point. |
+| `std.astronomy.supernovae.slsne` | SLSN-I rest-frame 400 nm peak–decline fit with separate coefficient intervals and photometry requirements. |
+| `std.cosmology` | Eight expansion blocks, DES Y6 shear and the B1608+656 time-delay distance, evaluated at one shared point. |
 | `std.cosmology.age` | Globular-cluster age constraints. |
 | `std.cosmology.bbn` | Cooke primordial deuterium and Aver helium. |
 | `std.cosmology.bbn.deuterium` | Primordial deuterium from metal-poor absorbers, CMB-calibrated BBN predictions and baryon-density comparisons. |
 | `std.cosmology.bbn.helium` | Local primordial helium response to neutron lifetime at fixed baryon density and nuclear rates. |
+| `std.cosmology.bbn.pisanti` | Helium and deuterium from the PArthENoPE expansion-rate fits, with standard weak rates, fixed nuclear inputs and separate numerical error bounds. |
 | `std.cosmology.bbn.primordial` | Cooke deuterium and Aver helium, excess-radiation rules and central-rate abundance responses. |
 | `std.cosmology.chronometers` | Correlated cosmic chronometer rates. |
 | `std.cosmology.cmb.firas` | The 43-channel COBE/FIRAS monopole table and reproduction of its peak-normalized post-fit residual RMS. |
 | `std.cosmology.cmb.firas_fit_rank` | Local design-rank checks for the FIRAS temperature and Galactic foreground fit at zero distortion. |
 | `std.cosmology.cmb.firas_residual_metric` | The covariance-weighted quadratic of the 43 released FIRAS residuals at the published fit. |
 | `std.cosmology.cmb.early_lcdm` | Early-CMB compression using PR4 CamSpec spectra, PR4 lensing and the PR3 SimAll low-E likelihood. |
+| `std.cosmology.cmb.muller_2013` | Molecular excitation thermometry in the PKS 1830−211 southwest absorber at redshift 0.88582. |
 | `std.cosmology.cmb.planck_2018` | Planck 2018 marginals and shared likelihood lineage. |
 | `std.cosmology.cmb.temperature_scaling` | CMB temperature as a function of redshift under adiabatic expansion. |
 | `std.cosmology.cpl` | Time-varying equation-of-state background functions. |
@@ -108,14 +116,22 @@ compare electron_only_null: sno_salt_fluxes_stat ~ sno_boron8_fluxes
 | `std.cosmology.expansion.h0dn` | H0DN joint magnitude and Hubble scale, early CMB and DESI DR2 BAO. |
 | `std.cosmology.flrw` | Flat-background functions `E_flat(z, Omega_m)` and `I_flat(z, Omega_m)`, with roles for the Hubble constant, drag horizon, matter density and BAO ratios. |
 | `std.cosmology.growth` | DESI DR1 LRG2 growth and DES Y6 shear. |
+| `std.cosmology.growth.pre_desi` | 6dFGS BAO at redshift 0.106 and the correlated eBOSS DR16 LRG distance–growth vector at 0.698. |
 | `std.cosmology.lcdm` | Reference theories flat_lcdm_background and flat_lcdm_growth. |
+| `std.cosmology.lss.clusters` | SPT-SZ cluster abundance in its native density-amplitude coordinate under the published halo, mass-calibration and prior choices. |
 | `std.cosmology.lss.desi_dr2_bao` | DESI DR2 compressed BAO, covariance and the free-ruler scaling claim. |
 | `std.cosmology.lss.growth` | The eBOSS DR16 LRG consensus on transverse distance, radial distance and the growth rate, with their joint covariance. |
 | `std.cosmology.lss.lensing` | ACT CMB lensing and DES cosmic shear amplitude summaries, with conditioning and BAO lineage. |
+| `std.cosmology.lss.sixdf_2011_bao` | 6dFGS isotropic BAO at redshift 0.106, with its Eisenstein–Hu ruler conversion and local likelihood range. |
 | `std.cosmology.particle_cosmo` | Muon anomaly, helium, free radiation, ruler, deuterium and CCFR trident production. |
 | `std.cosmology.propagation` | Etherington distance duality and the measured tilt. |
 | `std.cosmology.recombination` | Baryon–photon ratio, plasma sound speed, and a certified integral for the drag horizon in scale factor. |
+| `std.cosmology.reionization.hera_phase1` | HERA Phase I limits at redshifts 7.9 and 10.4 on window-projected 21 cm fluctuation power. |
 | `std.cosmology.same_host` | Cepheid and TRGB differences in ten paired hosts. |
+| `std.cosmology.sirens` | GW170817 host recession and flow constraints on the product of distance and Hubble constant, with the strain likelihood open. |
+| `std.cosmology.time_delays` | B1608+656 and HE0435−1223 lens distances with a shared expansion history and fixed calibration prescriptions. |
+| `std.cosmology.time_delays.b1608_656` | B1608+656 single-lens time-delay distance likelihood with its density prefactor and sightline calibration. |
+| `std.cosmology.time_delays.he0435_1223` | HE0435−1223 effective distance posterior used as a time-delay likelihood under its lens and background assumptions. |
 | `std.plasma.qtn_density` | Parker Solar Probe electron densities from quasi-thermal noise and time-matched proton densities. |
 | `std.plasma.solar_wind` | Parker Solar Probe co-sampled field and proton window means and tests of the isotropic Walén relation. |
 
@@ -150,6 +166,7 @@ compare electron_only_null: sno_salt_fluxes_stat ~ sno_boron8_fluxes
 | `std.astroparticle.cosmic_electrons.dampe_2017` | The 38-bin DAMPE electron-plus-positron spectrum with separate statistical and systematic uncertainties. |
 | `std.astroparticle.cosmic_electrons.dampe_shape` | Tests of unbroken power laws under pointwise DAMPE flux excursions. |
 | `std.astroparticle.dark_matter_recoil` | LZ and XENONnT spin-independent WIMP scattering upper limits with their halo and interaction assumptions. |
+| `std.astroparticle.dm.indirect` | Fermi-LAT six-year combined 95% upper limits on dark matter annihilation into bottom-quark pairs in 15 dwarf galaxies, at 11 fixed particle masses. |
 | `std.astroparticle.heavy_ion_flow` | ALICE Xe–Xe and Pb–Pb elliptic-flow summaries and the sign of the four-particle cumulant. |
 | `std.astroparticle.heavy_ion_flow.ratio` | Published Xe–Xe/Pb–Pb four-particle elliptic-flow ratios by matched centrality. |
 | `std.astroparticle.high_energy_photons.hess_crab_2024` | The H.E.S.S. CT5 mono Crab Nebula spectrum with its statistical errors. |
@@ -362,7 +379,7 @@ The selected NGC 4258 outer-halo tip, its extinction correction and the maser di
 
 ### Testing a proposal against the expansion data
 
-The scope `std.cosmology.expansion` combines the SH0ES R22 full-fit absolute-magnitude marginal, 20-bin Pantheon+ with SH0ES objects removed, DESI DR2 BAO, early CMB, Cooke deuterium, Aver helium, 15 correlated chronometers and the Valcin cluster age. The CMB and each abundance have separate budgets, so a model that changes recombination can still be tested against primordial abundances. Residual calibration covariance between R22 and the retained Pantheon+ sample is unverified. The reference model uses Fields et al. central-rate deuterium and helium responses and point-checked distance, age and acoustic-angle approximations.
+The scope `std.cosmology.expansion` combines the Pantheon+ Cepheid-calibrated absolute magnitude and 20 retained supernova bins, DESI DR2 BAO, early CMB, Cooke deuterium, Aver helium, 15 correlated chronometers and the Valcin cluster age. The CMB and each abundance have separate budgets, so a model that changes recombination can still be tested against primordial abundances. The Cepheid calibrators and retained supernova bins use the same release covariance, including its signed cross terms. The scope applies the separate magnitude and shape budgets at a shared parameter point. Pairing the November R22 fit with these bins requires the covariance between the two releases. The reference model uses Fields et al. central-rate deuterium and helium responses and point-checked distance, age and acoustic-angle approximations.
 
 Save the following as `candidate.plumb` to run the flat ΛCDM control.
 
@@ -405,7 +422,7 @@ Use `std.cosmology` to test expansion and DES Y6 shear at one shared point. DESI
 - **Present-day CMB temperature.** `cmb_temperature_fixsen2009` gives $2.72548 \pm 0.00057\text{ K}$, the published inverse-variance weighted mean of 16 literature measurements, including the three FIRAS methods. The weighting treats the inputs as independent. The thermometer, colour and velocity results share lineage through the FIRAS external calibrator. A joint score with the literature mean and any of those FIRAS inputs requires their cross-covariance.
 - **Exact claims:** `stefan_boltzmann_lower` / `_upper` ($5.670374419 \times 10^{-8} < \sigma_{\text{SB}} < 5.670374420 \times 10^{-8}\text{ W/m}^2\text{/K}^4$), `radiation_constant_lower` / `_upper`, `molar_gas_constant_value`.
 - **Heat engines** as functions of $r = T_{\text{cold}} / T_{\text{hot}}$: theories `carnot_engine`, `curzon_ahlborn_engine`, `super_carnot_engine`; condition `within_carnot`; `curzon_ahlborn_within_carnot` certifies $\eta_{\text{CA}} \le \eta_C$ and `super_carnot_refuted` is a `conflict (exact_witness)`.
-- **Function:** `omega_gamma_of(T: K): Dimensionless` $= a_{\text{rad}} T^4 / (c^2 \rho_{c,100})$, used by the rule `omega_gamma_from_tcmb: (cosmo.cmb_temperature) -> cosmo.omega_gamma` (grants `regime.blackbody_photon_gas`, `calibration.codata_2022`).
+- **Function:** `omega_gamma_of(T: K): Dimensionless` $= a_{\text{rad}} T^4 / (c^2 \rho_{c,100})$, for $T \geq 0$ K, used by the rule `omega_gamma_from_tcmb: (cosmo.cmb_temperature) -> cosmo.omega_gamma` (grants `regime.blackbody_photon_gas`, `calibration.codata_2022`).
 
 ### `std.materials`
 - **Electrical standards:** `von_klitzing_lower` / `_upper` ($R_K \approx 25812.80746\ \Omega$), `josephson_lower` / `_upper`, and the exact `quantum_metrology_triangle` ($K_J R_K e = 2$).

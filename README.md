@@ -11,12 +11,14 @@ npm run dev
 
 ## Syncing from `../plumb`
 
-Documentation chapters (`guide/`), `llms.txt`, the TextMate lexer (`editors/vscode/syntaxes/plumb.tmLanguage.json`), and logo assets (`assets/logo/`) are committed so Vercel builds standalone. To refresh them from a sibling checkout of `plumb`:
+`npm run sync` imports the guide (`guide/`), `llms.txt`, and the TextMate grammar (`editors/vscode/syntaxes/plumb.tmLanguage.json`) from `../plumb`. It also generates `public/llms-full.txt` and `public/docs-search.json`. The generated files are committed so Vercel can build from this repository alone.
 
 ```sh
 npm run sync
 # or: PLUMB_REPO=/path/to/plumb npm run sync
 ```
+
+The site's brand assets live in `public/brand/`. Sync copies `plumb-icon.svg` and `favicon.ico` from that directory to `public/favicon.svg` and `public/favicon.ico`, respectively.
 
 ## Configuration
 

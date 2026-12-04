@@ -36,8 +36,8 @@ Your `.plumb` files stay readable and clean (`artifact desi_values : Table from 
 
 Plumb stays fast and lightweight by focusing its own core on physics verification while connecting cleanly to established tools:
 
-- **Built-in Plumb checkers** handle empirical comparisons, shared-bias algebra, epistemic/cycle auditing, certified intervals, quadrature, symbolic derivatives, piecewise/trig/hyperbolic expressions, and targeted polynomial/radical/scaling/SOS claims.
-- **Lean 4 (`by lean`)** checks proofs of closed comparisons that Plumb can translate to Lean. A proof can use locally vendored libraries such as **Mathlib** or **Physlib**. Write `by lean "proofs/c.lean"` or reference a local Lake theorem (`by lean theorem Mod.thm from lake "formal" module Mod`; local Lake projects build offline in the sandbox from pinned local sources), and optionally discharge a `MathematicalPremise` with `states ... discharged by <claim>`. Plumb generates the authoritative Lean target, checks statement agreement and transitive axioms (isolated `lake comparator` export verification when available, or kernel-environment replay), pins `.lean` sources in `plumb.lock`, and caches verified proofs locally so warm runs take milliseconds (`plumb doctor --lean` reports backend and cache status; see `plumb doc lean`).
+- **Built-in Plumb checkers** handle empirical comparisons, shared-bias algebra, epistemic/cycle auditing, certified intervals, quadrature, symbolic derivatives, piecewise/trig/hyperbolic expressions, and targeted polynomial/radical/scaling claims and polynomial lower bounds on a box.
+- **Lean 4 (`by lean`)** checks proofs of closed rational comparisons: exact rational arithmetic, unit quantities, integer powers, `def` calls and sums and products over inline tables. Plumb refuses other claims. A proof can use libraries already vendored in a local Lake project, such as **Mathlib** or **Physlib**; nothing is fetched over the network. A rejected proof is `blocked` with Lean's error and a timeout is `unresolved`; Lean never reports a `conflict`. Write `by lean "proofs/c.lean"` or reference a local Lake theorem (`by lean theorem Mod.thm from lake "formal" module Mod`; local Lake projects build offline in the sandbox from pinned local sources), and optionally discharge a `MathematicalPremise` with `states ... discharged by <claim>`. Plumb generates the authoritative Lean target, checks statement agreement and transitive axioms (isolated `lake comparator` export verification when available, or kernel-environment replay), pins `.lean` sources in `plumb.lock`, and caches verified proofs locally so warm runs take milliseconds (`plumb doctor --lean` reports backend and cache status; see `plumb doc lean`).
 - **External MCMC & optimizers** (Cobaya, emcee, NumPyro, Stan, SciPy, etc.) stay outside Plumb's kernel: use `plumb parity` before sampling to confirm exact per-block $\chi^2$ and log-likelihood agreement at fixed parameter points, run your sampler as usual, and pass joint draws back through `plumb audit --witness` for independent certification.
 
 ## Built-In Documentation for Humans and AI Agents
@@ -206,21 +206,23 @@ Workspace modules resolve relative to the workspace root (e.g., `import helpers.
 
 ## Built-In Units (Closed Table)
 
-Plumb accepts the unit symbols in this table. For a prefix absent from the table, write the scale explicitly, such as `1e-3 s` for a millisecond.
+Plumb accepts the unit symbols in this table. For a prefix absent from the table, write the scale explicitly, such as `1e-12 s` for a picosecond.
 
 | Dimension | Allowed unit symbols |
 | --- | --- |
 | Dimensionless | `1` (use `Dimensionless` in type annotations) |
-| Length | `m`, `cm`, `km`, `um`, `nm`, `AU`, `pc`, `kpc`, `Mpc`, `l_Pl` |
-| Time | `s`, `d` (86400 s), `yr` (Julian year, 31557600 s), `Gyr` (a billion Julian years) |
-| Frequency | `Hz`, `MHz`, `GHz` |
+| Length | `m`, `cm`, `mm`, `km`, `um`, `nm`, `fm`, `AU`, `pc`, `kpc`, `Mpc` |
+| Time | `s`, `ms`, `us`, `ns`, `d` (86400 s), `yr` (Julian year, 31557600 s), `Gyr` (a billion Julian years) |
+| Frequency | `Hz`, `kHz`, `MHz`, `GHz` |
 | Mass | `kg`, `g`, `Msun` |
-| Energy | `J`, `eV`, `MeV`, `GeV`, `TeV` |
+| Energy | `J`, `erg`, `eV`, `meV`, `keV`, `MeV`, `GeV`, `TeV` |
 | Force / Power / Pressure | `N`, `W`, `Pa` |
-| Electromagnetism | `A`, `C`, `V`, `Ohm`, `T` |
+| Area / Cross-section | `barn`, `mbarn`, `ubarn`, `nbarn`, `pbarn`, `fbarn` |
+| Spectral flux density | `Jy`, `mJy`, `kJy` |
+| Electromagnetism | `A`, `C`, `V`, `Ohm`, `T`, `gauss` |
 | Amount | `mol` |
 | Magnitude | `mag` |
-| Temperature | `K` |
+| Temperature | `K`, `mK` |
 | Angle | `arcsec`, `mas`, `uas`, `deg` (`3600 arcsec`), `rad` (`648000 / pi` arcsec) |
 
 Join compound unit symbols without spaces, as in `km/s/Mpc`, `kg*m^2/s`, or `m/s^2`. Write reciprocal units as `1/yr` or `yr^-1`, for example `2 1/yr` or `2 yr^-1`. The `Msun` scale is the IAU 2015 nominal `GM_sun` divided by the adopted CODATA 2022 value of `G`.
@@ -247,7 +249,9 @@ convention c    : m/s = 299792458 m/s "SI 2019 exact definition"
 convention H100 : km/s/Mpc = 100 km/s/Mpc "Reference Hubble scale"
 ```
 
-Conventions are exact point values (no uncertainty propagated). For empirical physical constants with uncertainties, use `measurement` (like `m_e_codata2022` and `G_codata2022` in `std.core`).
+Conventions are exact point values (no uncertainty propagated). Use `measurement` for a measured quantity and `inference` for an adjusted constant. In `std.core`, `m_e_codata2022` and `G_codata2022` carry their published marginal uncertainties and input lineage.
+
+To convert Planck lengths to metres, derive the length from $\sqrt{\hbar G/c^3}$ and propagate the uncertainty in $G$.
 
 ### `assumption` — Typed Epistemic Premises
 
@@ -293,7 +297,7 @@ artifact full_cov : Matrix from "data/full.cov.json"  axes my_axes includes zp_c
 
 #### Strict JSON Schemas for Data Artifacts
 
-All JSON artifacts reject duplicate keys and unknown fields. **All numeric entries in tables and matrices must be quoted decimal or rational strings** (e.g., `"0.3473"`, `"1/4"`) so exact rational parsing suffers zero floating-point drift. Both `Table` and `Matrix` must set `axis_manifest_sha256` to the exact SHA-256 hex digest of the referenced `Axes` file (compute it with `sha256sum data/my.axes.json`, then run `plumb lock <dir>`).
+All JSON artifacts reject duplicate keys and unknown fields, except an optional `"$schema"` string for editor autocomplete and validation (pointing to `https://raw.githubusercontent.com/sprajs/plumb/main/schemas/v1/axis_manifest.schema.json`, `table.schema.json`, or `matrix.schema.json`). Adding `"$schema"` changes the file's bytes, so re-run `plumb lock` (and update `axis_manifest_sha256` if added to an `Axes` file). **All numeric entries in tables and matrices must be quoted decimal or rational strings** (e.g., `"0.3473"`, `"1/4"`) so exact rational parsing suffers zero floating-point drift. Both `Table` and `Matrix` must set `axis_manifest_sha256` to the exact SHA-256 hex digest of the referenced `Axes` file (compute it with `sha256sum data/my.axes.json`, then run `plumb lock <dir>`).
 
 **1. `Axes` (`plumb.axis_manifest/v1`):**
 ```json
@@ -344,7 +348,7 @@ Two fields connect a row to the model side:
 
 ### Finite Artifact Sums and Products
 
-An `exact_rational` or `interval_enclosure` claim can fold over the rows of a pinned `Table` artifact. Declare one unit per column in the artifact type, in the JSON `columns` order. For the `z` and `m_B` columns above, write `Table[Dimensionless, mag]`.
+An `exact_rational` or `interval_enclosure` claim can fold over the rows of a pinned `Table` artifact with `sum` or `prod`; inline `table` folds also evaluate inside `def` and `predict` bodies. Declare one unit per column in the artifact type, in the JSON `columns` order. For the `z` and `m_B` columns above, write `Table[Dimensionless, mag]`.
 
 ```plumb
 artifact my_axes: Axes from "data/my.axes.json" rows 3
@@ -448,10 +452,10 @@ Key stage notes:
   - `select model coordinate curve["rest_energy"] == wimp.rest_energy` selects the tabulated row at the compared theory's predicted rest energy.
   - `select truncate observed <pred>` — non-ignorable outcome selection (e.g., `select truncate observed x < 24.5 mag`, where `x` is the implicit variable denoting the current observed value at that stage, or a table column like `my_table["m_B"] < 24.5 mag`).
 - **Stage order:** `transform`, `bounded`, and `select` are applied in declared order (for example, placing `transform x => x - 0.012 mag` before vs after `select truncate observed x < 24.5 mag` changes which rows survive, and a `transform` after a `bounded` stage scales that systematic!). `noise` and `shared` Gaussian nuisances commute in the pooled covariance.
-- `supersedes_for <observation> when not <assumptions>` marks a deeper-tier `measurement` or `inference` that replaces a compressed summary when an audited candidate does not satisfy one of the listed assumptions. Each listed assumption must appear in the summary's `conditioned on ... requires` clause, and neither side may be a `prediction` (`P0323`). The clause only matters under `plumb audit`; see [Verdicts & Receipts](06-verdicts-and-receipts.md).
+- `supersedes_for <observation> when not <assumptions>` marks a deeper-tier `measurement` or `inference` that replaces a compressed summary when an audited candidate does not satisfy one of the listed assumptions. Each listed assumption must appear in the summary's `conditioned on ... requires` clause, and neither side may be a `prediction` (`P0323`). On a scope block, `when <routed observations> accept chi2 <= <number>` sets the cut for the complete replacement group. For tier routing under audit, see [Verdicts & Receipts](06-verdicts-and-receipts.md).
 - `derived from benchmark.common` names an opaque data source. Reusing the same tag across observations blocks an independence assumption. Reusing it across a model and its observation blocks circular calibration.
-- Use `CSV layout table` with a header and one axis. The optional `labels "id"` and `objects "object_id"` pins check row identities against the manifest. `layout matrix` reads numeric rows. `layout count_prefixed` reads the dimension followed by its square in entries. Declare matrix axes in order. A square CSV covariance can name its common axis once. Use comma (default) or space as the delimiter. Nonzero decimal covariance entries must fit the normal binary64 range.
-- A `FITS` artifact reads one finite binary32 or binary64 primary image. Use `axes A` for a value vector and `axes A, A` for a square covariance in row-major order. The coordinates in each manifest follow the on-disk data order.
+- Use `CSV layout table` with a header and one axis. The optional `labels "id"` and `objects "object_id"` pins check row identities against the manifest. Use comma (default) or space as the delimiter. Fields may be double-quoted. Inside quotes, delimiters are literal and `""` represents one quote. Each record occupies one line. `layout matrix` reads numeric rows, and `layout count_prefixed` reads the dimension followed by its square in entries. Declare matrix axes in order. A square CSV covariance can name its common axis once. Nonzero decimal covariance entries must fit the normal binary64 range.
+- A `FITS` artifact reads a finite binary32 or binary64 primary image, a fixed-width `BINTABLE`, or a losslessly tiled image. Use `hdu 2` for the first extension or `hdu "EXTNAME"` to select by extension name. The default is the primary image if populated, or the sole extension if the primary is empty. A binary table has one axis, scalar numeric columns (`B`, `I`, `J`, `K`, `E`, or `D`) and fixed-width ASCII columns. Use `labels` and `objects` to verify identities. To fold over a FITS or CSV table, declare one unit per numeric data column in header order, omitting columns pinned as labels or objects, as in `FITS[mag, Dimensionless]`. Use `axes A` for an image vector and `axes A, A` for a square covariance. Tiled images support `NOCOMPRESS`, `GZIP_1`, `GZIP_2`, and integer `RICE_1`. FITS image axes follow row-major data order.
 - Declare a catalogue of stable object IDs with `catalogue sky: "Survey object identifiers"`. Declare a data release with `release dr1: "First public data release" objects sky`. Bind an Axes artifact to it with `release dr1`. Each manifest item may give an `object` string from that catalogue. Rows with the same ID in the same release must agree on role, unit, coordinate and object. A release can declare `covariance C` over a manifest covering all its registered rows. A scalar can name the entire release in `derived from dr1`.
 - Comparisons report shared release rows as `Duplicate`, repeated lineage as `SharedLineage`, common catalogue objects as `SharedObjects`, and nonzero cross-covariance between disjoint release rows as `ReleaseCoupled`. The receipt records the class, count and up to eight identifiers.
 - A **lineage-only** `inference` (no `value` stage) can represent a shared posterior origin (like `planck_2018_base_lcdm_posterior` in `std.cosmology.cmb.planck_2018`) so downstream marginals (`planck_2018_h0`, `planck_2018_rd`) share a common `derived from` parent and cannot be combined as independent Gaussians.
@@ -582,7 +586,7 @@ rule product_from_background : (cosmo.hubble_constant, cosmo.drag_horizon) -> co
   }
 ```
 
-A rule can limit its numeric domain with one or more `valid when` clauses after `requires` and `grants`. Each clause compares a declared input role to a numeric literal of the same dimension. For example, a rule with a lifetime input can specify a closed interval:
+A rule can limit its numeric domain with one or more `valid when` clauses after `requires` and `grants`. Each clause compares a declared input role to a numeric literal of the same dimension. For a dimensionless input, `valid when mod(input, 1) == 0` requires an exact integer. A continuous interval containing nonintegers fails this guard. For example, a rule with a lifetime input can specify a closed interval:
 
 ```plumb
 rule local_response: (neutron.total_mean_life) -> bbn.helium_mass_fraction
@@ -648,7 +652,7 @@ compare single_point : obs_a ~ my_theory
 
 -- Joint multi-observable consistency over a compact parameter BOX (`in [lo, hi]`)
 compare network_check : obs_a, obs_b, obs_c ~ my_theory
-  at     H0 in [60 km/s/Mpc, 80 km/s/Mpc], r_d in [140 Mpc, 155 Mpc], Omega_m = 0.3
+  at     H0 in [60, 80] km/s/Mpc, r_d in [140, 155] Mpc, Omega_m = 0.3
   accept chi2 <= 25
   expect compared
   by consistency_graph
@@ -658,7 +662,7 @@ Supported `accept` budgets include `chi2 <= B`, `chi2 < B`, and `abs(pull) <= B`
 
 Notes on `compare` bindings and multi-observable comparisons:
 - `at` only needs to bind parameters the evaluated arms actually read. Under `consistency_graph`, a parameter left unbound takes the default box its theory declares (`name in [lo, hi]`).
-- For a unitful interval in `at`, write the unit on both endpoints. The trailing-unit form belongs to theory parameter declarations.
+- For a unitful interval in `at`, write either a trailing shared unit (`name in [lo, hi] Unit`) or a unit on each endpoint (`name in [lo Unit, hi Unit]`), matching theory parameter boxes. Do not attach units both inside and after the brackets.
 - A comparison against a theory resolves each observed role separately, so the observables may record distinct roles and units, and several observables of one role share one prediction (under `gaussian_ldlt`, `bounded_gaussian`, and `consistency_graph`).
 - Naming a prediction as the model selects that prediction even when its theory has another prediction onto the same role.
 - Run `plumb fmt <file>...` to normalize layout and decimal spelling. Scientific notation such as `2.1e-5` keeps its exponent.
@@ -693,7 +697,7 @@ scope distance_tests {
 Frozen scope policies:
 - `baseline <theory>` — sets the reference theory used to measure a candidate's added `free_parameters` (when the candidate extends the baseline) and `dropped_assumptions`.
 - `limit price <= N, free_parameters <= M` — caps candidate complexity (`price = free_parameters + numeric_literals + dropped_assumptions`) and added free parameters. `plumb fmt` normalizes each limit onto its own `limit ...` clause.
-- `alpha <p>` — records a decimal significance level strictly in `(0, 1)` on the frozen scope.
+- `alpha <p>` — records a decimal significance level strictly in `(0, 1)` on the frozen scope. It is part of the scope's IR hash, but Plumb does not yet derive any χ² cut from it: each block's `accept` clause sets its cut.
 - `allow <assumptions>` — explicitly authorizes listed library assumptions when asserted by a candidate theory or prediction under audit. Any library `MathematicalPremise` that is `discharged by` a passing library claim is also admitted automatically into conditioned audit blocks without requiring an `allow` entry.
 
 A candidate can declare its theory and referee immediately after the imports. Use the imported scope's full name.
@@ -898,6 +902,8 @@ correlated cal_flow: sn_cal, sn_flow cov survey_cov assuming stat.joint_gaussian
 The checker matches selected rows against the matrix axes by release and row ID. A full covariance must also agree with each observation's own statistical covariance on the rows it covers. The assembled joint statistical covariance must be positive definite. A repeated data row still blocks the comparison.
 
 For two scalars, the covariance may be a quantity in the product of their units. A covariance between a speed per distance and a distance therefore has units of speed. Declare the source and conditioning premises of that covariance with `assuming`.
+
+When comparing two observables directly, the residual is their difference. For scalars in one unit its statistical variance is $V_a+V_b-2C_{ab}$. For vectors, Plumb projects the joint covariance onto the row-by-row differences. A derived observable or pinned estimate that needs an unavailable transformed cross-covariance requires a joint analysis of the original observations.
 
 A linear fit propagates the signed responses to each shared Gaussian nuisance
 and bounded systematic into its emitted coordinates. The statistical
@@ -1169,7 +1175,7 @@ You can assert the expected disposition right inside a `claim` or `compare` with
 | `Evaluated(Unresolved)` | `expect unresolved bound_too_loose`<br>`expect unresolved optimizer_inconclusive` | Checker could not certify pass or conflict within its precision/node budget. |
 | `Blocked` | `expect blocked <reason> [from <id>]` | Scientific prerequisite failed (see refusal reasons below). |
 | `OutOfScope` | `expect out_of_scope out_of_claimed_scope`<br>`expect out_of_scope regime_not_applicable` | Reserved for explicit scope exclusions. Current checks do not emit this disposition. |
-| `Unassessed` | `expect unassessed no_catalogue_entry`<br>`expect unassessed no_applicable_checker` | Declared `open` or no applicable checker exists. |
+| `Unassessed` | `expect unassessed open_obligation`<br>`expect unassessed no_applicable_checker` | Declared `open` or no applicable checker exists. |
 
 The receipt format also reserves `unresolved timeout` and `unresolved insufficient_power` for future checkers.
 
@@ -1198,13 +1204,17 @@ Run `plumb check target.plumb --out runs/attempt-1` to write `receipt.json` and 
 
 - The `envelope` records the attempt ID, optional `predecessor_attempt_id`, time, Plumb version, target, execution state, and evidence digests. Passing `--parent <receipt.json>` on `plumb check` or `plumb audit` verifies the parent receipt's digests, completed execution state, and matching scope before linking `predecessor_attempt_id` (exiting `2` if tampered, missing, incomplete, or from a different scope). When `--parent` is passed with `--json` (even without `--out`), stdout emits the full `Receipt` JSON so the attempt chain stays intact.
 - The `body` records coverage counts, findings, expectation checks, and (for audits) `audit_summary`. Each finding gives its disposition, assumptions, active biases, checker and relevant measures. The `bridge_id` field identifies the prediction or rule chain when applicable.
+- In an audit, `coverage.uncovered` counts individually blocked and unassessed obligations. `coverage.joint_excluded` lists evaluated scope blocks skipped by `global_joint` because they share data with included blocks, or because shared nuisances are already absorbed into the reported covariances and the cross-covariance is unknown. The field is omitted when the list is empty. The terminal summary and `report.md` show the count and IDs when any blocks were skipped.
 
 ## Auditing a candidate theory
 
-`plumb audit candidate.plumb --theory my_theory --scope std.cosmology.expansion` runs the frozen scope checks against the candidate's parameter boxes. The scope supplies observations, budgets, and policies (`baseline`, `limit`, `alpha`, `allow`). The candidate supplies assumptions (`*.cand.*`), theories, predictions and claims. An audit records candidate assertions in the assumption ledger. A conditioned observation needs a referee premise granted by the trusted theory, by an explicitly `allow`ed candidate grant, by a library `MathematicalPremise` discharged by a passing library claim, or by the predictions and rules that produce its own rows. Declare `audit my_theory against std.cosmology.expansion` in the module to run the same scope with `plumb check`.
+`plumb audit candidate.plumb --theory my_theory --scope std.cosmology.expansion` runs the frozen scope checks against the candidate's parameter boxes. The scope supplies observations, budgets, and policies (`baseline`, `limit`, `alpha`, `allow`). `alpha` is recorded in the scope's IR hash only; each block's χ² cut comes from its `accept` clause. The candidate supplies assumptions (`*.cand.*`), theories, predictions and claims. An audit records candidate assertions in the assumption ledger. A conditioned observation needs a referee premise granted by the trusted theory, by an explicitly `allow`ed candidate grant, by a library `MathematicalPremise` discharged by a passing library claim, or by the predictions and rules that produce its own rows. Declare `audit my_theory against std.cosmology.expansion` in the module to run the same scope with `plumb check`.
+
+An audit comparison’s `observed` array lists the observations it faced after any supersession. Match a conflict-core member to its `name`. The `symbol` identifies its defining declaration across imports. Its `lineage` records upstream observable symbols in `origins`, opaque source labels in `tags`, row IDs by release in `releases`, and object IDs by catalogue in `objects`. A `null` selection means the whole release or catalogue. An empty lineage leaves the paper dataset unidentified. A joint finding lists the observations included in that joint attempt.
 
 Every audit receipt and Markdown report includes a machine-readable `audit_summary`:
-- `status` — closed-enum overall audit verdict: `contradicted`, `vacuous`, `uncovered`, `unresolved`, `systematics_limited`, `accommodation`, or `not_contradicted`.
+- `status` — closed-enum overall audit verdict: `contradicted`, `vacuous`, `uncovered`, `unresolved`, `systematics_limited`, `accommodation`, or `not_contradicted`. When several apply, the first in the order `contradicted`, `uncovered`, `vacuous`, `unresolved`, `systematics_limited` wins.
+- `secondary_statuses` — the other statuses from that order that also apply, in the same order. For example, a scope with a missing bridge and a systematics-limited block reports `uncovered` with `secondary_statuses: ["systematics_limited"]`. Omitted when only one status applies.
 - `next_action` — closed-enum next step for automated loops: `retire`, `reduce_freedom`, `provide_bridge`, `escalate_tier`, `supply_witness`, `tighten_or_justify`, or `hold_for_promotion`.
 - `complexity` — `{ free_parameters, numeric_literals, candidate_assumptions, dropped_assumptions, price }`:
   - `free_parameters` counts non-degenerate parameter boxes added beyond `baseline` (when the candidate extends `baseline`), or all free parameters otherwise; physical box endpoints are not double-charged as literals, while degenerate point-pinned boxes `[v, v]` are priced once.
@@ -1213,7 +1223,7 @@ Every audit receipt and Markdown report includes a machine-readable `audit_summa
 - `exceeded_limits` — any `limit price <= N` or `limit free_parameters <= M` policies breached by the candidate (classifying the audit as `vacuous` / `reduce_freedom`).
 - `unused_parameters` — candidate-added free parameters that vanish after algebraic simplification across the planned scope blocks (catching cancelled knobs such as `0 * fudge` or `fudge - fudge`). An added parameter absent from this scope can be measured by another frozen scope that the audit loads. Inherited reference parameters are excluded. When all blocks are covered, unused parameters classify the audit as `vacuous` / `reduce_freedom`; when blocks are `Blocked`, `uncovered` (`provide_bridge` / `escalate_tier`) takes precedence.
 - `unsatisfied_conditioning` — conditioning requirements that still block a scope block after tier routing (below). They classify the audit as `uncovered` / `escalate_tier`.
-- `accommodation` — the predictive-surplus gate. When the scope declares a `baseline` and the candidate would otherwise be `not_contradicted`, Plumb evaluates the baseline against the same blocks and collects the observations of every certified conflict core. A parameter the candidate adds beyond the baseline that only conflict-core observations read (after algebraic simplification) explains nothing outside the conflict it absorbs. The audit is then classified `accommodation` / `reduce_freedom`, and `accommodation` lists the offending `parameters`, the baseline `conflict_core` and the `relabeled_assumptions` of the core observations the parameters act on. A parameter that also moves an observation outside the core keeps `not_contradicted`. Without a baseline, or when the baseline does not conflict, the gate does not apply.
+- `accommodation` — the predictive-surplus gate. When the scope declares a `baseline` and the candidate would otherwise be `not_contradicted`, Plumb evaluates the baseline against the same blocks and collects the observations of every certified conflict core. A parameter the candidate adds beyond the baseline that only conflict-core observations read (after algebraic simplification) explains nothing outside the conflict it absorbs. The audit is then classified `accommodation` / `reduce_freedom`, and `accommodation` lists the offending `parameters`, the baseline `conflict_core` and the `relabeled_assumptions` of the core observations the parameters act on. A parameter that also moves an observation outside the core keeps `not_contradicted`. If the baseline conflicts and incomplete core extraction leaves the parameter's membership undecided, the summary returns `unresolved`. Without a baseline, or when the baseline does not conflict, the gate does not apply.
 
 ### Tier routing with `supersedes_for`
 
@@ -1232,13 +1242,22 @@ inference rd_planck : cosmo.rd = 147 +- 1 {
 measurement cmb_early : cosmo.theta = 1.0411 +- 0.0003 {
   supersedes_for rd_planck when not ontology.lcdm_early
 }
+
+scope early {
+  check ruler: rd_planck accept chi2 <= 4
+    when cmb_early accept chi2 < 9
+}
 ```
 
 When a candidate that does not grant `ontology.lcdm_early` reaches a block checking `rd_planck`, the block is evaluated against `cmb_early`. The candidate then needs a prediction for `cosmo.theta`, and it can pass or conflict there. The finding records the substitution in its `supersession` measure, for example `rd_planck -> cmb_early when not ontology.lcdm_early`, and the global joint uses the substituted observations. Only observations in the modules the scope's own module imports, directly or transitively, can supersede. A candidate cannot declare observations (`P0342`), so it cannot choose its own deeper tier. When no observation supersedes the summary, the block stays `blocked incompatible_conditioning`, and the audit is `uncovered` / `escalate_tier` with the requirement in `unsatisfied_conditioning`.
 
-The `global_joint` finding tests the covered blocks at one shared parameter assignment and retains each block's cuts. Its `joint.blocks` measure identifies the included blocks. If some blocks share a data source, `joint.excluded` explains each exclusion (and keeps `audit_summary.status` at `uncovered` / `escalate_tier` rather than claiming full joint coverage). If every pair overlaps, the joint finding reports the dependence. A successful check reports `param.<name>.lo`, `param.<name>.hi`, and `param.<name>.unit` in the parameter's declared unit.
+In the example, a candidate that retains the premise faces the inclusive cut of 4 on the summary. A routed candidate faces the strict cut of 9 on the deeper observation, both in the block and at the shared witness in `global_joint`. The receipt records the applied `when` clause in `supersession`. These numbers illustrate the syntax. The referee must justify each cut for its observable and covariance.
 
-Use `--witness point.json` to propose a point such as `{"H0":"70.02 km/s/Mpc","Omega_m":"0.285"}`. Supply all free parameters used by the tested blocks. The receipt records the outcome for each block, including missing predictions, missing conditioning grants and explicitly open phenomena.
+A `when a, b accept chi2 <= 9` clause names the **complete routed block**, including observations retained from the original block. It gives those observations one joint cut. Write a nonnegative, dimensionless number with `<` or `<=`. Supply an explicit budget if either tier is a vector, if multiple replacements measure the same scalar role, or if different dropped premises point to different replacements for the same summary. Scalar replacements with distinct roles can still be tested together under the original block cut when the block declares no replacement budgets. Once it declares budgets, a partial group or competing applicable groups leave the block uncovered. A budget does not supply missing predictions, certify a likelihood, or waive a conditioning requirement.
+
+The `global_joint` finding tests the covered blocks at one shared parameter assignment and retains each block's cuts. Its `joint.blocks` measure identifies the included blocks. The `joint.excluded` measure explains each exclusion listed in `coverage.joint_excluded`. Exclusions contribute `uncovered` to the audit verdict, including as a secondary status when the included blocks establish a conflict. If every pair overlaps, the joint finding reports the dependence. A successful check reports `param.<name>.lo`, `param.<name>.hi`, and `param.<name>.unit` in the parameter's declared unit.
+
+Use `--witness point.json` to propose a point such as `{"H0":"70.02 km/s/Mpc","Omega_m":"0.285"}`. Supply all free parameters used by the tested blocks. Use `--fix fixed.json` (same JSON map format) to hold a subset of parameters strictly at their supplied points (never searching outside them or falling back to the theory box) while profiling the remaining free parameters over their declared boxes and keeping `complexity`/`price` computed from the original theory declaration. Unknown parameters or values outside the declared box are refused with exit code `2`. The receipt records the outcome for each block, including missing predictions, missing conditioning grants and explicitly open phenomena.
 
 ## External MCMC & Fitter Parity (`plumb parity`)
 
@@ -1261,12 +1280,12 @@ Typical 2-model pattern:
 
 ## CLI Reference & Exit Codes
 
-All commands support `--json` for machine-readable output.
+All commands support `--json` for machine-readable output. On `plumb check --json` and `plumb audit --json`, static errors (syntax, type, audit-policy, lock, or validation errors) emit a structured JSON error report (`status: "error"`, `exit_code: 2` — or `3` for I/O/internal failures — and `diagnostics: [...]`) to stdout and, when `--out <dir>` is passed, atomically write `<dir>/diagnostics.json`.
 
 | Command | Purpose |
 | --- | --- |
-| `plumb check <file.plumb> [--out <dir>] [--parent <receipt.json>] [--std <dir>]` | Check a `.plumb` module, optionally chain to a verified parent receipt, and write an atomic receipt + report. |
-| `plumb audit <file.plumb> --theory <name> --scope <name> [--witness <file.json>] [--parent <receipt.json>] [--out <dir>] [--std <dir>]` | Test a theory against a frozen library scope and emit `audit_summary` (`status`, `next_action`, `complexity`). |
+| `plumb check <file.plumb> [--out <dir>] [--parent <receipt.json>] [--std <dir>] [--deny <status>]...` | Check a `.plumb` module, optionally chain to a verified parent receipt, and write an atomic receipt + report. |
+| `plumb audit <file.plumb> --theory <name> --scope <name> [--witness <file.json>] [--fix <file.json>] [--parent <receipt.json>] [--out <dir>] [--std <dir>] [--deny <status>]...` | Test a theory against a frozen library scope and emit `audit_summary` (`status`, `next_action`, `complexity`, plus `fixed_parameters` when `--fix` is used). |
 | `plumb parity <file.plumb> --theory <name> --scope <name> --points <file.json> [--std <dir>]` | Export exact per-block $\chi^2$ and Gaussian log-likelihood at fixed parameter points for external MCMC/fitter parity checks. |
 | `plumb fmt <file.plumb>... [--check]` | Format one or more `.plumb` modules into canonical layout. |
 | `plumb lock [path] [--check]` | Generate or verify `plumb.lock` (or `std/lock.json` for `std`), automatically pinning referenced `.lean` proofs and local Lake inputs. |
@@ -1274,7 +1293,7 @@ All commands support `--json` for machine-readable output.
 | `plumb trace <receipt.json> [check]` | Print the full transitive assumption, bias, and discharged-premise/Lean-axiom chain for a receipt. |
 | `plumb compare <left.json> <right.json>` | Run the comparability gate across two receipts. |
 | `plumb show <receipt.json \| checker \| std.<module>>` | Summarize a receipt, describe a checker, or print a `std` module verbatim. |
-| `plumb list checkers` | List all 19 built-in `by <method>` verification checkers. |
+| `plumb list <checkers \| modules \| scopes>` | List all 20 built-in `by <method>` verification checkers, embedded `std.*` modules, or frozen `std.*` scopes. |
 | `plumb explain <CODE>` | Explain a diagnostic code (e.g., `plumb explain P0315`). |
 | `plumb lean goal <file.plumb> [--claim <name>]` | Print the Plumb-generated Lean 4 theorem target for the selected claim. |
 | `plumb lean init <file.plumb> --claim <name> [--force]` | Scaffold a sidecar `.lean` proof file for a `by lean "..."` claim. |
@@ -1283,7 +1302,8 @@ All commands support `--json` for machine-readable output.
 
 ### Exit Codes
 
-- **`0`** — Completed cleanly. Note that scientific `Conflict`, `Blocked`, `NonIdentifiable`, `SystematicsLimited`, and `Unresolved` dispositions are valid audit outcomes and exit **`0`**!
+- **`0`** — Completed cleanly. Note that scientific `Conflict`, `Blocked`, `NonIdentifiable`, `SystematicsLimited`, and `Unresolved` dispositions are valid audit outcomes and exit **`0`** by default.
+- **`1`** — Completed cleanly, and one or more repeatable `--deny <status>` filters (`conflict`, `contradicted`, `uncovered`, `blocked`, `unassessed`, `out_of_scope`, `unresolved`, `vacuous`, `non_identifiable`, `systematics_limited`, `accommodation`) matched a finding disposition or `audit_summary` status.
 - **`2`** — Preflight or input error: bad CLI usage, syntax/type/cycle diagnostic, malformed JSON or duplicate JSON key, lockfile or SHA-256 mismatch, missing file, failed `expect` during `validate`, or refusing to overwrite an existing `--out` attempt directory.
 - **`3`** — Internal or I/O execution error.
 
@@ -1313,7 +1333,7 @@ new data with the pinned estimates.
 | `exact_symbolic` | Polynomial, radical-field, and domain-guarded transcendental identities | Symbolic equality/inequality in exact polynomial/radical form, symbolic `deriv`, and domain-checked `exp`/`ln`/`sqrt` reductions. |
 | `exact_scaling` | Structural non-identifiability (`forall s in (0, inf), invariant prediction under ...`) | Exact multiplicative scaling invariance (even through integrals like `I_flat`). |
 | `exact_witness` | Existential or counterexample witnesses (`witness x = ...`) | Exact evaluation of the supplied witness point. |
-| `sos_certificate` | Global polynomial positivity | Sum-of-squares positivity certificate. |
+| `sos_certificate` | Polynomial lower bounds `forall x in [a, b], forall y in [0, inf), p(x, y) >= m` with `p` at most quadratic in `y` | The exact minimum, located at a rational critical point and certified by exact Sturm-sequence and discriminant checks. It is not a general sum-of-squares search: other shapes, more variables or an irrational minimizer are `unresolved`. |
 | `finite_monotone_bound` | Theory correspondence on finite intervals (`T supports cond(...)` / `T conflicts cond(...)`) | Certified finite-domain enclosure and monotone error bounds. |
 | `interval_enclosure` | Inequalities involving `sin`/`cos`/`tan`, `sinh`/`cosh`/`tanh`, `atan`/`asin`/`acos`, `log10`/`ln`/`exp`/`sqrt`, `let`, `if`, `deriv`, `certified_root`, `pi`, `pc` | Outward-rounded validated interval arithmetic, including finite sums and products over pinned typed tables in claim goals. |
 | `exact_quadrature` | Exact polynomial integrals | Exact integration of polynomial integrands. |
@@ -1323,7 +1343,7 @@ new data with the pinned estimates.
 
 ### When & How to Use Lean 4 (`by lean`)
 
-Plumb's built-in checkers intentionally cover a compact set of exact rational, polynomial/radical, scaling, SOS, interval, derivative, quadrature, and asymptotic shapes. Whenever a closed comparison `claim` (rational arithmetic, table folds, or identities lowered by Plumb) needs a machine-checked proof — or draws on a general Lean proof inside a locally vendored **Mathlib** / **Physlib** or custom Lake project to prove that target and discharge a `MathematicalPremise` — **use Lean 4** rather than hacking around `Unresolved`:
+Plumb's built-in checkers intentionally cover a compact set of exact rational, polynomial/radical, scaling, polynomial lower-bound, interval, derivative, quadrature, and asymptotic shapes. When a closed comparison `claim` needs a machine-checked proof, for example to discharge a `MathematicalPremise`, **use Lean 4** rather than working around `Unresolved`. Plumb lowers only closed rational comparisons to a Lean target: exact rational arithmetic, unit quantities, integer powers, `def` calls and sums and products over inline tables. Any other claim, including one with free variables, `sqrt` or trigonometric functions, is `blocked domain_violation`. A verified proof gives a `conditional_result` with `machine_checked_certificate` evidence. A rejected proof is `blocked domain_violation` with Lean's error in the detail, a timeout is `unresolved timeout`, and a missing backend is `blocked backend_unavailable`. Lean never reports a `conflict`.
 
 - **Sidecar proofs (`by lean "proofs/file.lean"`):** Run `plumb lean goal model.plumb --claim balance` to inspect the exact Lean theorem target Plumb generates, and `plumb lean init model.plumb --claim balance` to scaffold the sidecar proof file. For closed rational arithmetic and table folds, `by decide +kernel` checks the decision procedure in Lean's kernel. Paths are relative to the workspace root (or `std/` for standard-library proofs). Run `plumb lock` after changing a proof in a locked workspace.
 - **Existing Lake projects:** Write `by lean theorem Model.balance from lake "formal" module Model`. Plumb auto-pins the local Lake sources and builds them offline in the sandbox before verifying the theorem against its independently generated target. Because builds run offline without network access, external dependencies such as Mathlib or Physlib must already be locally vendored/staged inside the pinned Lake project rather than fetched during `plumb check`.
@@ -1361,7 +1381,7 @@ For Gaussian comparisons, covariance blocks with more than 64 rows and decimal C
 | `P0315` | `NuisanceDoubleCounted` | Do not declare `shared u` on an observable whose covariance already `includes u` (or duplicate `shared u`). |
 | `P0321` | `PredictionWithoutLineage` | Add `derived from <inputs>` to every `prediction`. |
 | `P0322` | `OntologyInMeasurement` | Move `PhysicalOntology` assumptions off `measurement`; declare the model-conditioned quantity as `inference ... conditioned on ... requires ...`. |
-| `P0323` | `InvalidSupersession` | Declare `supersedes_for` on a `measurement` or `inference` that replaces a different `measurement` or `inference`, naming only assumptions from that observation's `conditioned on ... requires` clause. |
+| `P0323` | `InvalidSupersession` | Declare `supersedes_for` on a `measurement` or `inference` that replaces a different `measurement` or `inference`, naming only assumptions from that observation's `conditioned on ... requires` clause. In a scope replacement budget, list each observation once and use one fixed upper cut on the group’s `chi2`. |
 | `P0330` | `DependencyCycle` | Break the circular dependency in imports, `def`s, observables, predictions, rules, `extends`, or `scope after`. |
 | `P0341` | `CandidateShadowing` | Give a candidate declaration or import alias a name distinct from the referee and standard library. |
 | `P0342` | `CandidateForbiddenItem` | Keep observations, rules, acceptance budgets and the audit scope in the referee library. |
@@ -1389,6 +1409,61 @@ receipt identifies the basis and its rank.
 `P0317` identifies split pins from one fit. Declare the needed coordinates in
 one upstream view and pin that view once. `P0302` identifies a role mismatch
 between a pinned axis and the consuming parameter.
+
+## CLASS thermodynamics at one cosmological point
+
+A frozen scope can admit a T3 point diagnostic with `backend class` or
+`backend class_ede` inside its braces. In the candidate entry, bind an output
+explicitly inside the selected theory. For example, this CLASS-EDE binding names
+the comoving sound horizon at baryon drag:
+
+```text
+ruler : Mpc from class_ede.drag_horizon(0.7087, 0.022606, 0.12736, 0.09, 3.54, 2.76, 0.01 Mpc)
+```
+
+The first six numbers give little *h*, physical baryon and cold-dark-matter
+densities, the peak EDE fraction, log₁₀ of the critical redshift, and the
+initial field angle. The final argument declares an absolute code/model
+discrepancy at this point. The 0.01 Mpc value illustrates the syntax. A study
+must justify its own discrepancy. A coordinate may also name a dimensionless
+parameter declared with equal literal bounds in the same theory. All remaining
+theory parameters, including inherited ones, need singleton bounds.
+
+| Backend binding | Quantity | Model settings |
+| --- | --- | --- |
+| `class.drag_horizon(h, wb, wc, n_ur, me, error)` | Comoving drag horizon in Mpc | Flat background, mass ratio *me* before an instantaneous transition at redshift 50, fixed fine-structure constant. `n_ur` counts the ultra-relativistic component separately from the massive state. |
+| `class.theta_star(h, wb, wc, n_ur, me, error)` | Dimensionless angle where Thomson optical depth reaches one | Same model. Plumb divides the reported 100θ by 100. |
+| `class_ede.drag_horizon(h, wb, wc, f, logz, theta_i, error)` | Comoving drag horizon in Mpc | Axion-like scalar with index 3, `CC_scf = 1` and `N_ur = 2.0328`. |
+| `class_ede.theta_s(h, wb, wc, f, logz, theta_i, error)` | Dimensionless angle at maximum visibility | Same EDE model. The visibility maximum and unit optical depth define distinct epochs. |
+
+Both configurations use HyRec, BBN helium, one 0.06 eV massive neutrino
+and a 2.7255 K photon temperature. The public CLASS build uses its 2025 BBN
+table. The EDE build uses its 2017 table. Use a reviewed build of
+[CLASS v3.4.4](https://github.com/lesgourg/class_public/tree/3ad9caf3f9425cc7d6e17298e82c5b7b61f7bee3)
+or [CLASS-EDE](https://github.com/mwt5345/class_ede/tree/5a131c91d657dd9a7c6364cc45b038710f8d0d97),
+with the release's `external/` tables beside the executable. Supply the
+expected SHA-256 of that build.
+
+```sh
+plumb lock .
+plumb audit point.plumb --theory proposal --scope frozen \
+  --class "$CLASS_BINARY" --class-sha256 "$EXPECTED_SHA256" --out point-attempt
+```
+
+Use the bound names in ordinary predictions. Each observation keeps its
+conditioning. A referee-declared `supersedes_for` can route a dropped premise
+from a single-observation block to a unique deeper observation under that block's cut. The referee should
+specify a companion block with its own cut when that statistic changes.
+
+The receipt's `backend_point` records the configuration, executable and table
+digests, typed outputs, and discrepancy and print-rounding allowances. Each
+comparison propagates the entire declared interval through its prediction.
+An interval crossing an acceptance boundary can leave the finding unresolved.
+These are backend-evaluated point diagnostics. They provide neither a whole-box
+audit verdict nor a spectra likelihood. Numerical bounds remain conditional on
+the stated discrepancies. The host runtime and dynamically linked system libraries
+are part of the external solver trust boundary. The private cache reuses matching solver output;
+`--no-cache` executes the solver again.
 
 ---
 
@@ -1457,6 +1532,8 @@ compare electron_only_null: sno_salt_fluxes_stat ~ sno_boron8_fluxes
 | --- | --- |
 | `std.astronomy.galaxies.rotation` | Line-of-sight and in-plane speeds, disk projection, radius rescaling and baryonic force contributions. |
 | `std.astronomy.galaxies.sparc` | SPARC rotation curves for UGC 6930 and UGC 7577 and the published flat-speed selection. |
+| `std.astronomy.galaxies.stellar_mass_function` | Stellar mass-function density per natural logarithm and per decade of mass. |
+| `std.astronomy.galaxies.zfourge_2014` | Fourteen total-population stellar mass bins at 0.20 < z < 0.50 with a fixed Galacticus halo-occupation covariance. |
 | `std.astronomy.ladder.cepheids` | Near-infrared Wesenheit period–luminosity–metallicity relation and conditioned Magellanic Cloud period and iron-abundance slopes. |
 | `std.astronomy.ladder.h0dn` | H0DN V00 projected local distance scale. |
 | `std.astronomy.ladder.mw_parallax` | Milky Way Cepheid parallaxes and photometry, a residual Gaia zero-point model and shared fit lineage. |
@@ -1471,22 +1548,28 @@ compare electron_only_null: sno_salt_fluxes_stat ~ sno_boron8_fluxes
 | `std.astronomy.photometry.wfc3_f814w` | HST WFC3/UVIS F814W inverse sensitivities and transfer between detector chip calibrations. |
 | `std.astronomy.sirens.gw170817` | GW170817 host velocities, fixed-sky distance and prior-conditioned Hubble constant and inclination summaries. |
 | `std.astronomy.stars.helioseismology` | BiSON p-mode spacing curvature from activity-corrected and solar-minimum frequency summaries. |
+| `std.astronomy.stars.ngc6397` | NGC 6397 white-dwarf cooling-sequence age, progenitor lifetime and time elapsed since cluster formation. |
 | `std.astronomy.stars.solar_cno` | Borexino CNO rate profile and model-conditioned photospheric carbon-plus-nitrogen abundance. |
 | `std.astronomy.supernovae` | Type Ia magnitude, luminosity distance and intercept functions. |
 | `std.astronomy.supernovae.des_dovekie` | DES-Dovekie survey-separated magnitude compression. |
-| `std.astronomy.supernovae.pantheon_plus` | SH0ES-disjoint Pantheon+ magnitude compression. |
+| `std.astronomy.supernovae.jla` | JLA high-minus-low host-mass step with explicit standardization and shared supernovae across compilations. |
+| `std.astronomy.supernovae.pantheon_plus` | Cepheid-calibrated absolute magnitude and retained 20-bin Pantheon+ diagram with their cross-covariance. |
+| `std.astronomy.supernovae.ptf_rates` | PTF volumetric core-collapse and hydrogen-poor superluminous supernova rates, shared survey efficiency and distance-scale convention. |
 | `std.astronomy.supernovae.shoes_2022` | SH0ES 2022 calibrator magnitude, Hubble-flow intercept and local Hubble constant with shared fit lineage. |
-| `std.cosmology` | Eight expansion blocks plus DES Y6 shear, evaluated at one shared point. |
+| `std.astronomy.supernovae.slsne` | SLSN-I rest-frame 400 nm peak–decline fit with separate coefficient intervals and photometry requirements. |
+| `std.cosmology` | Eight expansion blocks, DES Y6 shear and the B1608+656 time-delay distance, evaluated at one shared point. |
 | `std.cosmology.age` | Globular-cluster age constraints. |
 | `std.cosmology.bbn` | Cooke primordial deuterium and Aver helium. |
 | `std.cosmology.bbn.deuterium` | Primordial deuterium from metal-poor absorbers, CMB-calibrated BBN predictions and baryon-density comparisons. |
 | `std.cosmology.bbn.helium` | Local primordial helium response to neutron lifetime at fixed baryon density and nuclear rates. |
+| `std.cosmology.bbn.pisanti` | Helium and deuterium from the PArthENoPE expansion-rate fits, with standard weak rates, fixed nuclear inputs and separate numerical error bounds. |
 | `std.cosmology.bbn.primordial` | Cooke deuterium and Aver helium, excess-radiation rules and central-rate abundance responses. |
 | `std.cosmology.chronometers` | Correlated cosmic chronometer rates. |
 | `std.cosmology.cmb.firas` | The 43-channel COBE/FIRAS monopole table and reproduction of its peak-normalized post-fit residual RMS. |
 | `std.cosmology.cmb.firas_fit_rank` | Local design-rank checks for the FIRAS temperature and Galactic foreground fit at zero distortion. |
 | `std.cosmology.cmb.firas_residual_metric` | The covariance-weighted quadratic of the 43 released FIRAS residuals at the published fit. |
 | `std.cosmology.cmb.early_lcdm` | Early-CMB compression using PR4 CamSpec spectra, PR4 lensing and the PR3 SimAll low-E likelihood. |
+| `std.cosmology.cmb.muller_2013` | Molecular excitation thermometry in the PKS 1830−211 southwest absorber at redshift 0.88582. |
 | `std.cosmology.cmb.planck_2018` | Planck 2018 marginals and shared likelihood lineage. |
 | `std.cosmology.cmb.temperature_scaling` | CMB temperature as a function of redshift under adiabatic expansion. |
 | `std.cosmology.cpl` | Time-varying equation-of-state background functions. |
@@ -1496,14 +1579,22 @@ compare electron_only_null: sno_salt_fluxes_stat ~ sno_boron8_fluxes
 | `std.cosmology.expansion.h0dn` | H0DN joint magnitude and Hubble scale, early CMB and DESI DR2 BAO. |
 | `std.cosmology.flrw` | Flat-background functions `E_flat(z, Omega_m)` and `I_flat(z, Omega_m)`, with roles for the Hubble constant, drag horizon, matter density and BAO ratios. |
 | `std.cosmology.growth` | DESI DR1 LRG2 growth and DES Y6 shear. |
+| `std.cosmology.growth.pre_desi` | 6dFGS BAO at redshift 0.106 and the correlated eBOSS DR16 LRG distance–growth vector at 0.698. |
 | `std.cosmology.lcdm` | Reference theories flat_lcdm_background and flat_lcdm_growth. |
+| `std.cosmology.lss.clusters` | SPT-SZ cluster abundance in its native density-amplitude coordinate under the published halo, mass-calibration and prior choices. |
 | `std.cosmology.lss.desi_dr2_bao` | DESI DR2 compressed BAO, covariance and the free-ruler scaling claim. |
 | `std.cosmology.lss.growth` | The eBOSS DR16 LRG consensus on transverse distance, radial distance and the growth rate, with their joint covariance. |
 | `std.cosmology.lss.lensing` | ACT CMB lensing and DES cosmic shear amplitude summaries, with conditioning and BAO lineage. |
+| `std.cosmology.lss.sixdf_2011_bao` | 6dFGS isotropic BAO at redshift 0.106, with its Eisenstein–Hu ruler conversion and local likelihood range. |
 | `std.cosmology.particle_cosmo` | Muon anomaly, helium, free radiation, ruler, deuterium and CCFR trident production. |
 | `std.cosmology.propagation` | Etherington distance duality and the measured tilt. |
 | `std.cosmology.recombination` | Baryon–photon ratio, plasma sound speed, and a certified integral for the drag horizon in scale factor. |
+| `std.cosmology.reionization.hera_phase1` | HERA Phase I limits at redshifts 7.9 and 10.4 on window-projected 21 cm fluctuation power. |
 | `std.cosmology.same_host` | Cepheid and TRGB differences in ten paired hosts. |
+| `std.cosmology.sirens` | GW170817 host recession and flow constraints on the product of distance and Hubble constant, with the strain likelihood open. |
+| `std.cosmology.time_delays` | B1608+656 and HE0435−1223 lens distances with a shared expansion history and fixed calibration prescriptions. |
+| `std.cosmology.time_delays.b1608_656` | B1608+656 single-lens time-delay distance likelihood with its density prefactor and sightline calibration. |
+| `std.cosmology.time_delays.he0435_1223` | HE0435−1223 effective distance posterior used as a time-delay likelihood under its lens and background assumptions. |
 | `std.plasma.qtn_density` | Parker Solar Probe electron densities from quasi-thermal noise and time-matched proton densities. |
 | `std.plasma.solar_wind` | Parker Solar Probe co-sampled field and proton window means and tests of the isotropic Walén relation. |
 
@@ -1538,6 +1629,7 @@ compare electron_only_null: sno_salt_fluxes_stat ~ sno_boron8_fluxes
 | `std.astroparticle.cosmic_electrons.dampe_2017` | The 38-bin DAMPE electron-plus-positron spectrum with separate statistical and systematic uncertainties. |
 | `std.astroparticle.cosmic_electrons.dampe_shape` | Tests of unbroken power laws under pointwise DAMPE flux excursions. |
 | `std.astroparticle.dark_matter_recoil` | LZ and XENONnT spin-independent WIMP scattering upper limits with their halo and interaction assumptions. |
+| `std.astroparticle.dm.indirect` | Fermi-LAT six-year combined 95% upper limits on dark matter annihilation into bottom-quark pairs in 15 dwarf galaxies, at 11 fixed particle masses. |
 | `std.astroparticle.heavy_ion_flow` | ALICE Xe–Xe and Pb–Pb elliptic-flow summaries and the sign of the four-particle cumulant. |
 | `std.astroparticle.heavy_ion_flow.ratio` | Published Xe–Xe/Pb–Pb four-particle elliptic-flow ratios by matched centrality. |
 | `std.astroparticle.high_energy_photons.hess_crab_2024` | The H.E.S.S. CT5 mono Crab Nebula spectrum with its statistical errors. |
@@ -1750,7 +1842,7 @@ The selected NGC 4258 outer-halo tip, its extinction correction and the maser di
 
 ### Testing a proposal against the expansion data
 
-The scope `std.cosmology.expansion` combines the SH0ES R22 full-fit absolute-magnitude marginal, 20-bin Pantheon+ with SH0ES objects removed, DESI DR2 BAO, early CMB, Cooke deuterium, Aver helium, 15 correlated chronometers and the Valcin cluster age. The CMB and each abundance have separate budgets, so a model that changes recombination can still be tested against primordial abundances. Residual calibration covariance between R22 and the retained Pantheon+ sample is unverified. The reference model uses Fields et al. central-rate deuterium and helium responses and point-checked distance, age and acoustic-angle approximations.
+The scope `std.cosmology.expansion` combines the Pantheon+ Cepheid-calibrated absolute magnitude and 20 retained supernova bins, DESI DR2 BAO, early CMB, Cooke deuterium, Aver helium, 15 correlated chronometers and the Valcin cluster age. The CMB and each abundance have separate budgets, so a model that changes recombination can still be tested against primordial abundances. The Cepheid calibrators and retained supernova bins use the same release covariance, including its signed cross terms. The scope applies the separate magnitude and shape budgets at a shared parameter point. Pairing the November R22 fit with these bins requires the covariance between the two releases. The reference model uses Fields et al. central-rate deuterium and helium responses and point-checked distance, age and acoustic-angle approximations.
 
 Save the following as `candidate.plumb` to run the flat ΛCDM control.
 
@@ -1793,7 +1885,7 @@ Use `std.cosmology` to test expansion and DES Y6 shear at one shared point. DESI
 - **Present-day CMB temperature.** `cmb_temperature_fixsen2009` gives $2.72548 \pm 0.00057\text{ K}$, the published inverse-variance weighted mean of 16 literature measurements, including the three FIRAS methods. The weighting treats the inputs as independent. The thermometer, colour and velocity results share lineage through the FIRAS external calibrator. A joint score with the literature mean and any of those FIRAS inputs requires their cross-covariance.
 - **Exact claims:** `stefan_boltzmann_lower` / `_upper` ($5.670374419 \times 10^{-8} < \sigma_{\text{SB}} < 5.670374420 \times 10^{-8}\text{ W/m}^2\text{/K}^4$), `radiation_constant_lower` / `_upper`, `molar_gas_constant_value`.
 - **Heat engines** as functions of $r = T_{\text{cold}} / T_{\text{hot}}$: theories `carnot_engine`, `curzon_ahlborn_engine`, `super_carnot_engine`; condition `within_carnot`; `curzon_ahlborn_within_carnot` certifies $\eta_{\text{CA}} \le \eta_C$ and `super_carnot_refuted` is a `conflict (exact_witness)`.
-- **Function:** `omega_gamma_of(T: K): Dimensionless` $= a_{\text{rad}} T^4 / (c^2 \rho_{c,100})$, used by the rule `omega_gamma_from_tcmb: (cosmo.cmb_temperature) -> cosmo.omega_gamma` (grants `regime.blackbody_photon_gas`, `calibration.codata_2022`).
+- **Function:** `omega_gamma_of(T: K): Dimensionless` $= a_{\text{rad}} T^4 / (c^2 \rho_{c,100})$, for $T \geq 0$ K, used by the rule `omega_gamma_from_tcmb: (cosmo.cmb_temperature) -> cosmo.omega_gamma` (grants `regime.blackbody_photon_gas`, `calibration.codata_2022`).
 
 ### `std.materials`
 - **Electrical standards:** `von_klitzing_lower` / `_upper` ($R_K \approx 25812.80746\ \Omega$), `josephson_lower` / `_upper`, and the exact `quantum_metrology_triangle` ($K_J R_K e = 2$).

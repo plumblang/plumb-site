@@ -19,6 +19,18 @@ if (!fs.existsSync(path.join(PLUMB_ROOT, 'guide'))) {
   process.exit(1);
 }
 
+const publicDir = path.join(SITE_ROOT, 'public');
+const brandDir = path.join(publicDir, 'brand');
+const brandIcon = path.join(brandDir, 'plumb-icon.svg');
+const brandFavicon = path.join(brandDir, 'favicon.ico');
+
+for (const asset of [brandIcon, brandFavicon]) {
+  if (!fs.statSync(asset, { throwIfNoEntry: false })?.isFile()) {
+    console.error(`Missing required brand file: ${asset}`);
+    process.exit(1);
+  }
+}
+
 function readPlumbFile(relPath) {
   if (GIT_REF) {
     return execFileSync('git', ['-C', PLUMB_ROOT, 'show', `${GIT_REF}:${relPath}`], {
@@ -153,29 +165,9 @@ fs.writeFileSync(
   'utf8',
 );
 
-// 2. Sync brand assets (preserve site monochrome #0A0A0A / #EDEDED on SVGs)
-const brandDir = path.join(SITE_ROOT, 'public', 'brand');
-ensureDir(brandDir);
-const logoSrcDir = path.join(PLUMB_ROOT, 'assets', 'logo');
-const monochromeSvg = (svg) =>
-  svg
-    .replaceAll('#14171C', '#0A0A0A')
-    .replaceAll('#14171c', '#0A0A0A')
-    .replaceAll('#F5F4F0', '#EDEDED')
-    .replaceAll('#f5f4f0', '#EDEDED');
-if (fs.existsSync(logoSrcDir)) {
-  for (const entry of fs.readdirSync(logoSrcDir)) {
-    const srcPath = path.join(logoSrcDir, entry);
-    const dstPath = path.join(brandDir, entry);
-    if (entry.endsWith('.svg')) {
-      fs.writeFileSync(dstPath, monochromeSvg(fs.readFileSync(srcPath, 'utf8')), 'utf8');
-    } else {
-      fs.copyFileSync(srcPath, dstPath);
-    }
-  }
-  fs.copyFileSync(path.join(brandDir, 'plumb-icon.svg'), path.join(SITE_ROOT, 'public', 'favicon.svg'));
-  fs.copyFileSync(path.join(logoSrcDir, 'favicon.ico'), path.join(SITE_ROOT, 'public', 'favicon.ico'));
-}
+// 2. Sync public favicons from the site's brand assets
+fs.copyFileSync(brandIcon, path.join(publicDir, 'favicon.svg'));
+fs.copyFileSync(brandFavicon, path.join(publicDir, 'favicon.ico'));
 
 // 3. Sync guide chapters -> src/content/docs/*.md + search index + llms-full.txt
 const docsOutDir = path.join(SITE_ROOT, 'src', 'content', 'docs');
@@ -271,18 +263,18 @@ const webLlms = webLlmsBody.replace(
   /(^> .+(?:\r?\n> .+)*)/m,
   `$1\n${agentMeta}`,
 );
-fs.writeFileSync(path.join(SITE_ROOT, 'public', 'llms.txt'), webLlms, 'utf8');
+fs.writeFileSync(path.join(publicDir, 'llms.txt'), webLlms, 'utf8');
 fs.writeFileSync(
-  path.join(SITE_ROOT, 'public', 'llms-full.txt'),
+  path.join(publicDir, 'llms-full.txt'),
   llmsFullChunks.join('\n\n---\n\n') + '\n',
   'utf8',
 );
 fs.writeFileSync(
-  path.join(SITE_ROOT, 'public', 'docs-search.json'),
+  path.join(publicDir, 'docs-search.json'),
   JSON.stringify(searchEntries, null, 2),
   'utf8',
 );
 
 console.log(
-  `Synced ${CHAPTERS.length} docs chapters, Plumb TextMate grammar, brand assets, llms.txt, llms-full.txt, and ${searchEntries.length} search entries.`,
+  `Synced ${CHAPTERS.length} guide chapters, llms.txt, and the TextMate grammar from Plumb. Generated llms-full.txt and ${searchEntries.length} search entries. Copied favicons from public/brand/.`,
 );

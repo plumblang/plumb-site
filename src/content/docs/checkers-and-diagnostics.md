@@ -15,7 +15,7 @@ description: "Built-in claim and comparison kernels, Lean 4 certificate integrat
 | `exact_symbolic` | Polynomial, radical-field, and domain-guarded transcendental identities | Symbolic equality/inequality in exact polynomial/radical form, symbolic `deriv`, and domain-checked `exp`/`ln`/`sqrt` reductions. |
 | `exact_scaling` | Structural non-identifiability (`forall s in (0, inf), invariant prediction under ...`) | Exact multiplicative scaling invariance (even through integrals like `I_flat`). |
 | `exact_witness` | Existential or counterexample witnesses (`witness x = ...`) | Exact evaluation of the supplied witness point. |
-| `sos_certificate` | Global polynomial positivity | Sum-of-squares positivity certificate. |
+| `sos_certificate` | Polynomial lower bounds `forall x in [a, b], forall y in [0, inf), p(x, y) >= m` with `p` at most quadratic in `y` | The exact minimum, located at a rational critical point and certified by exact Sturm-sequence and discriminant checks. It is not a general sum-of-squares search: other shapes, more variables or an irrational minimizer are `unresolved`. |
 | `finite_monotone_bound` | Theory correspondence on finite intervals (`T supports cond(...)` / `T conflicts cond(...)`) | Certified finite-domain enclosure and monotone error bounds. |
 | `interval_enclosure` | Inequalities involving `sin`/`cos`/`tan`, `sinh`/`cosh`/`tanh`, `atan`/`asin`/`acos`, `log10`/`ln`/`exp`/`sqrt`, `let`, `if`, `deriv`, `certified_root`, `pi`, `pc` | Outward-rounded validated interval arithmetic, including finite sums and products over pinned typed tables in claim goals. |
 | `exact_quadrature` | Exact polynomial integrals | Exact integration of polynomial integrands. |
@@ -25,7 +25,7 @@ description: "Built-in claim and comparison kernels, Lean 4 certificate integrat
 
 ### When & How to Use Lean 4 (`by lean`)
 
-Plumb's built-in checkers intentionally cover a compact set of exact rational, polynomial/radical, scaling, SOS, interval, derivative, quadrature, and asymptotic shapes. Whenever a closed comparison `claim` (rational arithmetic, table folds, or identities lowered by Plumb) needs a machine-checked proof — or draws on a general Lean proof inside a locally vendored **Mathlib** / **Physlib** or custom Lake project to prove that target and discharge a `MathematicalPremise` — **use Lean 4** rather than hacking around `Unresolved`:
+Plumb's built-in checkers intentionally cover a compact set of exact rational, polynomial/radical, scaling, polynomial lower-bound, interval, derivative, quadrature, and asymptotic shapes. When a closed comparison `claim` needs a machine-checked proof, for example to discharge a `MathematicalPremise`, **use Lean 4** rather than working around `Unresolved`. Plumb lowers only closed rational comparisons to a Lean target: exact rational arithmetic, unit quantities, integer powers, `def` calls and sums and products over inline tables. Any other claim, including one with free variables, `sqrt` or trigonometric functions, is `blocked domain_violation`. A verified proof gives a `conditional_result` with `machine_checked_certificate` evidence. A rejected proof is `blocked domain_violation` with Lean's error in the detail, a timeout is `unresolved timeout`, and a missing backend is `blocked backend_unavailable`. Lean never reports a `conflict`.
 
 - **Sidecar proofs (`by lean "proofs/file.lean"`):** Run `plumb lean goal model.plumb --claim balance` to inspect the exact Lean theorem target Plumb generates, and `plumb lean init model.plumb --claim balance` to scaffold the sidecar proof file. For closed rational arithmetic and table folds, `by decide +kernel` checks the decision procedure in Lean's kernel. Paths are relative to the workspace root (or `std/` for standard-library proofs). Run `plumb lock` after changing a proof in a locked workspace.
 - **Existing Lake projects:** Write `by lean theorem Model.balance from lake "formal" module Model`. Plumb auto-pins the local Lake sources and builds them offline in the sandbox before verifying the theorem against its independently generated target. Because builds run offline without network access, external dependencies such as Mathlib or Physlib must already be locally vendored/staged inside the pinned Lake project rather than fetched during `plumb check`.
@@ -63,7 +63,7 @@ For Gaussian comparisons, covariance blocks with more than 64 rows and decimal C
 | `P0315` | `NuisanceDoubleCounted` | Do not declare `shared u` on an observable whose covariance already `includes u` (or duplicate `shared u`). |
 | `P0321` | `PredictionWithoutLineage` | Add `derived from <inputs>` to every `prediction`. |
 | `P0322` | `OntologyInMeasurement` | Move `PhysicalOntology` assumptions off `measurement`; declare the model-conditioned quantity as `inference ... conditioned on ... requires ...`. |
-| `P0323` | `InvalidSupersession` | Declare `supersedes_for` on a `measurement` or `inference` that replaces a different `measurement` or `inference`, naming only assumptions from that observation's `conditioned on ... requires` clause. |
+| `P0323` | `InvalidSupersession` | Declare `supersedes_for` on a `measurement` or `inference` that replaces a different `measurement` or `inference`, naming only assumptions from that observation's `conditioned on ... requires` clause. In a scope replacement budget, list each observation once and use one fixed upper cut on the group’s `chi2`. |
 | `P0330` | `DependencyCycle` | Break the circular dependency in imports, `def`s, observables, predictions, rules, `extends`, or `scope after`. |
 | `P0341` | `CandidateShadowing` | Give a candidate declaration or import alias a name distinct from the referee and standard library. |
 | `P0342` | `CandidateForbiddenItem` | Keep observations, rules, acceptance budgets and the audit scope in the referee library. |
@@ -91,3 +91,58 @@ receipt identifies the basis and its rank.
 `P0317` identifies split pins from one fit. Declare the needed coordinates in
 one upstream view and pin that view once. `P0302` identifies a role mismatch
 between a pinned axis and the consuming parameter.
+
+## CLASS thermodynamics at one cosmological point
+
+A frozen scope can admit a T3 point diagnostic with `backend class` or
+`backend class_ede` inside its braces. In the candidate entry, bind an output
+explicitly inside the selected theory. For example, this CLASS-EDE binding names
+the comoving sound horizon at baryon drag:
+
+```text
+ruler : Mpc from class_ede.drag_horizon(0.7087, 0.022606, 0.12736, 0.09, 3.54, 2.76, 0.01 Mpc)
+```
+
+The first six numbers give little *h*, physical baryon and cold-dark-matter
+densities, the peak EDE fraction, log₁₀ of the critical redshift, and the
+initial field angle. The final argument declares an absolute code/model
+discrepancy at this point. The 0.01 Mpc value illustrates the syntax. A study
+must justify its own discrepancy. A coordinate may also name a dimensionless
+parameter declared with equal literal bounds in the same theory. All remaining
+theory parameters, including inherited ones, need singleton bounds.
+
+| Backend binding | Quantity | Model settings |
+| --- | --- | --- |
+| `class.drag_horizon(h, wb, wc, n_ur, me, error)` | Comoving drag horizon in Mpc | Flat background, mass ratio *me* before an instantaneous transition at redshift 50, fixed fine-structure constant. `n_ur` counts the ultra-relativistic component separately from the massive state. |
+| `class.theta_star(h, wb, wc, n_ur, me, error)` | Dimensionless angle where Thomson optical depth reaches one | Same model. Plumb divides the reported 100θ by 100. |
+| `class_ede.drag_horizon(h, wb, wc, f, logz, theta_i, error)` | Comoving drag horizon in Mpc | Axion-like scalar with index 3, `CC_scf = 1` and `N_ur = 2.0328`. |
+| `class_ede.theta_s(h, wb, wc, f, logz, theta_i, error)` | Dimensionless angle at maximum visibility | Same EDE model. The visibility maximum and unit optical depth define distinct epochs. |
+
+Both configurations use HyRec, BBN helium, one 0.06 eV massive neutrino
+and a 2.7255 K photon temperature. The public CLASS build uses its 2025 BBN
+table. The EDE build uses its 2017 table. Use a reviewed build of
+[CLASS v3.4.4](https://github.com/lesgourg/class_public/tree/3ad9caf3f9425cc7d6e17298e82c5b7b61f7bee3)
+or [CLASS-EDE](https://github.com/mwt5345/class_ede/tree/5a131c91d657dd9a7c6364cc45b038710f8d0d97),
+with the release's `external/` tables beside the executable. Supply the
+expected SHA-256 of that build.
+
+```sh
+plumb lock .
+plumb audit point.plumb --theory proposal --scope frozen \
+  --class "$CLASS_BINARY" --class-sha256 "$EXPECTED_SHA256" --out point-attempt
+```
+
+Use the bound names in ordinary predictions. Each observation keeps its
+conditioning. A referee-declared `supersedes_for` can route a dropped premise
+from a single-observation block to a unique deeper observation under that block's cut. The referee should
+specify a companion block with its own cut when that statistic changes.
+
+The receipt's `backend_point` records the configuration, executable and table
+digests, typed outputs, and discrepancy and print-rounding allowances. Each
+comparison propagates the entire declared interval through its prediction.
+An interval crossing an acceptance boundary can leave the finding unresolved.
+These are backend-evaluated point diagnostics. They provide neither a whole-box
+audit verdict nor a spectra likelihood. Numerical bounds remain conditional on
+the stated discrepancies. The host runtime and dynamically linked system libraries
+are part of the external solver trust boundary. The private cache reuses matching solver output;
+`--no-cache` executes the solver again.

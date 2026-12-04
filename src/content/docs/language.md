@@ -38,21 +38,23 @@ Workspace modules resolve relative to the workspace root (e.g., `import helpers.
 
 ## Built-In Units (Closed Table)
 
-Plumb accepts the unit symbols in this table. For a prefix absent from the table, write the scale explicitly, such as `1e-3 s` for a millisecond.
+Plumb accepts the unit symbols in this table. For a prefix absent from the table, write the scale explicitly, such as `1e-12 s` for a picosecond.
 
 | Dimension | Allowed unit symbols |
 | --- | --- |
 | Dimensionless | `1` (use `Dimensionless` in type annotations) |
-| Length | `m`, `cm`, `km`, `um`, `nm`, `AU`, `pc`, `kpc`, `Mpc`, `l_Pl` |
-| Time | `s`, `d` (86400 s), `yr` (Julian year, 31557600 s), `Gyr` (a billion Julian years) |
-| Frequency | `Hz`, `MHz`, `GHz` |
+| Length | `m`, `cm`, `mm`, `km`, `um`, `nm`, `fm`, `AU`, `pc`, `kpc`, `Mpc` |
+| Time | `s`, `ms`, `us`, `ns`, `d` (86400 s), `yr` (Julian year, 31557600 s), `Gyr` (a billion Julian years) |
+| Frequency | `Hz`, `kHz`, `MHz`, `GHz` |
 | Mass | `kg`, `g`, `Msun` |
-| Energy | `J`, `eV`, `MeV`, `GeV`, `TeV` |
+| Energy | `J`, `erg`, `eV`, `meV`, `keV`, `MeV`, `GeV`, `TeV` |
 | Force / Power / Pressure | `N`, `W`, `Pa` |
-| Electromagnetism | `A`, `C`, `V`, `Ohm`, `T` |
+| Area / Cross-section | `barn`, `mbarn`, `ubarn`, `nbarn`, `pbarn`, `fbarn` |
+| Spectral flux density | `Jy`, `mJy`, `kJy` |
+| Electromagnetism | `A`, `C`, `V`, `Ohm`, `T`, `gauss` |
 | Amount | `mol` |
 | Magnitude | `mag` |
-| Temperature | `K` |
+| Temperature | `K`, `mK` |
 | Angle | `arcsec`, `mas`, `uas`, `deg` (`3600 arcsec`), `rad` (`648000 / pi` arcsec) |
 
 Join compound unit symbols without spaces, as in `km/s/Mpc`, `kg*m^2/s`, or `m/s^2`. Write reciprocal units as `1/yr` or `yr^-1`, for example `2 1/yr` or `2 yr^-1`. The `Msun` scale is the IAU 2015 nominal `GM_sun` divided by the adopted CODATA 2022 value of `G`.
@@ -79,7 +81,9 @@ convention c    : m/s = 299792458 m/s "SI 2019 exact definition"
 convention H100 : km/s/Mpc = 100 km/s/Mpc "Reference Hubble scale"
 ```
 
-Conventions are exact point values (no uncertainty propagated). For empirical physical constants with uncertainties, use `measurement` (like `m_e_codata2022` and `G_codata2022` in `std.core`).
+Conventions are exact point values (no uncertainty propagated). Use `measurement` for a measured quantity and `inference` for an adjusted constant. In `std.core`, `m_e_codata2022` and `G_codata2022` carry their published marginal uncertainties and input lineage.
+
+To convert Planck lengths to metres, derive the length from $\sqrt{\hbar G/c^3}$ and propagate the uncertainty in $G$.
 
 ### `assumption` — Typed Epistemic Premises
 
@@ -125,7 +129,7 @@ artifact full_cov : Matrix from "data/full.cov.json"  axes my_axes includes zp_c
 
 #### Strict JSON Schemas for Data Artifacts
 
-All JSON artifacts reject duplicate keys and unknown fields. **All numeric entries in tables and matrices must be quoted decimal or rational strings** (e.g., `"0.3473"`, `"1/4"`) so exact rational parsing suffers zero floating-point drift. Both `Table` and `Matrix` must set `axis_manifest_sha256` to the exact SHA-256 hex digest of the referenced `Axes` file (compute it with `sha256sum data/my.axes.json`, then run `plumb lock <dir>`).
+All JSON artifacts reject duplicate keys and unknown fields, except an optional `"$schema"` string for editor autocomplete and validation (pointing to `https://raw.githubusercontent.com/sprajs/plumb/main/schemas/v1/axis_manifest.schema.json`, `table.schema.json`, or `matrix.schema.json`). Adding `"$schema"` changes the file's bytes, so re-run `plumb lock` (and update `axis_manifest_sha256` if added to an `Axes` file). **All numeric entries in tables and matrices must be quoted decimal or rational strings** (e.g., `"0.3473"`, `"1/4"`) so exact rational parsing suffers zero floating-point drift. Both `Table` and `Matrix` must set `axis_manifest_sha256` to the exact SHA-256 hex digest of the referenced `Axes` file (compute it with `sha256sum data/my.axes.json`, then run `plumb lock <dir>`).
 
 **1. `Axes` (`plumb.axis_manifest/v1`):**
 ```json
@@ -176,7 +180,7 @@ Two fields connect a row to the model side:
 
 ### Finite Artifact Sums and Products
 
-An `exact_rational` or `interval_enclosure` claim can fold over the rows of a pinned `Table` artifact. Declare one unit per column in the artifact type, in the JSON `columns` order. For the `z` and `m_B` columns above, write `Table[Dimensionless, mag]`.
+An `exact_rational` or `interval_enclosure` claim can fold over the rows of a pinned `Table` artifact with `sum` or `prod`; inline `table` folds also evaluate inside `def` and `predict` bodies. Declare one unit per column in the artifact type, in the JSON `columns` order. For the `z` and `m_B` columns above, write `Table[Dimensionless, mag]`.
 
 ```plumb
 artifact my_axes: Axes from "data/my.axes.json" rows 3
@@ -280,10 +284,10 @@ Key stage notes:
   - `select model coordinate curve["rest_energy"] == wimp.rest_energy` selects the tabulated row at the compared theory's predicted rest energy.
   - `select truncate observed <pred>` — non-ignorable outcome selection (e.g., `select truncate observed x < 24.5 mag`, where `x` is the implicit variable denoting the current observed value at that stage, or a table column like `my_table["m_B"] < 24.5 mag`).
 - **Stage order:** `transform`, `bounded`, and `select` are applied in declared order (for example, placing `transform x => x - 0.012 mag` before vs after `select truncate observed x < 24.5 mag` changes which rows survive, and a `transform` after a `bounded` stage scales that systematic!). `noise` and `shared` Gaussian nuisances commute in the pooled covariance.
-- `supersedes_for <observation> when not <assumptions>` marks a deeper-tier `measurement` or `inference` that replaces a compressed summary when an audited candidate does not satisfy one of the listed assumptions. Each listed assumption must appear in the summary's `conditioned on ... requires` clause, and neither side may be a `prediction` (`P0323`). The clause only matters under `plumb audit`; see [Verdicts & Receipts](/docs/verdicts-and-receipts).
+- `supersedes_for <observation> when not <assumptions>` marks a deeper-tier `measurement` or `inference` that replaces a compressed summary when an audited candidate does not satisfy one of the listed assumptions. Each listed assumption must appear in the summary's `conditioned on ... requires` clause, and neither side may be a `prediction` (`P0323`). On a scope block, `when <routed observations> accept chi2 <= <number>` sets the cut for the complete replacement group. For tier routing under audit, see [Verdicts & Receipts](/docs/verdicts-and-receipts).
 - `derived from benchmark.common` names an opaque data source. Reusing the same tag across observations blocks an independence assumption. Reusing it across a model and its observation blocks circular calibration.
-- Use `CSV layout table` with a header and one axis. The optional `labels "id"` and `objects "object_id"` pins check row identities against the manifest. `layout matrix` reads numeric rows. `layout count_prefixed` reads the dimension followed by its square in entries. Declare matrix axes in order. A square CSV covariance can name its common axis once. Use comma (default) or space as the delimiter. Nonzero decimal covariance entries must fit the normal binary64 range.
-- A `FITS` artifact reads one finite binary32 or binary64 primary image. Use `axes A` for a value vector and `axes A, A` for a square covariance in row-major order. The coordinates in each manifest follow the on-disk data order.
+- Use `CSV layout table` with a header and one axis. The optional `labels "id"` and `objects "object_id"` pins check row identities against the manifest. Use comma (default) or space as the delimiter. Fields may be double-quoted. Inside quotes, delimiters are literal and `""` represents one quote. Each record occupies one line. `layout matrix` reads numeric rows, and `layout count_prefixed` reads the dimension followed by its square in entries. Declare matrix axes in order. A square CSV covariance can name its common axis once. Nonzero decimal covariance entries must fit the normal binary64 range.
+- A `FITS` artifact reads a finite binary32 or binary64 primary image, a fixed-width `BINTABLE`, or a losslessly tiled image. Use `hdu 2` for the first extension or `hdu "EXTNAME"` to select by extension name. The default is the primary image if populated, or the sole extension if the primary is empty. A binary table has one axis, scalar numeric columns (`B`, `I`, `J`, `K`, `E`, or `D`) and fixed-width ASCII columns. Use `labels` and `objects` to verify identities. To fold over a FITS or CSV table, declare one unit per numeric data column in header order, omitting columns pinned as labels or objects, as in `FITS[mag, Dimensionless]`. Use `axes A` for an image vector and `axes A, A` for a square covariance. Tiled images support `NOCOMPRESS`, `GZIP_1`, `GZIP_2`, and integer `RICE_1`. FITS image axes follow row-major data order.
 - Declare a catalogue of stable object IDs with `catalogue sky: "Survey object identifiers"`. Declare a data release with `release dr1: "First public data release" objects sky`. Bind an Axes artifact to it with `release dr1`. Each manifest item may give an `object` string from that catalogue. Rows with the same ID in the same release must agree on role, unit, coordinate and object. A release can declare `covariance C` over a manifest covering all its registered rows. A scalar can name the entire release in `derived from dr1`.
 - Comparisons report shared release rows as `Duplicate`, repeated lineage as `SharedLineage`, common catalogue objects as `SharedObjects`, and nonzero cross-covariance between disjoint release rows as `ReleaseCoupled`. The receipt records the class, count and up to eight identifiers.
 - A **lineage-only** `inference` (no `value` stage) can represent a shared posterior origin (like `planck_2018_base_lcdm_posterior` in `std.cosmology.cmb.planck_2018`) so downstream marginals (`planck_2018_h0`, `planck_2018_rd`) share a common `derived from` parent and cannot be combined as independent Gaussians.
@@ -414,7 +418,7 @@ rule product_from_background : (cosmo.hubble_constant, cosmo.drag_horizon) -> co
   }
 ```
 
-A rule can limit its numeric domain with one or more `valid when` clauses after `requires` and `grants`. Each clause compares a declared input role to a numeric literal of the same dimension. For example, a rule with a lifetime input can specify a closed interval:
+A rule can limit its numeric domain with one or more `valid when` clauses after `requires` and `grants`. Each clause compares a declared input role to a numeric literal of the same dimension. For a dimensionless input, `valid when mod(input, 1) == 0` requires an exact integer. A continuous interval containing nonintegers fails this guard. For example, a rule with a lifetime input can specify a closed interval:
 
 ```plumb
 rule local_response: (neutron.total_mean_life) -> bbn.helium_mass_fraction
@@ -480,7 +484,7 @@ compare single_point : obs_a ~ my_theory
 
 -- Joint multi-observable consistency over a compact parameter BOX (`in [lo, hi]`)
 compare network_check : obs_a, obs_b, obs_c ~ my_theory
-  at     H0 in [60 km/s/Mpc, 80 km/s/Mpc], r_d in [140 Mpc, 155 Mpc], Omega_m = 0.3
+  at     H0 in [60, 80] km/s/Mpc, r_d in [140, 155] Mpc, Omega_m = 0.3
   accept chi2 <= 25
   expect compared
   by consistency_graph
@@ -490,7 +494,7 @@ Supported `accept` budgets include `chi2 <= B`, `chi2 < B`, and `abs(pull) <= B`
 
 Notes on `compare` bindings and multi-observable comparisons:
 - `at` only needs to bind parameters the evaluated arms actually read. Under `consistency_graph`, a parameter left unbound takes the default box its theory declares (`name in [lo, hi]`).
-- For a unitful interval in `at`, write the unit on both endpoints. The trailing-unit form belongs to theory parameter declarations.
+- For a unitful interval in `at`, write either a trailing shared unit (`name in [lo, hi] Unit`) or a unit on each endpoint (`name in [lo Unit, hi Unit]`), matching theory parameter boxes. Do not attach units both inside and after the brackets.
 - A comparison against a theory resolves each observed role separately, so the observables may record distinct roles and units, and several observables of one role share one prediction (under `gaussian_ldlt`, `bounded_gaussian`, and `consistency_graph`).
 - Naming a prediction as the model selects that prediction even when its theory has another prediction onto the same role.
 - Run `plumb fmt <file>...` to normalize layout and decimal spelling. Scientific notation such as `2.1e-5` keeps its exponent.
@@ -525,7 +529,7 @@ scope distance_tests {
 Frozen scope policies:
 - `baseline <theory>` — sets the reference theory used to measure a candidate's added `free_parameters` (when the candidate extends the baseline) and `dropped_assumptions`.
 - `limit price <= N, free_parameters <= M` — caps candidate complexity (`price = free_parameters + numeric_literals + dropped_assumptions`) and added free parameters. `plumb fmt` normalizes each limit onto its own `limit ...` clause.
-- `alpha <p>` — records a decimal significance level strictly in `(0, 1)` on the frozen scope.
+- `alpha <p>` — records a decimal significance level strictly in `(0, 1)` on the frozen scope. It is part of the scope's IR hash, but Plumb does not yet derive any χ² cut from it: each block's `accept` clause sets its cut.
 - `allow <assumptions>` — explicitly authorizes listed library assumptions when asserted by a candidate theory or prediction under audit. Any library `MathematicalPremise` that is `discharged by` a passing library claim is also admitted automatically into conditioned audit blocks without requiring an `allow` entry.
 
 A candidate can declare its theory and referee immediately after the imports. Use the imported scope's full name.

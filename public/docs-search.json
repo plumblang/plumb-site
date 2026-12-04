@@ -25,7 +25,7 @@
     "chapter": "01 · Mental Model",
     "section": "Fundamentals",
     "href": "/docs/mental-model#built-in-checkers-lean-4-and-external-fitters",
-    "snippet": "Plumb stays fast and lightweight by focusing its own core on physics verification while connecting cleanly to established tools: - Built-in Plumb checkers handle empirical comparisons, shared-bias algebra, epistemic/cycle auditing, certified intervals, quadrature, symbolic derivatives, piecewise/trig/hyperbolic expressions, and targeted polynomial/radical/scaling/SOS claims. - Lean 4 (by lean) checks proofs of closed comparisons that Plumb can translate to Lean. A proof can use locally vendored libraries such as Mathlib or Physlib . Write by lean \"proofs/c.lean\" or reference a local Lake theorem (by lean theorem Mod.thm from lake \"formal\" module Mod; local Lake projects build offline in the sandbox from pinned local sources), and optionally discharge a MathematicalPremise with states ... d"
+    "snippet": "Plumb stays fast and lightweight by focusing its own core on physics verification while connecting cleanly to established tools: - Built-in Plumb checkers handle empirical comparisons, shared-bias algebra, epistemic/cycle auditing, certified intervals, quadrature, symbolic derivatives, piecewise/trig/hyperbolic expressions, and targeted polynomial/radical/scaling claims and polynomial lower bounds on a box. - Lean 4 (by lean) checks proofs of closed rational comparisons: exact rational arithmetic, unit quantities, integer powers, def calls and sums and products over inline tables. Plumb refuses other claims. A proof can use libraries already vendored in a local Lake project, such as Mathlib or Physlib ; nothing is fetched over the network. A rejected proof is blocked with Lean's error and "
   },
   {
     "title": "Built-In Documentation for Humans and AI Agents",
@@ -81,14 +81,14 @@
     "chapter": "03 · Language Reference",
     "section": "Language & Semantics",
     "href": "/docs/language#built-in-units-closed-table",
-    "snippet": "Plumb accepts the unit symbols in this table. For a prefix absent from the table, write the scale explicitly, such as 1e-3 s for a millisecond. Dimension Allowed unit symbols --- --- Dimensionless 1 (use Dimensionless in type annotations) Length m, cm, km, um, nm, AU, pc, kpc, Mpc, l Pl Time s, d (86400 s), yr (Julian year, 31557600 s), Gyr (a billion Julian years) Frequency Hz, MHz, GHz Mass kg, g, Msun Energy J, eV, MeV, GeV, TeV Force / Power / Pressure N, W, Pa Electromagnetism A, C, V, Ohm, T Amount mol Magnitude mag Temperature K Angle arcsec, mas, uas, deg (3600 arcsec), rad (648000 / pi arcsec) Join compound unit symbols without spaces, as in km/s/Mpc, kg m^2/s, or m/s^2. Write reciprocal units as 1/yr or yr^-1, for example 2 1/yr or 2 yr^-1. The Msun scale is the IAU 2015 nominal "
+    "snippet": "Plumb accepts the unit symbols in this table. For a prefix absent from the table, write the scale explicitly, such as 1e-12 s for a picosecond. Dimension Allowed unit symbols --- --- Dimensionless 1 (use Dimensionless in type annotations) Length m, cm, mm, km, um, nm, fm, AU, pc, kpc, Mpc Time s, ms, us, ns, d (86400 s), yr (Julian year, 31557600 s), Gyr (a billion Julian years) Frequency Hz, kHz, MHz, GHz Mass kg, g, Msun Energy J, erg, eV, meV, keV, MeV, GeV, TeV Force / Power / Pressure N, W, Pa Area / Cross-section barn, mbarn, ubarn, nbarn, pbarn, fbarn Spectral flux density Jy, mJy, kJy Electromagnetism A, C, V, Ohm, T, gauss Amount mol Magnitude mag Temperature K, mK Angle arcsec, mas, uas, deg (3600 arcsec), rad (648000 / pi arcsec) Join compound unit symbols without spaces, as in "
   },
   {
     "title": "Declarations",
     "chapter": "03 · Language Reference",
     "section": "Language & Semantics",
     "href": "/docs/language#declarations",
-    "snippet": "convention — Exact Adopted Constants Conventions are exact point values (no uncertainty propagated). For empirical physical constants with uncertainties, use measurement (like m e codata2022 and G codata2022 in std.core). assumption — Typed Epistemic Premises Each assumption has one of five kinds. - PhysicalOntology — postulates physical entities or couplings (forbidden on raw measurement!) - RegimeApproximation — validity regime (flat FLRW, weak field, low redshift, etc.) - CalibrationAndInstrument — telescope/detector/anchor calibration model - StatisticalModel — likelihood or error distribution assumption - MathematicalPremise — mathematical regularity or remainder premise Use assumptions <Kind { ... } to group assumptions of one kind. Each entry keeps its full name and can carry a shor"
+    "snippet": "convention — Exact Adopted Constants Conventions are exact point values (no uncertainty propagated). Use measurement for a measured quantity and inference for an adjusted constant. In std.core, m e codata2022 and G codata2022 carry their published marginal uncertainties and input lineage. To convert Planck lengths to metres, derive the length from \\sqrt{\\hbar G/c^3} and propagate the uncertainty in G . assumption — Typed Epistemic Premises Each assumption has one of five kinds. - PhysicalOntology — postulates physical entities or couplings (forbidden on raw measurement!) - RegimeApproximation — validity regime (flat FLRW, weak field, low redshift, etc.) - CalibrationAndInstrument — telescope/detector/anchor calibration model - StatisticalModel — likelihood or error distribution assumption "
   },
   {
     "title": "Uncertainties, Biases & Selection",
@@ -144,7 +144,7 @@
     "chapter": "04 · Uncertainties, Biases & Selection",
     "section": "Language & Semantics",
     "href": "/docs/biases-and-errors#correlations-between-observations",
-    "snippet": "Declare the cross-covariance when comparing two observations from a shared release or posterior. The checker matches selected rows against the matrix axes by release and row ID. A full covariance must also agree with each observation's own statistical covariance on the rows it covers. The assembled joint statistical covariance must be positive definite. A repeated data row still blocks the comparison. For two scalars, the covariance may be a quantity in the product of their units. A covariance between a speed per distance and a distance therefore has units of speed. Declare the source and conditioning premises of that covariance with assuming. A linear fit propagates the signed responses to each shared Gaussian nuisance and bounded systematic into its emitted coordinates. The statistical c"
+    "snippet": "Declare the cross-covariance when comparing two observations from a shared release or posterior. The checker matches selected rows against the matrix axes by release and row ID. A full covariance must also agree with each observation's own statistical covariance on the rows it covers. The assembled joint statistical covariance must be positive definite. A repeated data row still blocks the comparison. For two scalars, the covariance may be a quantity in the product of their units. A covariance between a speed per distance and a distance therefore has units of speed. Declare the source and conditioning premises of that covariance with assuming. When comparing two observables directly, the residual is their difference. For scalars in one unit its statistical variance is V a+V b-2C {ab} . For"
   },
   {
     "title": "Stacking Modules, Lineage & Indirect Contradictions",
@@ -207,7 +207,7 @@
     "chapter": "06 · Verdicts, Receipts & CLI",
     "section": "Verification & Tooling",
     "href": "/docs/verdicts-and-receipts#auditing-a-candidate-theory",
-    "snippet": "plumb audit candidate.plumb --theory my theory --scope std.cosmology.expansion runs the frozen scope checks against the candidate's parameter boxes. The scope supplies observations, budgets, and policies (baseline, limit, alpha, allow). The candidate supplies assumptions ( .cand. ), theories, predictions and claims. An audit records candidate assertions in the assumption ledger. A conditioned observation needs a referee premise granted by the trusted theory, by an explicitly allowed candidate grant, by a library MathematicalPremise discharged by a passing library claim, or by the predictions and rules that produce its own rows. Declare audit my theory against std.cosmology.expansion in the module to run the same scope with plumb check. Every audit receipt and Markdown report includes a mac"
+    "snippet": "plumb audit candidate.plumb --theory my theory --scope std.cosmology.expansion runs the frozen scope checks against the candidate's parameter boxes. The scope supplies observations, budgets, and policies (baseline, limit, alpha, allow). alpha is recorded in the scope's IR hash only; each block's χ² cut comes from its accept clause. The candidate supplies assumptions ( .cand. ), theories, predictions and claims. An audit records candidate assertions in the assumption ledger. A conditioned observation needs a referee premise granted by the trusted theory, by an explicitly allowed candidate grant, by a library MathematicalPremise discharged by a passing library claim, or by the predictions and rules that produce its own rows. Declare audit my theory against std.cosmology.expansion in the modu"
   },
   {
     "title": "External MCMC & Fitter Parity (plumb parity)",
@@ -228,7 +228,7 @@
     "chapter": "06 · Verdicts, Receipts & CLI",
     "section": "Verification & Tooling",
     "href": "/docs/verdicts-and-receipts#cli-reference--exit-codes",
-    "snippet": "All commands support --json for machine-readable output. Command Purpose --- --- plumb check <file.plumb [--out <dir ] [--parent <receipt.json ] [--std <dir ] Check a .plumb module, optionally chain to a verified parent receipt, and write an atomic receipt + report. plumb audit <file.plumb --theory <name --scope <name [--witness <file.json ] [--parent <receipt.json ] [--out <dir ] [--std <dir ] Test a theory against a frozen library scope and emit audit summary (status, next action, complexity). plumb parity <file.plumb --theory <name --scope <name --points <file.json [--std <dir ] Export exact per-block \\chi^2 and Gaussian log-likelihood at fixed parameter points for external MCMC/fitter parity checks. plumb fmt <file.plumb ... [--check] Format one or more .plumb modules into canonical la"
+    "snippet": "All commands support --json for machine-readable output. On plumb check --json and plumb audit --json, static errors (syntax, type, audit-policy, lock, or validation errors) emit a structured JSON error report (status: \"error\", exit code: 2 — or 3 for I/O/internal failures — and diagnostics: [...]) to stdout and, when --out <dir is passed, atomically write <dir /diagnostics.json. Command Purpose --- --- plumb check <file.plumb [--out <dir ] [--parent <receipt.json ] [--std <dir ] [--deny <status ]... Check a .plumb module, optionally chain to a verified parent receipt, and write an atomic receipt + report. plumb audit <file.plumb --theory <name --scope <name [--witness <file.json ] [--fix <file.json ] [--parent <receipt.json ] [--out <dir ] [--std <dir ] [--deny <status ]... Test a theory "
   },
   {
     "title": "Built-In Checkers & Diagnostics",
@@ -257,6 +257,13 @@
     "section": "Verification & Tooling",
     "href": "/docs/checkers-and-diagnostics#common-diagnostic-codes-plumb-explain-code",
     "snippet": "Code Name Quick fix --- --- --- P0107 Juxtaposition Insert between a number and an identifier or call (2 pi, not 2 pi). P0108 MixedChain Keep comparison chains monotonic (0 <= x <= 1) or join with and. P0109 LooseUnit Attach exponents directly to the unit (2 kpc^2) or parenthesize ((2 kpc)^2). P0120 UnresolvedName Check spelling/qualification or add the missing import. A ... role, prediction target, or rule input must be a declared role. P0121 DuplicateDefinition Rename the colliding symbol (watch out for std.core constants like c, h, G when import std.core is active — or use selective imports!). P0124 UnknownUnit Use a symbol from the unit table in plumb doc language. For unlisted prefixes, write the scale explicitly, as in 1e-3 s. P0207 MethodGoalMismatch Pick a verification method match"
+  },
+  {
+    "title": "CLASS thermodynamics at one cosmological point",
+    "chapter": "07 · Checkers & Diagnostics",
+    "section": "Verification & Tooling",
+    "href": "/docs/checkers-and-diagnostics#class-thermodynamics-at-one-cosmological-point",
+    "snippet": "A frozen scope can admit a T3 point diagnostic with backend class or backend class ede inside its braces. In the candidate entry, bind an output explicitly inside the selected theory. For example, this CLASS-EDE binding names the comoving sound horizon at baryon drag: The first six numbers give little h , physical baryon and cold-dark-matter densities, the peak EDE fraction, log₁₀ of the critical redshift, and the initial field angle. The final argument declares an absolute code/model discrepancy at this point. The 0.01 Mpc value illustrates the syntax. A study must justify its own discrepancy. A coordinate may also name a dimensionless parameter declared with equal literal bounds in the same theory. All remaining theory parameters, including inherited ones, need singleton bounds. Backend "
   },
   {
     "title": "Standard Library (std/) Reference",
