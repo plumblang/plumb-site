@@ -1,0 +1,209 @@
+---
+import { getCollection } from 'astro:content';
+import DocsLayout from '../../../layouts/DocsLayout.astro';
+import stdCatalog from '../../../data/std-catalog.json';
+import { SITE } from '../../../config/site';
+
+export async function getStaticPaths() {
+  const docs = (await getCollection('docs'))
+    .filter((d) => (d.data.version ?? 'latest') === 'latest')
+    .sort((a, b) => a.data.order - b.data.order);
+
+  return stdCatalog.domains.map((domain, idx) => {
+    const prevDomain = idx > 0 ? stdCatalog.domains[idx - 1] : undefined;
+    const nextDomain = idx + 1 < stdCatalog.domains.length ? stdCatalog.domains[idx + 1] : undefined;
+
+    return {
+      params: { domain: domain.id },
+      props: {
+        domain,
+        docs,
+        prevLink: prevDomain
+          ? { href: `/docs/std/${prevDomain.id}`, title: prevDomain.name }
+          : { href: '/docs/std-reference', title: 'Standard Library Overview' },
+        nextLink: nextDomain
+          ? { href: `/docs/std/${nextDomain.id}`, title: nextDomain.name }
+          : undefined,
+      },
+    };
+  });
+}
+
+const { domain, docs, prevLink, nextLink } = Astro.props;
+const blob = (path: string) => `${SITE.project.githubUrl}/blob/main/${path}`;
+const slugify = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+
+const groupMap = new Map<string, typeof domain.modules>();
+for (const mod of domain.modules) {
+  const list = groupMap.get(mod.subgroup) ?? [];
+  list.push(mod);
+  groupMap.set(mod.subgroup, list);
+}
+const subgroups = [...groupMap.entries()].map(([name, items]) => ({
+  name,
+  slug: slugify(name),
+  items,
+}));
+
+const headings = subgroups.map((sub) => ({
+  depth: 2,
+  slug: sub.slug,
+  text: sub.name,
+}));
+
+const scopeModules = domain.modules.filter((m) => m.scopes.length > 0);
+const allHeadings =
+  scopeModules.length > 0
+    ? [{ depth: 2, slug: 'audit-scopes', text: 'Audit scopes' }, ...headings]
+    : headings;
+---
+
+<DocsLayout
+  title={domain.name}
+  description={domain.blurb}
+  section="Standard Library"
+  currentPath={`/docs/std/${domain.id}`}
+  version="latest"
+  docs={docs}
+  headings={allHeadings}
+  prevLink={prevLink}
+  nextLink={nextLink}
+>
+  <p class="domain-meta">
+    {domain.moduleCount} modules{domain.scopeCount > 0 ? ` · ${domain.scopeCount} audit scopes` : ''}
+    · inspect any module locally with <code>plumb doc &lt;module&gt;</code>
+  </p>
+
+  {scopeModules.length > 0 && (
+    <>
+      <h2 id="audit-scopes">Audit scopes</h2>
+      <p>
+        Run <code>plumb show &lt;scope&gt;</code> to inspect the observations and budgets in a scope,
+        or <code>plumb audit candidate.plumb --scope &lt;scope&gt;</code> to test a theory against it.
+      </p>
+      <dl class="mod-list">
+        {scopeModules.flatMap((mod) =>
+          mod.scopes.map((scopeName) => {
+            const fullScope = scopeName.includes('.') ? scopeName : `${mod.module}.${scopeName}`;
+            return (
+              <div class="mod-row">
+                <dt>
+                  <a
+                    href={blob(mod.path)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="mod-link"
+                  >
+                    {fullScope}
+                  </a>
+                </dt>
+                <dd>{mod.description}</dd>
+              </div>
+            );
+          }),
+        )}
+      </dl>
+    </>
+  )}
+
+  {subgroups.map((sub) => (
+    <>
+      <h2 id={sub.slug}>{sub.name}</h2>
+      <dl class="mod-list">
+        {sub.items.map((mod) => {
+          const anchor = mod.module.replace(/[^a-zA-Z0-9]+/g, '-').toLowerCase();
+          return (
+            <div class="mod-row" id={anchor}>
+              <dt>
+                <a
+                  href={blob(mod.path)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="mod-link"
+                >
+                  {mod.module}
+                </a>
+                {mod.scopes.length > 0 && (
+                  <span class="mod-scopes">
+                    scope {mod.scopes.join(', ')}
+                  </span>
+                )}
+              </dt>
+              <dd>{mod.description}</dd>
+            </div>
+          );
+        })}
+      </dl>
+    </>
+  ))}
+</DocsLayout>
+
+<style>
+  .domain-meta {
+    margin: 0 0 24px !important;
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+
+  .mod-list {
+    margin: 14px 0 32px;
+    border-top: 1px solid var(--rule);
+  }
+
+  .mod-row {
+    display: grid;
+    grid-template-columns: minmax(210px, 285px) minmax(0, 1fr);
+    gap: 6px 24px;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--rule);
+    align-items: baseline;
+    scroll-margin-top: calc(var(--header-h) + 24px);
+  }
+
+  .mod-row dt {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin: 0;
+    min-width: 0;
+  }
+
+  .mod-link {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.45;
+    color: var(--fg);
+    text-decoration: none !important;
+    overflow-wrap: anywhere;
+  }
+
+  .mod-link:hover {
+    text-decoration: underline !important;
+    text-underline-offset: 0.2em;
+  }
+
+  .mod-scopes {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+
+  .mod-row dd {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.58;
+    color: var(--body);
+  }
+
+  @media (max-width: 700px) {
+    .mod-row {
+      grid-template-columns: 1fr;
+      gap: 4px;
+    }
+  }
+</style>

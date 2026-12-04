@@ -804,17 +804,18 @@ Notes on `compare` bindings and multi-observable comparisons:
 - Naming a prediction as the model selects that prediction even when its theory has another prediction onto the same role.
 - Run `plumb fmt <file>...` to normalize layout and decimal spelling. Scientific notation such as `2.1e-5` keeps its exponent.
 
-### `scope` — Grouping, Sequential Gating (`after`), and `open` Phenomena
+### Scopes and audit policies
 
 ```plumb
 scope hubble_audit {
   check first_check
   check second_check after first_check
-  open cluster_lensing "Not yet catalogued in this workspace."
+  open cluster_lensing "Cluster lensing still needs a check."
+  note sample "The sample covers the northern field."
 }
 ```
 
-If `first_check` does not pass (`Blocked`, `Conflict`, `NonIdentifiable`, `Unresolved`, etc.), `second_check` is automatically gated as `Blocked(BlockedByUpstream)`.
+If `first_check` fails to pass, Plumb blocks `second_check` pending that upstream result. An `open` entry adds an unassessed obligation. Use `note [name] "text"` for a caveat that appears in the receipt and leaves coverage and the verdict unchanged.
 
 A referee can freeze observations, acceptance budgets, and audit policies before selecting a theory. A block can depend on a structural claim or another block in the same scope. In a multi-observation block, `obs.chi2` names the score for that observation and `chi2` names the joint score.
 
@@ -824,7 +825,7 @@ scope distance_tests {
   limit price <= 3, free_parameters <= 3
   alpha 0.05
   allow calibration.reviewed
-  check anchor: local_distance accept chi2 <= 9
+  check anchor: local_distance accept chi2 <= alpha
   check pair: local_distance, distant_distance
     accept local_distance.chi2 <= 9, distant_distance.chi2 <= 4, chi2 <= 10
     after anchor
@@ -836,8 +837,13 @@ For a single published limit or interval, write `check endpoint: observation by 
 Frozen scope policies:
 - `baseline <theory>` — sets the reference theory used to measure a candidate's added `free_parameters` (when the candidate extends the baseline) and `dropped_assumptions`.
 - `limit price <= N, free_parameters <= M` — caps candidate complexity (`price = free_parameters + numeric_literals + dropped_assumptions`) and added free parameters. `plumb fmt` normalizes each limit onto its own `limit ...` clause.
-- `alpha <p>` — records a decimal significance level strictly in `(0, 1)` on the frozen scope. Each block's `accept` clause sets its χ² cut separately.
+- `alpha <p>` sets a decimal upper-tail probability strictly between zero and one. A block with `accept chi2 <= alpha` uses the χ² critical value for its selected Gaussian rows. Each row contributes one degree of freedom at a candidate point. This calibrates the block's acceptance region. The audit still searches the declared parameter box for a common point. Write a numeric cut to set a fixed budget.
+- `accept q_dmap <= <number>` adds a cut on the difference between the overall minimum χ² and the sum of the minima of the scope's blocks. Declare at least two observation check blocks in that scope. The cut requires certified bounds for a complete, independent partition and is unresolved if the bounds straddle the threshold or the partition cannot be certified.
+- `share witness with <scope>` also audits the linked scope against the same theory. Use a qualified path for an imported scope. A comma-separated list links several scopes. Links can be followed transitively and must be acyclic. Every linked scope keeps its own checks and conditioning policies. The audit also checks their budgets at one common parameter assignment.
 - `allow <assumptions>` — explicitly authorizes listed library assumptions when asserted by a candidate theory or prediction under audit. Any library `MathematicalPremise` that is `discharged by` a passing library claim is also admitted automatically into conditioned audit blocks without requiring an `allow` entry.
+
+In a linked audit, the primary scope's `baseline` and `allow` declarations determine the reported complexity and `price`, and each scope applies its own `limit`s using its own baseline, authorized assumptions, and observation checks.
+Plumb checks for accommodation and unused parameters against each linked scope's own baseline, so a parameter inherited from the primary baseline can still count as added against a companion baseline.
 
 A candidate can declare its theory and referee immediately after the imports. Use the imported scope's full name.
 
@@ -1184,8 +1190,9 @@ Declare `assume regime.standard` inside `boosted` to run the comparison with the
 
 ### Keep dependencies acyclic
 
-Imports, definitions, theories, rules, lineage and check prerequisites must
-have a starting point. A loop within or across files produces `P0330`.
+Imports, definitions, theories, rules, lineage, check prerequisites,
+`supersedes_for` routes and `share witness with` links must have a starting
+point. A loop within or across files produces `P0330`.
 
 ### Test against independent data
 
@@ -1395,8 +1402,10 @@ match its lockfile, including its dependencies. Embedded `std.*` scopes are
 already pinned.
 
 An audit tests the candidate's predictions over its declared parameter
-ranges against a scope's observations and budgets. Each block's `accept`
-clause sets its own χ² cut independently of the scope's recorded `alpha`.
+ranges against a scope's observations and budgets. Use `accept chi2 <= alpha`
+to derive a block's χ² cutoff from the scope's significance level and the
+number of selected Gaussian rows. A numeric cut sets a fixed budget.
+See [Scopes and audit policies](03-language.md#scopes-and-audit-policies).
 To use a conditioned observation, the comparison must establish its
 required premises. These can come from the trusted theory, an explicitly
 allowed candidate premise, a verified library claim, or a prediction or rule
@@ -1441,11 +1450,25 @@ For example, `provide_bridge` calls for a missing prediction or rule and
   as measured.
   `unsatisfied_conditioning` lists premises that still block a comparison.
 - `accommodation` lists added parameters that affect only observations in
-  certified conflict cores of the scope's `baseline`. It includes the
-  baseline `conflict_core` and any `relabeled_assumptions`. If the baseline
-  conflicts and the search cannot establish whether a parameter qualifies,
-  the audit reports `unresolved`. An inconclusive or blocked baseline refit
-  also yields `unresolved`.
+  certified conflict cores for a `baseline` in the linked audit. Plumb checks
+  each baseline against the active scopes and reports the `conflict_core`
+  and `relabeled_assumptions` for confirmed cases. If an incomplete refit
+  leaves a parameter's membership in a conflict core uncertain, the gate
+  can report `unresolved`.
+
+`scope_notes` records the text and optional name of each `note` grouped by scope. These entries are included in `report.md`. Use `open` when a phenomenon should count as an unassessed obligation.
+
+Plumb evaluates `accept q_dmap <= T` in search mode. A declared `q_dmap` cut has its own finding. Its measures give the threshold, the certified bounds when available, and the result. The cut passes when the upper bound is at or below the threshold. It contradicts the audit when the lower bound is above the threshold.
+
+If the audited scope links other scopes through `share witness with`, the
+receipt includes their findings and a combined `shared_witness` finding.
+Its measures identify the linked scopes (`joint.scopes`), Gaussian blocks
+(`joint.blocks`) and evaluated published contours (`joint.endpoints`).
+An observation checked in more than one block enters the joint likelihood
+once. Every declared cut still applies. If all observation checks are
+published contours that enclose the prediction over the entire admitted
+box, the box itself certifies the shared witness. Any unresolved or
+uncertified obligation withholds the shared witness.
 
 ### Tier routing with `supersedes_for`
 
@@ -1477,7 +1500,7 @@ In the example, a candidate that retains the premise faces the inclusive cut of 
 
 A `when a, b accept chi2 <= 9` clause names the **complete routed block**, including observations retained from the original block. It replaces the joint cut and keeps any cuts that name retained observations, such as `b.chi2 <= 1`. Write a nonnegative, dimensionless number with `<` or `<=`. If the route takes several steps, provide a complete matching budget at every step when the block declares replacement budgets. A missing, partial, or competing budget leaves the block uncovered.
 
-A scalar-to-scalar route can carry the original joint cut when the scope declares no replacement budgets. Box search, `--witness`, and `--fix` apply this rule to blocks of distinct scalar roles too. Supply an explicit budget when a vector is involved in the routed block, when multiple observations in the routed block measure the same scalar role, when two routes converge on the same observation, or when different dropped premises point to different replacements for the same summary. A named cut on an observation being replaced requires an explicit replacement budget even for a scalar-to-scalar route. Plumb refuses unrecognized acceptance cuts when applying a replacement budget. A route in a scope that declares a `backend` also needs a complete replacement budget if it involves multiple observations. The predictive surplus check refits the baseline against the same observations and cuts the candidate faced after routing.
+A scalar-to-scalar route can carry the original joint cut when the scope declares no replacement budgets. Box search, `--witness`, and `--fix` apply this rule to blocks of distinct scalar roles too. A block whose sole acceptance cut is a calibrated `chi2 <= alpha` automatically adjusts its degrees of freedom after routing, including for multi-row vectors and repeated scalar roles. If the block has an explicit numeric cut such as `chi2 <= 6`, or adds another cut such as `b.chi2 <= 1` alongside `chi2 <= alpha`, supply a replacement budget when routing changes the degrees of freedom or the routed observations share a role. In these blocks, supply a budget for routes involving vectors as well. A replacement budget is also required, even for a block whose sole cut is a calibrated `chi2 <= alpha`, when one summary has more than one superseding observation for the same dropped premise, when two routes converge on the same observation, or when different dropped premises point to different replacements for the same summary. A named cut on an observation being replaced requires an explicit replacement budget even for a scalar-to-scalar route. Plumb refuses unrecognized acceptance cuts when applying a replacement budget. A route in a scope that declares a `backend` also needs a complete replacement budget if it involves multiple observations. The predictive surplus check refits the baseline against the same observations and cuts the candidate faced after routing.
 
 The `global_joint` finding tests the covered Gaussian blocks at one shared parameter assignment and retains each block's cuts. Its `joint.blocks` measure identifies the included blocks. Its `joint.endpoints` measure lists evaluated `by exclusion_contour` endpoint blocks (recorded on a `conditional_result` `global_joint` finding in search mode when fewer than two Gaussian blocks are evaluated). The `joint.excluded` measure explains each exclusion listed in `coverage.joint_excluded`. Exclusions contribute `uncovered` to the audit verdict, including as a secondary status when the included blocks establish a conflict. If every pair overlaps, the joint finding reports the dependence. A successful check reports `param.<name>.lo`, `param.<name>.hi`, and `param.<name>.unit` in the parameter's declared unit.
 

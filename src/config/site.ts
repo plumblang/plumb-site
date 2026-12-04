@@ -2,7 +2,7 @@ export const SITE = {
   name: 'Plumb',
   tagline: 'A strict referee for physics',
   description:
-    'Plumb checks physics comparisons exactly and refuses hidden systematics, shared calibrations, or unstated assumptions — designed to work with Lean 4 to accelerate agents in physics.',
+    'Verify a theory against real data. Plumb finds the measurements it touches, and what they rule out. Built with agents in mind.',
   url: 'https://plumb-lang.sh',
   version: '0.0.1',
   releaseTag: 'v0.0.1',

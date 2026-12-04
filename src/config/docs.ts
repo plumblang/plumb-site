@@ -14,8 +14,8 @@ export const DOC_SECTIONS: readonly DocSection[] = [
   { key: 'Getting Started', label: 'Getting Started' },
   { key: 'Language & Data', label: 'Language & Data' },
   { key: 'Physics & Modeling', label: 'Physics & Modeling' },
-  { key: 'Verification & Backends', label: 'Verification & Backends' },
-  { key: 'Reference', label: 'Reference' },
+  { key: 'Verification & Tooling', label: 'Verification & Tooling' },
+  { key: 'Standard Library', label: 'Standard Library' },
 ] as const;
 
 // Version registry for future frozen releases (e.g. 0.1, 0.2).

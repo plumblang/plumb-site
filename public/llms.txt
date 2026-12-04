@@ -57,6 +57,13 @@ lineage. `valid p in [lo, hi]` sets a validity range. Use `defect <= d`
 to enclose justified chi-square approximation error over that range.
 [Fit checks and receipt measures](https://plumb-lang.sh/docs/fits-and-solvers.md#linear-fits-and-emitted-factors)
 
+Use `accept chi2 <= alpha` to derive a block's cutoff from the scope's
+significance level and selected Gaussian rows. `accept q_dmap <= <number>`
+requires a certified bound on partition tension. `share witness with <scope>`
+requires one parameter assignment to clear the linked scopes' budgets.
+Use `note [name] "text"` for a receipt caveat and `open name "text"` for an
+unassessed obligation. [Scopes and audit policies](https://plumb-lang.sh/docs/declarations.md#scopes-and-audit-policies)
+
 ## Use Lean 4
 
 `by lean "proof.lean"` reads a tactic body or a module declaring
@@ -115,6 +122,6 @@ setup](https://plumb-lang.sh/docs/editors.md) for VS Code, Neovim, Helix and Zed
 - [Declarations](https://plumb-lang.sh/docs/declarations.md) — Conventions, assumptions, roles, measurements, theories, rules, claims, comparisons, and scopes.
 - [Data artifacts](https://plumb-lang.sh/docs/data-artifacts.md) — CSV, JSON, and FITS data files, finite folds, and inline tables.
 - [Lean 4 integration](https://plumb-lang.sh/docs/lean.md) — Proofs, counterproofs, lowering targets, and Lake/Mathlib reuse.
-- [Linear fits and solvers](https://plumb-lang.sh/docs/fits-and-solvers.md) — Projected GLS fits, emitted factors, CLASS, and CAMB.
+- [Linear fits and solvers](https://plumb-lang.sh/docs/fits-and-solvers.md) — Projected GLS fits, emitted factors, CLASS, CAMB, and Python parity examples.
 - [CLI reference](https://plumb-lang.sh/docs/cli.md) — Full command table and exit codes.
 - [Editor and LSP setup](https://plumb-lang.sh/docs/editors.md) — VS Code, Neovim, Helix, and Zed configuration.

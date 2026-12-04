@@ -3,8 +3,8 @@ title: "Linear Fits & Cosmology Solvers"
 shortTitle: "Linear Fits & Solvers"
 chapter: 12
 order: 12
-section: "Verification & Backends"
-description: "Projected linear fits, emitted affine factors, Gaussianity defect bounds, and CLASS and CAMB point evaluations."
+section: "Verification & Tooling"
+description: "Projected linear fits, emitted affine factors, CLASS and CAMB point evaluations, and Python solver parity examples."
 version: "latest"
 ---
 ## Linear fits and emitted factors
@@ -169,3 +169,122 @@ The receipt records the reported solver version, settings, binary and
 template digests, and typed quantities with their print-rounding and
 declared discrepancy allowances. Each finding is conditional on those
 allowances at this point.
+
+## Worked examples
+
+### Linear fit with `emit` and downstream `pin`
+
+A linear `fit` projects a Gaussian dataset onto named affine coordinates and emits a view carrying its certified mean, covariance, and data identity. Downstream fits can `pin` emitted coordinates without losing shared-data lineage:
+
+```plumb
+fit shoes_2022_r22_summary: shoes_2022_mb_flow ~ linear(r22_summary_design) as q
+  assuming calibration.shoes_2022_baseline, calibration.sn_standardization,
+           regime.r22_kinematic_q0j0
+  emit (
+    absolute_magnitude: sn.m_b_pantheon_plus = q["absolute_magnitude"],
+    flow_intercept: sn.flow_magnitude = q["flow_intercept"]
+  )
+  expect compared
+  by validated_gls
+
+-- Reusing the same underlying observations in a second fit with a pinned
+-- view from the first is caught as shared data dependence:
+fit shoes_2022_r22_refuse_reuse: shoes_2022_mb_flow ~ linear(r22_summary_design)
+  assuming calibration.shoes_2022_baseline, calibration.sn_standardization,
+           regime.r22_kinematic_q0j0
+  pin absolute_magnitude from shoes_2022_r22_summary.absolute_magnitude
+  expect blocked unknown_dataset_dependence
+  by validated_gls
+```
+
+### CAMB point audit in `.plumb`
+
+When a frozen referee scope declares `backend camb`, bind the point outputs inside your candidate theory and use them in predictions:
+
+```plumb
+import std.cosmology.cmb.planck_2018
+
+theory camb_lcdm_point {
+  h       in [0.674, 0.674]
+  omega_b in [0.0224, 0.0224]
+  omega_c in [0.120, 0.120]
+
+  rd    : Mpc from camb.drag_horizon(h, omega_b, omega_c, 3.044, 0.245, 2.1e-9, 0.965, 0.054, 0.01 Mpc)
+  theta : rad from camb.theta_s(h, omega_b, omega_c, 3.044, 0.245, 2.1e-9, 0.965, 0.054, 1e-7 rad)
+
+  predict cosmo.drag_horizon = rd
+  predict cosmo.theta_star   = theta / 1 rad
+}
+```
+
+### Running a CLASS or CAMB point audit from Python
+
+Call `plumb audit` from a Python workflow to evaluate a parameter point with a local CLASS or CAMB executable and inspect the resulting receipt:
+
+```python
+import json
+import os
+import subprocess
+from pathlib import Path
+
+out_dir = Path("runs/camb-point")
+cmd = [
+    "plumb", "audit", "point.plumb",
+    "--scope", "frozen",
+    "--camb", os.environ["CAMB_BINARY"],
+    "--out", str(out_dir),
+    "--force",
+    "--json",
+]
+proc = subprocess.run(cmd, check=True, capture_output=True, text=True)
+summary = json.loads(proc.stdout)
+
+receipt = json.loads((out_dir / "receipt.json").read_text())
+print("Audit status:", receipt["body"]["audit_summary"]["status"])
+for name, finding in receipt["body"]["findings"].items():
+    print(f"  {name}: {finding['disposition']['kind']}")
+```
+
+### Verifying a Python solver or MCMC likelihood with `plumb parity`
+
+Before running an MCMC sampler (Cobaya, `emcee`, NumPyro, or a custom `camb` / `classy` likelihood), verify that your Python log-likelihood matches Plumb's exact per-block $\chi^2$ at fixed parameter points:
+
+```python
+import json
+import subprocess
+import tempfile
+from pathlib import Path
+
+# 1. Supply fixed parameter points (including an off-optimum point)
+points = [
+    {"H0": "67.4 km/s/Mpc", "Omega_m": "0.315", "r_d": "147.09 Mpc"},
+    {"H0": "72.0 km/s/Mpc", "Omega_m": "0.285", "r_d": "145.50 Mpc"},
+]
+
+with tempfile.TemporaryDirectory() as tmp:
+    pts_path = Path(tmp) / "points.json"
+    pts_path.write_text(json.dumps(points))
+
+    proc = subprocess.run(
+        [
+            "plumb", "parity", "candidate.plumb",
+            "--theory", "my_lcdm",
+            "--scope", "std.cosmology.expansion",
+            "--points", str(pts_path),
+            "--json",
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    parity = json.loads(proc.stdout)
+
+# 2. Compare each block's exact Gaussian log-likelihood (-0.5 * chi2)
+for pt in parity["points"]:
+    print(f"Point {pt['index']}: {pt['parameters']}")
+    for block_name, block in pt["blocks"].items():
+        ll = block.get("log_likelihood") or f"[{block.get('log_likelihood_lo')}, {block.get('log_likelihood_hi')}]"
+        print(f"  {block_name:24s} {block['disposition']:10s} logL = {ll}")
+```
+
+For CLASS or CAMB parameter scans in Python (`classy` or `camb`), compute the background quantities for the same parameter tuples, compare against `plumb parity` (or `plumb audit --class` / `--camb`), and pass your best-fit point back into `plumb audit --witness best_fit.json` for a final certified receipt.

@@ -7,7 +7,7 @@ export async function getStaticPaths() {
     .filter((d) => (d.data.version ?? 'latest') === 'latest')
     .sort((a, b) => a.data.order - b.data.order);
   return docs
-    .filter((entry) => entry.id !== 'quickstart')
+    .filter((entry) => entry.id !== 'quickstart' && entry.id !== 'std-reference')
     .map((entry) => {
       const idx = docs.findIndex((d) => d.id === entry.id);
       return {

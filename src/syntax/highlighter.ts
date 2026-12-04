@@ -8,7 +8,7 @@ function getPlumbHighlighter(): Promise<Highlighter> {
   if (!highlighterPromise) {
     highlighterPromise = createHighlighter({
       themes: [plumbInkLight, plumbInkDark],
-      langs: [plumbLanguage, 'sh', 'bash', 'json', 'toml', 'text', 'lean', 'csv', 'lua'],
+      langs: [plumbLanguage, 'sh', 'bash', 'json', 'toml', 'text', 'lean', 'csv', 'lua', 'python'],
     });
   }
   return highlighterPromise;

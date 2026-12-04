@@ -231,11 +231,11 @@
     "snippet": "claim verifies pure mathematical, symbolic, quadrature, scaling, or Lean-certified statements: Claims can also test theory-condition correspondence (T supports cond(...) / T conflicts cond(...)), supply explicit witness x = ..., and declare assuming .... compare tests one or more observables against a model: a theory (each observed role is produced by the theory's one prediction onto it, or by a chain of rules), a named prediction group (which must target every observed role), another observable obs1 obs2, or a condition: Supported accept budgets include chi2 <= B, chi2 < B, and abs(pull) <= B"
   },
   {
-    "title": "scope — Grouping, Sequential Gating (after), and open Phenomena",
+    "title": "Scopes and audit policies",
     "chapter": "Declarations",
     "section": "Language & Data · Declarations",
-    "href": "/docs/declarations#scope--grouping-sequential-gating-after-and-open-phenomena",
-    "snippet": "If first check does not pass (Blocked, Conflict, NonIdentifiable, Unresolved, etc.), second check is automatically gated as Blocked(BlockedByUpstream). A referee can freeze observations, acceptance budgets, and audit policies before selecting a theory. A block can depend on a structural claim or another block in the same scope. In a multi-observation block, obs.chi2 names the score for that observation and chi2 names the joint score. For a single published limit or interval, write check endpoint: observation by exclusion contour. Its published endpoints supply the acceptance criterion. Plumb c"
+    "href": "/docs/declarations#scopes-and-audit-policies",
+    "snippet": "If first check fails to pass, Plumb blocks second check pending that upstream result. An open entry adds an unassessed obligation. Use note [name] \"text\" for a caveat that appears in the receipt and leaves coverage and the verdict unchanged. A referee can freeze observations, acceptance budgets, and audit policies before selecting a theory. A block can depend on a structural claim or another block in the same scope. In a multi-observation block, obs.chi2 names the score for that observation and chi2 names the joint score. For a single published limit or interval, write check endpoint: observat"
   },
   {
     "title": "Data Artifacts & Tables",
@@ -368,14 +368,14 @@
     "chapter": "Composition & Ladders",
     "section": "Physics & Modeling · Composition & Ladders",
     "href": "/docs/composition-and-ladders#avoid-circular-dependencies-and-repeated-data",
-    "snippet": "Keep dependencies acyclic Imports, definitions, theories, rules, lineage and check prerequisites must have a starting point. A loop within or across files produces P0330. Test against independent data If a prediction draws on the same data as the observation it is tested against, the comparison is blocked circular calibration. In this example, cal self model is derived from cal anchor: <!-- plumb:check -- Account for overlap between observations A joint comparison cannot count the same data twice. Copying a data file under a new name preserves its identity. A ladder summary and an anchor it us"
+    "snippet": "Keep dependencies acyclic Imports, definitions, theories, rules, lineage, check prerequisites, supersedes for routes and share witness with links must have a starting point. A loop within or across files produces P0330. Test against independent data If a prediction draws on the same data as the observation it is tested against, the comparison is blocked circular calibration. In this example, cal self model is derived from cal anchor: <!-- plumb:check -- Account for overlap between observations A joint comparison cannot count the same data twice. Copying a data file under a new name preserves i"
   },
   {
     "title": "Keep dependencies acyclic",
     "chapter": "Composition & Ladders",
     "section": "Physics & Modeling · Composition & Ladders",
     "href": "/docs/composition-and-ladders#keep-dependencies-acyclic",
-    "snippet": "Imports, definitions, theories, rules, lineage and check prerequisites must have a starting point. A loop within or across files produces P0330."
+    "snippet": "Imports, definitions, theories, rules, lineage, check prerequisites, supersedes for routes and share witness with links must have a starting point. A loop within or across files produces P0330."
   },
   {
     "title": "Test against independent data",
@@ -401,358 +401,2227 @@
   {
     "title": "Verdicts, Receipts & Audits",
     "chapter": "Verdicts & Audits",
-    "section": "Verification & Backends",
+    "section": "Verification & Tooling",
     "href": "/docs/verdicts-and-receipts",
     "snippet": "Plumb reports a verdict for each check and an overall result for an audit. Read a check's verdict Use expect ... in a claim or compare to record its intended result. plumb validate verifies those expectations. Verdict expect syntax Meaning --- --- --- Compared expect compared Empirical comparison succeeded and stayed within the acceptance budget. ConditionalResult expect conditional result Theoretical or mathematical claim certified under its declared assumptions. Conflict expect conflict exact witness<br expect conflict certified enclosure<br expect conflict declared budget exceeded Certified conflict (exact point witness, certified enclosure across the full domain/box, or declared budget exceeded at the fixed point). NonIdentifiable expect non identifiable Exact structural degeneracy / u"
   },
   {
     "title": "Read a check's verdict",
     "chapter": "Verdicts & Audits",
-    "section": "Verification & Backends · Verdicts & Audits",
+    "section": "Verification & Tooling · Verdicts & Audits",
     "href": "/docs/verdicts-and-receipts#read-a-checks-verdict",
     "snippet": "Use expect ... in a claim or compare to record its intended result. plumb validate verifies those expectations. Verdict expect syntax Meaning --- --- --- Compared expect compared Empirical comparison succeeded and stayed within the acceptance budget. ConditionalResult expect conditional result Theoretical or mathematical claim certified under its declared assumptions. Conflict expect conflict exact witness<br expect conflict certified enclosure<br expect conflict declared budget exceeded Certified conflict (exact point witness, certified enclosure across the full domain/box, or declared budget"
   },
   {
     "title": "Why a check was blocked",
     "chapter": "Verdicts & Audits",
-    "section": "Verification & Backends · Verdicts & Audits",
+    "section": "Verification & Tooling · Verdicts & Audits",
     "href": "/docs/verdicts-and-receipts#why-a-check-was-blocked",
     "snippet": "Reason When Plumb emits it --- --- missing bridge No prediction of the theory (own or inherited) targets an observed role and no chain of at most six rules reaches it, or the named prediction does not target the role. ambiguous bridge Two predictions of the same theory target an observed role, or two rules both reach it. Name one prediction as the model, or remove the duplicate route. missing asset A checker needs an asset it could not load, such as a missing Lean sidecar in a live run. Check the referenced path. Missing declared data files are caught before the check. missing assumption Requi"
   },
   {
     "title": "Save and inspect a receipt",
     "chapter": "Verdicts & Audits",
-    "section": "Verification & Backends · Verdicts & Audits",
+    "section": "Verification & Tooling · Verdicts & Audits",
     "href": "/docs/verdicts-and-receipts#save-and-inspect-a-receipt",
     "snippet": "Run plumb check target.plumb --out runs/attempt-1 to save report.md and the machine-readable receipt.json (plumb.receipt/v1). Ordinary checks record the digests of the files they actually read. Pass --force with --out to replace an existing attempt. - The envelope records the attempt ID, optional predecessor attempt id, time, Plumb version, target, execution state, and evidence digests. Passing --parent <receipt.json on plumb check or plumb audit verifies the parent receipt's digests, completed execution state, and matching scope before linking predecessor attempt id (exiting 2 if tampered, mi"
   },
   {
     "title": "Auditing a candidate theory",
     "chapter": "Verdicts & Audits",
-    "section": "Verification & Backends · Verdicts & Audits",
+    "section": "Verification & Tooling · Verdicts & Audits",
     "href": "/docs/verdicts-and-receipts#auditing-a-candidate-theory",
-    "snippet": "Plumb selects the theory when the candidate file declares only one. Use --theory <name to choose among several. A workspace referee scope must match its lockfile, including its dependencies. Embedded std. scopes are already pinned. An audit tests the candidate's predictions over its declared parameter ranges against a scope's observations and budgets. Each block's accept clause sets its own χ² cut independently of the scope's recorded alpha. To use a conditioned observation, the comparison must establish its required premises. These can come from the trusted theory, an explicitly allowed candi"
+    "snippet": "Plumb selects the theory when the candidate file declares only one. Use --theory <name to choose among several. A workspace referee scope must match its lockfile, including its dependencies. Embedded std. scopes are already pinned. An audit tests the candidate's predictions over its declared parameter ranges against a scope's observations and budgets. Use accept chi2 <= alpha to derive a block's χ² cutoff from the scope's significance level and the number of selected Gaussian rows. A numeric cut sets a fixed budget. See Scopes and audit policies. To use a conditioned observation, the compariso"
   },
   {
     "title": "Tier routing with supersedes_for",
     "chapter": "Verdicts & Audits",
-    "section": "Verification & Backends · Verdicts & Audits",
+    "section": "Verification & Tooling · Verdicts & Audits",
     "href": "/docs/verdicts-and-receipts#tier-routing-with-supersedes_for",
     "snippet": "A candidate that drops an observation's conditioning premise is never excused from that observation. If the referee library declares a deeper-tier observation that supersedes it, the scope block faces that observation instead: <!-- plumb:check -- When a candidate that does not grant ontology.lcdm early reaches a block checking rd planck, the block is evaluated against cmb early. The candidate then needs a prediction for cosmo.theta, and it can pass or conflict there. The finding records the substitution in its supersession measure, for example rd planck - cmb early when not ontology.lcdm early"
   },
   {
     "title": "External MCMC & Fitter Parity (plumb parity)",
     "chapter": "Verdicts & Audits",
-    "section": "Verification & Backends · Verdicts & Audits",
+    "section": "Verification & Tooling · Verdicts & Audits",
     "href": "/docs/verdicts-and-receipts#external-mcmc--fitter-parity-plumb-parity",
     "snippet": "Before launching an external MCMC sampler (Cobaya, emcee, NumPyro, Stan) or numerical optimizer, export Plumb's exact per-block \\chi^2 and Gaussian log-likelihood (-0.5 chi2, excluding the normalization constant) at a few fixed parameter points (including an off-optimum point with nonzero shared nuisance response): points.json accepts either a single JSON parameter map ({\"H0\": \"70 km/s/Mpc\", \"Omega m\": \"0.3\"}) or an array of maps. Every point must specify all declared parameters of the theory as quoted quantity strings and stay inside each parameter's declared [lo, hi] box (missing or out-of-b"
   },
   {
     "title": "Comparing Two Receipts (plumb compare)",
     "chapter": "Verdicts & Audits",
-    "section": "Verification & Backends · Verdicts & Audits",
+    "section": "Verification & Tooling · Verdicts & Audits",
     "href": "/docs/verdicts-and-receipts#comparing-two-receipts-plumb-compare",
     "snippet": "plumb compare left/receipt.json right/receipt.json checks the union of all check IDs across both receipts (exiting 0 with per-check COMPARABLE or REFUSED lines, or structured JSON with --json). A check is Comparable when both receipts evaluated it to Compared on the exact same dataset (matching axis sha256, observation sha256, covariance sha256, conditioning, metric, unit, and active biases), while allowing candidate predictions (prediction sha256) to differ. Typical 2-model pattern: 1. Put shared artifacts and observables in data module.plumb. 2. Create model a.plumb and model b.plumb, each d"
   },
   {
     "title": "Caching and Emitted Factors",
     "chapter": "Verdicts & Audits",
-    "section": "Verification & Backends · Verdicts & Audits",
+    "section": "Verification & Tooling · Verdicts & Audits",
     "href": "/docs/verdicts-and-receipts#caching-and-emitted-factors",
     "snippet": "Dense covariance checks can reuse an authenticated positive-definiteness certificate in your private cache. The attempt envelope lists reused certificate keys in certificate memo hits. The checker recomputes residuals and test statistics on every attempt. Use --no-cache with check, audit, or parity to reproduce a cold check. Set PLUMB CACHE DIR to choose an owner-only cache directory outside the workspace. A successful linear fit writes its emitted views under body.emitted. Each view includes named axes with roles and units, certified mean and statistical covariance intervals, input digests, a"
   },
   {
     "title": "Checkers & Diagnostics",
     "chapter": "Checkers & Diagnostics",
-    "section": "Verification & Backends",
+    "section": "Verification & Tooling",
     "href": "/docs/checkers-and-diagnostics",
     "snippet": "Built-In Claim Checkers (claim ... by <method ) Method Best for What it certifies --- --- --- exact rational Exact arithmetic identities and finite sums/products over inline tables and typed Table artifacts Exact rational arithmetic. exact enumeration Finite discrete checks (e.g., Bell/CHSH local vertices) Exhaustive exact evaluation over finite sets. exact symbolic Polynomial, radical-field, and domain-guarded transcendental identities Symbolic equality/inequality in exact polynomial/radical form, symbolic deriv, and domain-checked exp/ln/sqrt reductions. exact scaling Structural non-identifiability (forall s in (0, inf), invariant prediction under ...) Exact multiplicative scaling invariance (even through integrals like I flat). exact witness Existential or counterexample witnesses (witn"
   },
   {
     "title": "Built-In Claim Checkers (claim ... by <method>)",
     "chapter": "Checkers & Diagnostics",
-    "section": "Verification & Backends · Checkers & Diagnostics",
+    "section": "Verification & Tooling · Checkers & Diagnostics",
     "href": "/docs/checkers-and-diagnostics#built-in-claim-checkers-claim--by-method",
     "snippet": "Method Best for What it certifies --- --- --- exact rational Exact arithmetic identities and finite sums/products over inline tables and typed Table artifacts Exact rational arithmetic. exact enumeration Finite discrete checks (e.g., Bell/CHSH local vertices) Exhaustive exact evaluation over finite sets. exact symbolic Polynomial, radical-field, and domain-guarded transcendental identities Symbolic equality/inequality in exact polynomial/radical form, symbolic deriv, and domain-checked exp/ln/sqrt reductions. exact scaling Structural non-identifiability (forall s in (0, inf), invariant predict"
   },
   {
     "title": "Built-In Compare Checkers (compare ... by <method>)",
     "chapter": "Checkers & Diagnostics",
-    "section": "Verification & Backends · Checkers & Diagnostics",
+    "section": "Verification & Tooling · Checkers & Diagnostics",
     "href": "/docs/checkers-and-diagnostics#built-in-compare-checkers-compare--by-method",
     "snippet": "Method Best for What it certifies --- --- --- gaussian ldlt Point comparisons with Gaussian noise and shared Gaussian nuisances Checks positive definiteness and evaluates \\chi^2 with shared nuisances. Large and decimal covariance blocks support certified enclosures with bounded offsets. bounded gaussian Point comparisons with Gaussian noise + deterministic bounded systematics Exact LDL^T combined with box/vertex evaluation over bounded systematics (compared, conflict, or systematics limited). consistency graph Multi-observable networks over compact parameter boxes (at p in [lo, hi]) Bounds on "
   },
   {
     "title": "Fix a diagnostic",
     "chapter": "Checkers & Diagnostics",
-    "section": "Verification & Backends · Checkers & Diagnostics",
+    "section": "Verification & Tooling · Checkers & Diagnostics",
     "href": "/docs/checkers-and-diagnostics#fix-a-diagnostic",
     "snippet": "Run plumb explain <CODE for details about a diagnostic you encountered. Code Name Quick fix --- --- --- P0107 Juxtaposition Insert between a number and an identifier or call (2 pi, not 2 pi). P0108 MixedChain Keep comparison chains monotonic (0 <= x <= 1) or join with and. P0109 LooseUnit Attach exponents directly to the unit (2 kpc^2) or parenthesize ((2 kpc)^2). P0120 UnresolvedName Check spelling/qualification or add the missing import. A ... role, prediction target, or rule input must be a declared role. P0121 DuplicateDefinition Rename the colliding symbol (watch out for std.core constant"
   },
   {
+    "title": "Worked checker examples",
+    "chapter": "Checkers & Diagnostics",
+    "section": "Verification & Tooling · Checkers & Diagnostics",
+    "href": "/docs/checkers-and-diagnostics#worked-checker-examples",
+    "snippet": "Published exclusion contour (by exclusion contour) Test a prediction against a published upper limit or two-sided scalar interval while keeping conditioning assumptions enforced (from dark sirens.plumb): Joint consistency over a parameter box (by consistency graph) Check whether a single shared parameter assignment satisfies multiple observations within a joint \\chi^2 budget, certifying conflict across the entire box when no common point exists:"
+  },
+  {
+    "title": "Published exclusion contour (by exclusion_contour)",
+    "chapter": "Checkers & Diagnostics",
+    "section": "Verification & Tooling · Checkers & Diagnostics",
+    "href": "/docs/checkers-and-diagnostics#published-exclusion-contour-by-exclusion_contour",
+    "snippet": "Test a prediction against a published upper limit or two-sided scalar interval while keeping conditioning assumptions enforced (from dark sirens.plumb):"
+  },
+  {
+    "title": "Joint consistency over a parameter box (by consistency_graph)",
+    "chapter": "Checkers & Diagnostics",
+    "section": "Verification & Tooling · Checkers & Diagnostics",
+    "href": "/docs/checkers-and-diagnostics#joint-consistency-over-a-parameter-box-by-consistency_graph",
+    "snippet": "Check whether a single shared parameter assignment satisfies multiple observations within a joint \\chi^2 budget, certifying conflict across the entire box when no common point exists:"
+  },
+  {
     "title": "Lean 4 Integration",
     "chapter": "Lean 4 Integration",
-    "section": "Verification & Backends",
+    "section": "Verification & Tooling",
     "href": "/docs/lean",
     "snippet": "Supported targets Use by lean to check a mathematical claim or refutation in Lean 4: - Closed rational comparisons (exact rational arithmetic, unit quantities, integer powers, def calls, and sums or products over inline tables) lower to Rat and check offline with Std. - Quantified or symbolic algebraic claims (forall, exists, theory parameters, if/let, boolean connectives, and polynomial deriv) lower to universal ordered-field targets that hold over the reals and check offline with Std. Empty intervals are refused. - Real-valued claims involving sqrt, exp, ln, log10, trigonometric or hyperbolic functions, pi, pc, fractional powers, or Mathlib's deriv lower to Real and require a prebuilt Mathlib library configured in PLUMB LEAN OLEAN CACHE. Sidecars, Lake projects & refutations Run plumb le"
   },
   {
     "title": "Supported targets",
     "chapter": "Lean 4 Integration",
-    "section": "Verification & Backends · Lean 4 Integration",
+    "section": "Verification & Tooling · Lean 4 Integration",
     "href": "/docs/lean#supported-targets",
     "snippet": "Use by lean to check a mathematical claim or refutation in Lean 4: - Closed rational comparisons (exact rational arithmetic, unit quantities, integer powers, def calls, and sums or products over inline tables) lower to Rat and check offline with Std. - Quantified or symbolic algebraic claims (forall, exists, theory parameters, if/let, boolean connectives, and polynomial deriv) lower to universal ordered-field targets that hold over the reals and check offline with Std. Empty intervals are refused. - Real-valued claims involving sqrt, exp, ln, log10, trigonometric or hyperbolic functions, pi, p"
   },
   {
     "title": "Sidecars, Lake projects & refutations",
     "chapter": "Lean 4 Integration",
-    "section": "Verification & Backends · Lean 4 Integration",
+    "section": "Verification & Tooling · Lean 4 Integration",
     "href": "/docs/lean#sidecars-lake-projects--refutations",
     "snippet": "Run plumb lean goal model.plumb --claim balance to see the exact statement. Use by lean \"proofs/balance.lean\" with a tactic body or a complete module that declares theorem plumb checked. plumb lean init model.plumb --claim balance creates a sidecar with the proposition in a -- Target: comment. To use a theorem in a Lake project, write by lean theorem Model.balance from lake \"formal\" module Model. Add refute after by lean (by lean refute \"proofs/counter.lean\" or by lean refute theorem Mod.disproof from lake \"formal\" module Mod) to verify the negation and report conflict (exact witness). See the"
   },
   {
     "title": "Toolchains, kernel replay & verdicts",
     "chapter": "Lean 4 Integration",
-    "section": "Verification & Backends · Lean 4 Integration",
+    "section": "Verification & Tooling · Lean 4 Integration",
     "href": "/docs/lean#toolchains-kernel-replay--verdicts",
     "snippet": "Plumb tries the project's declared Lean 4 toolchain and falls back to an available installed toolchain if needed. For a Lake proof, it reuses local .lake builds and packages read-only in the sandbox without rebuilding Mathlib or Physlib, and builds offline. Compiled .lake/ files never enter plumb.lock. Use plumb doctor --lean to inspect toolchain and cache status. Lean checks that the proof establishes the generated statement. Plumb replays the theorem's dependency closure in the Lean kernel and verifies the axiom report. The permitted axioms are Classical.choice, Quot.sound and propext. A pro"
   },
   {
+    "title": "Worked examples",
+    "chapter": "Lean 4 Integration",
+    "section": "Verification & Tooling · Lean 4 Integration",
+    "href": "/docs/lean#worked-examples",
+    "snippet": "Closed rational sidecar (Rat) Save the claim in balance.plumb: Inspect the exact target with plumb lean goal balance.plumb --claim balance, then save the proof term in balance.lean: Run plumb check balance.plumb. Closed rational claims check offline against Lean's Std without needing Mathlib. Universal algebraic theorem (OrderedField) discharged into an audit Quantified polynomial and rational-function claims lower to universal ordered-field targets and can discharge a MathematicalPremise used by an empirical theory (excerpted from etherington duality lean.plumb): Real-valued theorem (Real wit"
+  },
+  {
+    "title": "Closed rational sidecar (Rat)",
+    "chapter": "Lean 4 Integration",
+    "section": "Verification & Tooling · Lean 4 Integration",
+    "href": "/docs/lean#closed-rational-sidecar-rat",
+    "snippet": "Save the claim in balance.plumb: Inspect the exact target with plumb lean goal balance.plumb --claim balance, then save the proof term in balance.lean: Run plumb check balance.plumb. Closed rational claims check offline against Lean's Std without needing Mathlib."
+  },
+  {
+    "title": "Universal algebraic theorem (OrderedField) discharged into an audit",
+    "chapter": "Lean 4 Integration",
+    "section": "Verification & Tooling · Lean 4 Integration",
+    "href": "/docs/lean#universal-algebraic-theorem-orderedfield-discharged-into-an-audit",
+    "snippet": "Quantified polynomial and rational-function claims lower to universal ordered-field targets and can discharge a MathematicalPremise used by an empirical theory (excerpted from etherington duality lean.plumb):"
+  },
+  {
+    "title": "Real-valued theorem (Real with Mathlib)",
+    "chapter": "Lean 4 Integration",
+    "section": "Verification & Tooling · Lean 4 Integration",
+    "href": "/docs/lean#real-valued-theorem-real-with-mathlib",
+    "snippet": "Claims using sqrt, exp, ln, trigonometric functions, pi, pc, or Mathlib's deriv lower to Real: Point PLUMB LEAN OLEAN CACHE at a prebuilt Mathlib .lake/packages or build directory so Plumb reuses it read-only offline:"
+  },
+  {
+    "title": "Explicit counterproof (by lean refute)",
+    "chapter": "Lean 4 Integration",
+    "section": "Verification & Tooling · Lean 4 Integration",
+    "href": "/docs/lean#explicit-counterproof-by-lean-refute",
+    "snippet": "Add refute after by lean to prove the negation (¬P). A verified counterproof reports conflict (exact witness); a failed counterproof is blocked, never conflict:"
+  },
+  {
     "title": "Linear Fits & Cosmology Solvers",
     "chapter": "Linear Fits & Solvers",
-    "section": "Verification & Backends",
+    "section": "Verification & Tooling",
     "href": "/docs/fits-and-solvers",
     "snippet": "Linear fits and emitted factors validated gls is the method for a linear fit. P0316 flags an emission that cannot be expressed as an affine function of the named fitted coordinates with exact rational coefficients. A linear fit reports a certified interval for the minimum chi-square and its degrees of freedom. With zero Gaussianity defect, the qhat receipt measures and q[\"axis id\"] in acceptance conditions use the same Gaussian-marginalized covariance as the minimum chi-square. With bounded shifts they enclose the fitted coordinate over all allowed shifts. With any nonzero Gaussianity defect, surrogate qhat measures describe the minimizer of the affine approximation. Acceptance conditions that read a fitted coordinate then return unresolved. A dependent design returns non identifiable. If "
   },
   {
     "title": "Linear fits and emitted factors",
     "chapter": "Linear Fits & Solvers",
-    "section": "Verification & Backends · Linear Fits & Solvers",
+    "section": "Verification & Tooling · Linear Fits & Solvers",
     "href": "/docs/fits-and-solvers#linear-fits-and-emitted-factors",
     "snippet": "validated gls is the method for a linear fit. P0316 flags an emission that cannot be expressed as an affine function of the named fitted coordinates with exact rational coefficients. A linear fit reports a certified interval for the minimum chi-square and its degrees of freedom. With zero Gaussianity defect, the qhat receipt measures and q[\"axis id\"] in acceptance conditions use the same Gaussian-marginalized covariance as the minimum chi-square. With bounded shifts they enclose the fitted coordinate over all allowed shifts. With any nonzero Gaussianity defect, surrogate qhat measures describe"
   },
   {
     "title": "CLASS thermodynamics at one cosmological point",
     "chapter": "Linear Fits & Solvers",
-    "section": "Verification & Backends · Linear Fits & Solvers",
+    "section": "Verification & Tooling · Linear Fits & Solvers",
     "href": "/docs/fits-and-solvers#class-thermodynamics-at-one-cosmological-point",
     "snippet": "A scope can use a CLASS calculation at one point with backend class or backend class ede inside its braces. In the candidate entry, bind an output explicitly inside the selected theory. For example, this CLASS-EDE binding names the comoving sound horizon at baryon drag: The first six numbers give little h , physical baryon and cold-dark-matter densities, the peak EDE fraction, log₁₀ of the critical redshift, and the initial field angle. The final argument declares an absolute code/model discrepancy at this point. The 0.01 Mpc value illustrates the syntax. A study must justify its own discrepan"
   },
   {
     "title": "CAMB thermodynamics and lensed spectra at one cosmological point",
     "chapter": "Linear Fits & Solvers",
-    "section": "Verification & Backends · Linear Fits & Solvers",
+    "section": "Verification & Tooling · Linear Fits & Solvers",
     "href": "/docs/fits-and-solvers#camb-thermodynamics-and-lensed-spectra-at-one-cosmological-point",
     "snippet": "A frozen scope authorizes these point diagnostics with backend camb. Place the bindings inside the selected theory and use the bound names in predictions. The first eight arguments, in order, are little h , the physical baryon and cold-dark-matter densities ω <sub b</sub and ω <sub c</sub , total N <sub eff</sub , the helium mass fraction Y <sub He</sub , scalar amplitude A <sub s</sub at 0.05 Mpc⁻¹, scalar tilt n <sub s</sub , and reionization optical depth τ . The densities, h , the scalar amplitude and the tilt must be positive. The adapter accepts N <sub eff</sub ≥ 1, 0 ≤ Y <sub He</sub < "
   },
   {
+    "title": "Worked examples",
+    "chapter": "Linear Fits & Solvers",
+    "section": "Verification & Tooling · Linear Fits & Solvers",
+    "href": "/docs/fits-and-solvers#worked-examples",
+    "snippet": "Linear fit with emit and downstream pin A linear fit projects a Gaussian dataset onto named affine coordinates and emits a view carrying its certified mean, covariance, and data identity. Downstream fits can pin emitted coordinates without losing shared-data lineage: CAMB point audit in .plumb When a frozen referee scope declares backend camb, bind the point outputs inside your candidate theory and use them in predictions: Running a CLASS or CAMB point audit from Python Call plumb audit from a Python workflow to evaluate a parameter point with a local CLASS or CAMB executable and inspect the r"
+  },
+  {
+    "title": "Linear fit with emit and downstream pin",
+    "chapter": "Linear Fits & Solvers",
+    "section": "Verification & Tooling · Linear Fits & Solvers",
+    "href": "/docs/fits-and-solvers#linear-fit-with-emit-and-downstream-pin",
+    "snippet": "A linear fit projects a Gaussian dataset onto named affine coordinates and emits a view carrying its certified mean, covariance, and data identity. Downstream fits can pin emitted coordinates without losing shared-data lineage:"
+  },
+  {
+    "title": "CAMB point audit in .plumb",
+    "chapter": "Linear Fits & Solvers",
+    "section": "Verification & Tooling · Linear Fits & Solvers",
+    "href": "/docs/fits-and-solvers#camb-point-audit-in-plumb",
+    "snippet": "When a frozen referee scope declares backend camb, bind the point outputs inside your candidate theory and use them in predictions:"
+  },
+  {
+    "title": "Running a CLASS or CAMB point audit from Python",
+    "chapter": "Linear Fits & Solvers",
+    "section": "Verification & Tooling · Linear Fits & Solvers",
+    "href": "/docs/fits-and-solvers#running-a-class-or-camb-point-audit-from-python",
+    "snippet": "Call plumb audit from a Python workflow to evaluate a parameter point with a local CLASS or CAMB executable and inspect the resulting receipt:"
+  },
+  {
+    "title": "Verifying a Python solver or MCMC likelihood with plumb parity",
+    "chapter": "Linear Fits & Solvers",
+    "section": "Verification & Tooling · Linear Fits & Solvers",
+    "href": "/docs/fits-and-solvers#verifying-a-python-solver-or-mcmc-likelihood-with-plumb-parity",
+    "snippet": "Before running an MCMC sampler (Cobaya, emcee, NumPyro, or a custom camb / classy likelihood), verify that your Python log-likelihood matches Plumb's exact per-block \\chi^2 at fixed parameter points: For CLASS or CAMB parameter scans in Python (classy or camb), compute the background quantities for the same parameter tuples, compare against plumb parity (or plumb audit --class / --camb), and pass your best-fit point back into plumb audit --witness best fit.json for a final certified receipt."
+  },
+  {
     "title": "CLI Reference & Exit Codes",
     "chapter": "CLI Reference",
-    "section": "Reference",
+    "section": "Verification & Tooling",
     "href": "/docs/cli",
     "snippet": "Commands Use --json for machine-readable CLI output. On plumb check --json and plumb audit --json, static errors (syntax, type, audit-policy, lock, or validation errors) emit a structured JSON error report (status: \"error\", exit code: 2 — or 3 for I/O/internal failures — and diagnostics: [...]) to stdout and, when --out <dir is passed, atomically write <dir /diagnostics.json. Command Purpose --- --- plumb init [dir] [--template basic \\ data \\ audit \\ lean] Create a starter project. plumb check <file.plumb [--locked] [--out <dir ] [--force] Run a module's checks. Use --locked to verify pinned inputs and --force to replace an existing output attempt. plumb audit <file.plumb --scope <name [--theory <name ] [--locked] [--out <dir ] [--force] Test a theory against a frozen scope and emit audit "
   },
   {
     "title": "Commands",
     "chapter": "CLI Reference",
-    "section": "Reference · CLI Reference",
+    "section": "Verification & Tooling · CLI Reference",
     "href": "/docs/cli#commands",
     "snippet": "Use --json for machine-readable CLI output. On plumb check --json and plumb audit --json, static errors (syntax, type, audit-policy, lock, or validation errors) emit a structured JSON error report (status: \"error\", exit code: 2 — or 3 for I/O/internal failures — and diagnostics: [...]) to stdout and, when --out <dir is passed, atomically write <dir /diagnostics.json. Command Purpose --- --- plumb init [dir] [--template basic \\ data \\ audit \\ lean] Create a starter project. plumb check <file.plumb [--locked] [--out <dir ] [--force] Run a module's checks. Use --locked to verify pinned inputs and"
   },
   {
     "title": "Exit Codes",
     "chapter": "CLI Reference",
-    "section": "Reference · CLI Reference",
+    "section": "Verification & Tooling · CLI Reference",
     "href": "/docs/cli#exit-codes",
     "snippet": "- 0 means the check completed. Scientific conflicts and blocked or unresolved findings are valid outcomes. For example, a missing Lean sidecar can yield blocked missing asset in a live run. - 1 means a completed check or audit matched a repeatable --deny <status filter in a finding or the audit summary. - 2 means an input or validation error. Examples include a missing .plumb entry or declared data file, malformed data, failed expectations during validate, a missing or stale pin under --locked, a tampered or unpinned local referee, and an existing --out attempt without --force. - 3 means an in"
   },
   {
-    "title": "Standard Library (std/) Reference",
-    "chapter": "Standard Library (std/)",
-    "section": "Reference",
+    "title": "Standard Library (std/)",
+    "chapter": "Overview",
+    "section": "Standard Library",
     "href": "/docs/std-reference",
-    "snippet": "Import published measurements, assumptions and models from std. The worked comparisons apply under their stated conditioning and uncertainty models. Use plumb list modules to browse and plumb doc std.<module to see a module's definitions and sources. Comparisons using published data - SNO salt-phase solar neutrinos. The module transcribes the shape-constrained charged-current, neutral-current and elastic-scattering fluxes and reconstructs their statistical covariance. A single pair of electron and muon-plus-tau fluxes meets the joint budget chi2 <= 25. The electron-only null conflicts over the declared flux range without a solar production normalization prior. Both results use the undistorted boron-8 shape, nominal calibration and statistical covariance only. A systematics-inclusive compar"
+    "snippet": "Comparisons using published data - SNO salt-phase solar neutrinos. The module transcribes the shape-constrained charged-current, neutral-current and elastic-scattering fluxes and reconstructs their statistical covariance. A single pair of electron and muon-plus-tau fluxes meets the joint budget chi2 <= 25. The electron-only null conflicts over the declared flux range without a solar production normalization prior. Both results use the undistorted boron-8 shape, nominal calibration and statistical covariance only. A systematics-inclusive comparison, spectral distortions and oscillation-parameter fits require further evidence. - LEP-I Z line shape. The module contains the joint LEP-I summary for the Z mass, hadronic peak cross section and hadronic-to-leptonic width ratio. At chi2 <= 25, the "
   },
   {
     "title": "Comparisons using published data",
-    "chapter": "Standard Library (std/)",
-    "section": "Reference · Standard Library (std/)",
+    "chapter": "Overview",
+    "section": "Standard Library · Overview",
     "href": "/docs/std-reference#comparisons-using-published-data",
     "snippet": "- SNO salt-phase solar neutrinos. The module transcribes the shape-constrained charged-current, neutral-current and elastic-scattering fluxes and reconstructs their statistical covariance. A single pair of electron and muon-plus-tau fluxes meets the joint budget chi2 <= 25. The electron-only null conflicts over the declared flux range without a solar production normalization prior. Both results use the undistorted boron-8 shape, nominal calibration and statistical covariance only. A systematics-inclusive comparison, spectral distortions and oscillation-parameter fits require further evidence. "
   },
   {
     "title": "Run the SNO comparison",
-    "chapter": "Standard Library (std/)",
-    "section": "Reference · Standard Library (std/)",
+    "chapter": "Overview",
+    "section": "Standard Library · Overview",
     "href": "/docs/std-reference#run-the-sno-comparison",
     "snippet": "Save this as sno salt.plumb and run plumb check sno salt.plumb. The standard library supplies the data, assumptions and detector response rules. <!-- plumb:check --"
   },
   {
-    "title": "Module index",
-    "chapter": "Standard Library (std/)",
-    "section": "Reference · Standard Library (std/)",
-    "href": "/docs/std-reference#module-index",
-    "snippet": "Constants, roles and mathematical tools Module What it provides --- --- std.core SI and IAU constants including c, h, hbar, k B, e charge: C, N A: 1/mol, R gas: J/mol/K, AU, pc, and GM sun: m^3/s^2. Supplies adopted m e and G and the uncertainty-bearing CODATA 2022 records m e codata2022 and G codata2022. std.math.correlated estimates Two-input best linear unbiased estimation (BLUE), its covariance conditions and variance identities. std.math.rational equal half weights, a Lean proof that two equal half-weights sum to one. std.metrology.gravitational constant The correlated CODATA 2022 adjustm"
-  },
-  {
-    "title": "Constants, roles and mathematical tools",
-    "chapter": "Standard Library (std/)",
-    "section": "Reference · Standard Library (std/)",
-    "href": "/docs/std-reference#constants-roles-and-mathematical-tools",
-    "snippet": "Module What it provides --- --- std.core SI and IAU constants including c, h, hbar, k B, e charge: C, N A: 1/mol, R gas: J/mol/K, AU, pc, and GM sun: m^3/s^2. Supplies adopted m e and G and the uncertainty-bearing CODATA 2022 records m e codata2022 and G codata2022. std.math.correlated estimates Two-input best linear unbiased estimation (BLUE), its covariance conditions and variance identities. std.math.rational equal half weights, a Lean proof that two equal half-weights sum to one. std.metrology.gravitational constant The correlated CODATA 2022 adjustment of Newton’s constant and its common "
-  },
-  {
-    "title": "Astronomy, cosmology and solar physics",
-    "chapter": "Standard Library (std/)",
-    "section": "Reference · Standard Library (std/)",
-    "href": "/docs/std-reference#astronomy-cosmology-and-solar-physics",
-    "snippet": "Module What it provides --- --- std.astronomy.galaxies.rotation Line-of-sight and in-plane speeds, disk projection, radius rescaling and baryonic force contributions. std.astronomy.galaxies.sparc SPARC rotation curves for UGC 6930 and UGC 7577 and the published flat-speed selection. std.astronomy.galaxies.stellar mass function Stellar mass-function density per natural logarithm and per decade of mass. std.astronomy.galaxies.zfourge 2014 Fourteen total-population stellar mass bins at 0.20 < z < 0.50 with a fixed Galacticus halo-occupation covariance. std.astronomy.ladder.cepheids Near-infrared "
-  },
-  {
-    "title": "Gravity, orbits and geophysics",
-    "chapter": "Standard Library (std/)",
-    "section": "Reference · Standard Library (std/)",
-    "href": "/docs/std-reference#gravity-orbits-and-geophysics",
-    "snippet": "Module What it provides --- --- std.geophysics.clock levelling Skytree height and gravity survey, terrestrial geopotential redshift and strontium clock comparisons. std.geophysics.earth energy budget Earth-system heat uptake and matched CERES radiation and ocean heat-content trends. std.geophysics.earth inertia PREM density integrals for Earth’s mass and inertia, with geodetic and orbital reference summaries. std.geophysics.geoneutrinos KamLAND prompt-energy data, KamLAND and Borexino fit summaries, and radiogenic heat under a mantle model. std.geophysics.normal gravity WGS 84 normal gravity o"
-  },
-  {
-    "title": "Particle, nuclear and neutrino physics",
-    "chapter": "Standard Library (std/)",
-    "section": "Reference · Standard Library (std/)",
-    "href": "/docs/std-reference#particle-nuclear-and-neutrino-physics",
-    "snippet": "Module What it provides --- --- std.astroparticle.cosmic electrons.calet 2018 CALET electron-plus-positron flux near 1.4 TeV in bins matched to DAMPE. std.astroparticle.cosmic electrons.dampe 2017 The 38-bin DAMPE electron-plus-positron spectrum with separate statistical and systematic uncertainties. std.astroparticle.cosmic electrons.dampe shape Tests of unbroken power laws under pointwise DAMPE flux excursions. std.astroparticle.dark matter recoil LZ and XENONnT spin-independent WIMP scattering upper limits with their halo and interaction assumptions. std.astroparticle.dm.indirect Fermi-LAT "
-  },
-  {
-    "title": "Atomic, molecular, optical and quantum physics",
-    "chapter": "Standard Library (std/)",
-    "section": "Reference · Standard Library (std/)",
-    "href": "/docs/std-reference#atomic-molecular-optical-and-quantum-physics",
-    "snippet": "Module What it provides --- --- std.atomic Hydrogen Lamb interval role; fine-structure constant records, their consistency checks and the std.atomic.alpha variation scope. std.atomic.electron moment Measured electron anomaly, QED predictions from caesium and rubidium recoil, and shared lineage with the electron-anomaly inference of \\alpha . std.atomic.hydrogen radius network Electronic hydrogen frequency and radius summaries, with a common radius and Rydberg-constant model. std.atomic.muonic hydrogen Muonic hydrogen singlet and triplet lines, Lamb and hyperfine intervals, and conditioned proto"
-  },
-  {
-    "title": "Detectors and radiation metrology",
-    "chapter": "Standard Library (std/)",
-    "section": "Reference · Standard Library (std/)",
-    "href": "/docs/std-reference#detectors-and-radiation-metrology",
-    "snippet": "Module What it provides --- --- std.detectors.germanium ionization Germanium nuclear-recoil quenching, the calibrated Lindhard response and lineage shared with the CONUS+ fit. std.detectors.silicon ionization Mean energy per collected electron–hole pair and full-energy manganese X-ray charge yields in silicon. std.nuclear.dosimetry BIPM comparison of the NPL and BIPM absorbed-dose-to-water standards for their 10 MV photon beams. std.nuclear.gamma energy HPGe reference peaks and channel-to-energy calibration. std.nuclear.residential radon Health Canada home radon survey counts and exceedance su"
-  },
-  {
-    "title": "Condensed matter, materials and electrical metrology",
-    "chapter": "Standard Library (std/)",
-    "section": "Reference · Standard Library (std/)",
-    "href": "/docs/std-reference#condensed-matter-materials-and-electrical-metrology",
-    "snippet": "Module What it provides --- --- std.condensed.cubic diffraction First-order Bragg angles and interplanar spacings for indexed cubic reflections. std.condensed.elastic sto Room-temperature SrTiO₃ echo times and cubic elastic predictions for two specimen directions. std.condensed.flux quantization Fluxoid winding step and the Deaver–Fairbank tin first trapped-flux plateau. std.condensed.graphene transport Graphene sheet transport from Johnson-noise thermometry and the elastic Wiedemann–Franz reference. std.condensed.hall fractional Six finite-current Hall bridge readings, leakage and rectificati"
-  },
-  {
-    "title": "Thermodynamics, fluids and soft matter",
-    "chapter": "Standard Library (std/)",
-    "section": "Reference · Standard Library (std/)",
-    "href": "/docs/std-reference#thermodynamics-fluids-and-soft-matter",
-    "snippet": "Module What it provides --- --- std.acoustics.gas thermometry Acoustic gas constant from the zero-density, zero-frequency sound-speed intercept. std.fluids.hfe7300 HFE-7300 density, calorimetry and compressibility relations for acoustic closure. std.fluids.oscillatory rheology NIST SRM 2490 complex viscosity and comparison with steady viscosity at matched rates. std.fluids.superpipe Smooth-pipe friction observations, Darcy and Fanning conversions, and friction correlations. std.fluids.wave dispersion Deep-water capillary–gravity dispersion, surface-tension inputs and optical reductions. std.nu"
-  },
-  {
     "title": "The Astronomical & Cosmological Distance Ladder",
-    "chapter": "Standard Library (std/)",
-    "section": "Reference · Standard Library (std/)",
+    "chapter": "Overview",
+    "section": "Standard Library · Overview",
     "href": "/docs/std-reference#the-astronomical--cosmological-distance-ladder",
     "snippet": "The ladder brings geometric and early-universe evidence for H 0 into one comparison network using published summaries. std.astronomy.ladder.parallax - Gaia sensitivity scenario. gaia edr3 zp supplies an assumed bound of 0.015 mas for sensitivity studies. - Functions: - parallax from mu(mu: mag): mas - distance from mu(mu: mag): Mpc - Roles: astro.distance megamaser : Mpc, astro.modulus lmc : mag. - Measurements (zero PhysicalOntology): - ngc4258 maser: astro.distance megamaser gives 7.576 \\pm 0.082\\text{ (stat)} \\pm 0.076\\text{ (sys) Mpc} . - lmc deb: astro.modulus lmc gives 18.477 \\pm 0.004\\t"
   },
   {
     "title": "std.astronomy.ladder.parallax",
-    "chapter": "Standard Library (std/)",
-    "section": "Reference · Standard Library (std/)",
+    "chapter": "Overview",
+    "section": "Standard Library · Overview",
     "href": "/docs/std-reference#stdastronomyladderparallax",
     "snippet": "- Gaia sensitivity scenario. gaia edr3 zp supplies an assumed bound of 0.015 mas for sensitivity studies. - Functions: - parallax from mu(mu: mag): mas - distance from mu(mu: mag): Mpc - Roles: astro.distance megamaser : Mpc, astro.modulus lmc : mag. - Measurements (zero PhysicalOntology): - ngc4258 maser: astro.distance megamaser gives 7.576 \\pm 0.082\\text{ (stat)} \\pm 0.076\\text{ (sys) Mpc} . - lmc deb: astro.modulus lmc gives 18.477 \\pm 0.004\\text{ (stat)} \\pm 0.026\\text{ (sys) mag} . - The disk-model and eclipsing-binary systematic scales are represented as separate Gaussian nuisances, eac"
   },
   {
     "title": "std.astronomy.ladder.mw_parallax",
-    "chapter": "Standard Library (std/)",
-    "section": "Reference · Standard Library (std/)",
+    "chapter": "Overview",
+    "section": "Standard Library · Overview",
     "href": "/docs/std-reference#stdastronomyladdermw_parallax",
     "snippet": "The 67 Riess et al. (2021) Table 1 entries with usable parallaxes support comparisons between Gaia EDR3 measurements and predictions from HST Wesenheit magnitudes. The row comparison assumes fixed slopes and weights and lets one residual Gaia offset vary across the sample. The separate Table 2 absolute-magnitude and residual-offset marginals share a fit, so a joint score requires their covariance."
   },
   {
     "title": "std.astronomy.ladder.cepheids",
-    "chapter": "Standard Library (std/)",
-    "section": "Reference · Standard Library (std/)",
+    "chapter": "Overview",
+    "section": "Standard Library · Overview",
     "href": "/docs/std-reference#stdastronomyladdercepheids",
     "snippet": "wesenheit plz(mu: mag, M H W: mag, b W: mag, Z W: mag, P: d, dOH): mag gives the near-infrared Wesenheit magnitude at a supplied distance modulus. The period term uses a 10-day pivot and the metallicity term uses the supplied abundance offset. Breuval et al. (2024) report an SMC H-band Wesenheit period slope of -3.31 \\pm 0.05 mag per dex of period. The fixed earlier LMC value of -3.26 gives \\chi^2=1 against that scalar summary, given the LMC-informed sample selection and the SMC depth correction. The H-band and optical iron-abundance slopes are -0.234 \\pm 0.052 and -0.264 \\pm 0.058 mag per dex"
   },
   {
     "title": "std.astronomy.supernovae.shoes_2022",
-    "chapter": "Standard Library (std/)",
-    "section": "Reference · Standard Library (std/)",
+    "chapter": "Overview",
+    "section": "Standard Library · Overview",
     "href": "/docs/std-reference#stdastronomysupernovaeshoes_2022",
     "snippet": "- Assumptions: calibration.shoes 2022 baseline, calibration.sn standardization, regime.low z cosmography, stat.gaussian shoes (plus all std.astronomy.ladder.cepheids exports). - Function: h0 from mb ab(M B: mag, a B): km/s/Mpc. - Roles: astro.joint fit lineage, astro.hubble intercept (both Dimensionless), astro.sn ia fiducial mB : mag; shoes 2022 h0 records cosmo.hubble constant from std.cosmology.flrw. - Lineage origin. shoes 2022 joint fit traces the NGC 4258 and LMC geometric anchors, Riess et al. Milky Way Cepheid inputs, the separate HST spatial-scan constraint and eight supernovae also u"
   },
   {
     "title": "std.astronomy.ladder.trgb",
-    "chapter": "Standard Library (std/)",
-    "section": "Reference · Standard Library (std/)",
+    "chapter": "Overview",
+    "section": "Standard Library · Overview",
     "href": "/docs/std-reference#stdastronomyladdertrgb",
     "snippet": "The selected NGC 4258 outer-halo tip, its extinction correction and the maser distance reproduce the published blue F814W TRGB zero point of about -4.050\\text{ mag} . The locally linearized inference inherits the maser uncertainty. Combining this zero point with its input distance therefore requires their dependence to be accounted for. std.astronomy.ladder.overlap reproduces the published Anand et al. calibrator means and tests the effect of covariance shared by supernovae in the same host. The SH0ES and Anand summaries reuse eight explosions. Their common event identities survive changes in "
   },
   {
     "title": "std.cosmology.recombination",
-    "chapter": "Standard Library (std/)",
-    "section": "Reference · Standard Library (std/)",
+    "chapter": "Overview",
+    "section": "Standard Library · Overview",
     "href": "/docs/std-reference#stdcosmologyrecombination",
     "snippet": "- Explicit PhysicalOntology & regime assumptions: ontology.cold dark matter, ontology.standard neutrinos neff3046, ontology.standard bbn recombination, regime.flat lcdm background. - Convention: H100: km/s/Mpc = 100 km/s/Mpc. - Functions: - baryon photon ratio(a, omega b, omega gamma) - sound speed over c(a, omega b, omega gamma) - r d comoving(a d, omega b, omega m, omega r, omega gamma, h): Mpc"
   },
   {
     "title": "std.cosmology.cmb.planck_2018 and std.cosmology.lss.desi_dr2_bao",
-    "chapter": "Standard Library (std/)",
-    "section": "Reference · Standard Library (std/)",
+    "chapter": "Overview",
+    "section": "Standard Library · Overview",
     "href": "/docs/std-reference#stdcosmologycmbplanck_2018-and-stdcosmologylssdesi_dr2_bao",
     "snippet": "- Assumptions: regime.template near fiducial, calibration.supplied ruler, stat.gaussian compressed (plus all std.cosmology.recombination exports). - DESI DR2 ALL GCcomb data. desi dr2 axes, desi dr2 values and desi dr2 cov describe the order, values and covariance of the 13 data points. - Inferences: - desi dr2 bao: Vector[desi dr2 axes, Dimensionless]: conditioned on fiducial lcdm template (ontology.cold dark matter, regime.template near fiducial). - planck 2018 base lcdm posterior: shared lineage origin for Planck 2018 VI base- \\Lambda CDM marginals, under general relativity with constant Ne"
   },
   {
     "title": "Hubble tension example",
-    "chapter": "Standard Library (std/)",
-    "section": "Reference · Standard Library (std/)",
+    "chapter": "Overview",
+    "section": "Standard Library · Overview",
     "href": "/docs/std-reference#hubble-tension-example",
     "snippet": "- Theory: flat lcdm hubble network, which uses assume for ontology.cold dark matter and regime.flat lcdm background. - Predictions with their own assuming premises. - The cosmo.hubble constant prediction serves both records. Its premises cover standard neutrinos and BBN, constant- G general relativity, SH0ES calibration and low-redshift cosmography. - The cosmo.drag horizon prediction uses standard neutrinos and BBN and constant- G general relativity. - lcdm bao predicts the three bao. ratios under regime.template near fiducial. - planck vs shoes h0 evaluates the Hubble constant prediction and"
   },
   {
     "title": "Testing a proposal against the expansion data",
-    "chapter": "Standard Library (std/)",
-    "section": "Reference · Standard Library (std/)",
+    "chapter": "Overview",
+    "section": "Standard Library · Overview",
     "href": "/docs/std-reference#testing-a-proposal-against-the-expansion-data",
     "snippet": "The scope std.cosmology.expansion combines the Pantheon+ Cepheid-calibrated absolute magnitude and 20 retained supernova bins, DESI DR2 BAO, early CMB, Cooke deuterium, Aver helium, 15 correlated chronometers and the Valcin cluster age. The CMB and each abundance have separate budgets, so a model that changes recombination can still be tested against primordial abundances. The Cepheid calibrators and retained supernova bins use the same release covariance, including its signed cross terms. The scope applies the separate magnitude and shape budgets at a shared parameter point. Pairing the Novem"
   },
   {
     "title": "Atoms, Heat and Materials",
-    "chapter": "Standard Library (std/)",
-    "section": "Reference · Standard Library (std/)",
+    "chapter": "Overview",
+    "section": "Standard Library · Overview",
     "href": "/docs/std-reference#atoms-heat-and-materials",
     "snippet": "std.atomic - Records of 1/\\alpha (role atomic.fine structure alpha inv): - parker 2018 alpha inv (measurement, Cs recoil): 137.035999046(27) . - morel 2020 alpha inv (measurement, Rb recoil): 137.035999206(11) . - fan 2023 alpha inv (inference, electron g-2 ): 137.035999166(15) , conditioned on ontology.qed electron moment. It uses the same trapped-electron data as the anomaly measurement in std.atomic.electron moment. - alpha codata2022: atomic.fine structure alpha: 7.2973525643(11) \\times 10^{-3} , derived from the three records above. - Theories: universal alpha (one alpha inv) and universa"
   },
   {
     "title": "std.atomic",
-    "chapter": "Standard Library (std/)",
-    "section": "Reference · Standard Library (std/)",
+    "chapter": "Overview",
+    "section": "Standard Library · Overview",
     "href": "/docs/std-reference#stdatomic",
     "snippet": "- Records of 1/\\alpha (role atomic.fine structure alpha inv): - parker 2018 alpha inv (measurement, Cs recoil): 137.035999046(27) . - morel 2020 alpha inv (measurement, Rb recoil): 137.035999206(11) . - fan 2023 alpha inv (inference, electron g-2 ): 137.035999166(15) , conditioned on ontology.qed electron moment. It uses the same trapped-electron data as the anomaly measurement in std.atomic.electron moment. - alpha codata2022: atomic.fine structure alpha: 7.2973525643(11) \\times 10^{-3} , derived from the three records above. - Theories: universal alpha (one alpha inv) and universal alpha qed"
   },
   {
     "title": "std.thermo",
-    "chapter": "Standard Library (std/)",
-    "section": "Reference · Standard Library (std/)",
+    "chapter": "Overview",
+    "section": "Standard Library · Overview",
     "href": "/docs/std-reference#stdthermo",
     "snippet": "- Present-day CMB temperature. cmb temperature fixsen2009 gives 2.72548 \\pm 0.00057\\text{ K} , the published inverse-variance weighted mean of 16 literature measurements, including the three FIRAS methods. The weighting treats the inputs as independent. The thermometer, colour and velocity results share lineage through the FIRAS external calibrator. A joint score with the literature mean and any of those FIRAS inputs requires their cross-covariance. - Exact claims: stefan boltzmann lower / upper ( 5.670374419 \\times 10^{-8} < \\sigma {\\text{SB}} < 5.670374420 \\times 10^{-8}\\text{ W/m}^2\\text{/K"
   },
   {
     "title": "std.materials",
-    "chapter": "Standard Library (std/)",
-    "section": "Reference · Standard Library (std/)",
+    "chapter": "Overview",
+    "section": "Standard Library · Overview",
     "href": "/docs/std-reference#stdmaterials",
     "snippet": "- Electrical standards: von klitzing lower / upper ( R K \\approx 25812.80746\\ \\Omega ), josephson lower / upper, and the exact quantum metrology triangle ( K J R K e = 2 ). - Circular calibration: mu 0 codata2022 is derived from alpha codata2022, so alpha from mu 0 is circular is blocked circular calibration. - Quantum Hall universality: ribeiro palau 2015 qhe ( (-0.9 \\pm 8.2) \\times 10^{-11} , graphene against GaAs) passes universal quantum hall and excludes a host correction of 1 to 10 parts in 10^9 . - Superconducting gap ratio (materials.bcs gap ratio). The Giaever–Megerle Al inference use"
   },
   {
     "title": "Stacking Your Own Check on std/",
-    "chapter": "Standard Library (std/)",
-    "section": "Reference · Standard Library (std/)",
+    "chapter": "Overview",
+    "section": "Standard Library · Overview",
     "href": "/docs/std-reference#stacking-your-own-check-on-std",
     "snippet": "You can import any std/ module directly without copying numbers or data files: <!-- plumb:check --"
+  },
+  {
+    "title": "Cosmology",
+    "chapter": "Standard Library",
+    "section": "Standard Library",
+    "href": "/docs/std/cosmology",
+    "snippet": "std.cosmology CMB, BBN, expansion history, BAO, large-scale structure, time delays, and recombination."
+  },
+  {
+    "title": "std.cosmology",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology",
+    "snippet": "General Eight expansion blocks, DES Y6 shear and the B1608+656 time-delay distance, evaluated at one shared point. std.cosmology"
+  },
+  {
+    "title": "std.cosmology.age",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-age",
+    "snippet": "Cosmology Globular-cluster age constraints. "
+  },
+  {
+    "title": "std.cosmology.bbn",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-bbn",
+    "snippet": "Cosmology Cooke primordial deuterium and Aver helium. std.cosmology.bbn std.cosmology.bbn.pisanti_pivot"
+  },
+  {
+    "title": "std.cosmology.bbn.deuterium",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-bbn-deuterium",
+    "snippet": "Big Bang Nucleosynthesis Primordial deuterium from metal-poor absorbers, CMB-calibrated BBN predictions and baryon-density comparisons. The std.cosmology.bbn.baryon_density scope switches to cooke_2018_dh_for_bbn when the Mossa rates or baryon-to-photon conservation premise is missing. The routed block checks bbn.deuterium_ratio directly and leaves cosmo.omega_b untested. std.cosmology.bbn.baryon_"
+  },
+  {
+    "title": "std.cosmology.bbn.helium",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-bbn-helium",
+    "snippet": "Big Bang Nucleosynthesis Local primordial helium response to neutron lifetime at fixed baryon density and nuclear rates. "
+  },
+  {
+    "title": "std.cosmology.bbn.interacting_endpoints",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-bbn-interacting-endpoints",
+    "snippet": "Big Bang Nucleosynthesis Standard library module std.cosmology.bbn.interacting_endpoints. "
+  },
+  {
+    "title": "std.cosmology.bbn.interacting_neutrinos",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-bbn-interacting-neutrinos",
+    "snippet": "Big Bang Nucleosynthesis Escudero et al. , JHEP 03 (2019) 071, Eqs. std.cosmology.bbn.interacting_neutrinos.bbn_only std.cosmology.bbn.interacting_neutrinos.joint"
+  },
+  {
+    "title": "std.cosmology.bbn.pisanti",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-bbn-pisanti",
+    "snippet": "Big Bang Nucleosynthesis Helium and deuterium from the PArthENoPE expansion-rate fits, with standard weak rates, fixed nuclear inputs and separate numerical error bounds. "
+  },
+  {
+    "title": "std.cosmology.bbn.planck_free_helium",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-bbn-planck-free-helium",
+    "snippet": "Big Bang Nucleosynthesis Standard library module std.cosmology.bbn.planck_free_helium. "
+  },
+  {
+    "title": "std.cosmology.bbn.primordial",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-bbn-primordial",
+    "snippet": "Big Bang Nucleosynthesis Cooke deuterium and Aver helium, excess-radiation rules and central-rate abundance responses. "
+  },
+  {
+    "title": "std.cosmology.chronometers",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-chronometers",
+    "snippet": "Cosmology Correlated cosmic chronometer rates. "
+  },
+  {
+    "title": "std.cosmology.cmb.aps_lensing",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-cmb-aps-lensing",
+    "snippet": "Cosmic Microwave Background Qu et al. , arXiv:2504. "
+  },
+  {
+    "title": "std.cosmology.cmb.early_lcdm",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-cmb-early-lcdm",
+    "snippet": "Cosmic Microwave Background Early-CMB compression using PR4 CamSpec spectra, PR4 lensing and the PR3 SimAll low-E likelihood. The std.cosmology.cmb.drag_ruler scope switches from the Planck drag horizon to the compressed CMB vector when the flat ΛCDM background premise is missing. The routed block checks (theta_star, omega_b, omega_bc) and leaves cosmo.drag_horizon untested. std.cosmology.cmb.drag"
+  },
+  {
+    "title": "std.cosmology.cmb.firas",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-cmb-firas",
+    "snippet": "Cosmic Microwave Background The 43-channel COBE/FIRAS monopole table and reproduction of its peak-normalized post-fit residual RMS. "
+  },
+  {
+    "title": "std.cosmology.cmb.firas_distortions",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-cmb-firas-distortions",
+    "snippet": "Cosmic Microwave Background Fixsen et al. , ApJ 473, 576 (1996), doi:10. "
+  },
+  {
+    "title": "std.cosmology.cmb.firas_fit_rank",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-cmb-firas-fit-rank",
+    "snippet": "Cosmic Microwave Background Local design-rank checks for the FIRAS temperature and Galactic foreground fit at zero distortion. "
+  },
+  {
+    "title": "std.cosmology.cmb.firas_residual_metric",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-cmb-firas-residual-metric",
+    "snippet": "Cosmic Microwave Background The covariance-weighted quadratic of the 43 released FIRAS residuals at the published fit. "
+  },
+  {
+    "title": "std.cosmology.cmb.hurier_2014",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-cmb-hurier-2014",
+    "snippet": "Cosmic Microwave Background Hurier et al. , A&A 561, A143 (2014), doi:10. "
+  },
+  {
+    "title": "std.cosmology.cmb.kotani_2025",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-cmb-kotani-2025",
+    "snippet": "Cosmic Microwave Background Kotani et al. , ApJ 993, 134 (2025), doi:10. "
+  },
+  {
+    "title": "std.cosmology.cmb.muller_2013",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-cmb-muller-2013",
+    "snippet": "Cosmic Microwave Background Molecular excitation thermometry in the PKS 1830−211 southwest absorber at redshift 0.88582. "
+  },
+  {
+    "title": "std.cosmology.cmb.noterdaeme_2011",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-cmb-noterdaeme-2011",
+    "snippet": "Cosmic Microwave Background Noterdaeme et al. , A&A 526, L7 (2011), doi:10. "
+  },
+  {
+    "title": "std.cosmology.cmb.planck_2018",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-cmb-planck-2018",
+    "snippet": "Cosmic Microwave Background Planck 2018 marginals and shared likelihood lineage. "
+  },
+  {
+    "title": "std.cosmology.cmb.spt_d1_ee_tail",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-cmb-spt-d1-ee-tail",
+    "snippet": "Cosmic Microwave Background Camphuis et al. , arXiv:2506. "
+  },
+  {
+    "title": "std.cosmology.cmb.temperature_scaling",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-cmb-temperature-scaling",
+    "snippet": "Cosmic Microwave Background CMB temperature as a function of redshift under adiabatic expansion. "
+  },
+  {
+    "title": "std.cosmology.cpl",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-cpl",
+    "snippet": "Cosmology Time-varying equation-of-state background functions. "
+  },
+  {
+    "title": "std.cosmology.duality",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-duality",
+    "snippet": "Cosmology Artola distance-duality tilt. std.cosmology.duality"
+  },
+  {
+    "title": "std.cosmology.expansion",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-expansion",
+    "snippet": "Cosmology SH0ES, Pantheon+, BAO, early CMB, deuterium, helium, chronometers and cluster age. std.cosmology.expansion"
+  },
+  {
+    "title": "std.cosmology.expansion.dovekie",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-expansion-dovekie",
+    "snippet": "Expansion History DES-Dovekie, DESI DR2 BAO and SH0ES magnitude. std.cosmology.expansion.dovekie"
+  },
+  {
+    "title": "std.cosmology.expansion.h0dn",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-expansion-h0dn",
+    "snippet": "Expansion History H0DN joint magnitude and Hubble scale, early CMB and DESI DR2 BAO. std.cosmology.expansion.h0dn"
+  },
+  {
+    "title": "std.cosmology.flrw",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-flrw",
+    "snippet": "Cosmology Flat-background functions E_flat(z, Omega_m) and I_flat(z, Omega_m), with roles for the Hubble constant, drag horizon, matter density and BAO ratios. "
+  },
+  {
+    "title": "std.cosmology.growth",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-growth",
+    "snippet": "Cosmology DESI DR1 LRG2 growth and DES Y6 shear. std.cosmology.growth"
+  },
+  {
+    "title": "std.cosmology.growth.pre_desi",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-growth-pre-desi",
+    "snippet": "Structure Growth 6dFGS BAO at redshift 0.106 and the correlated eBOSS DR16 LRG distance–growth vector at 0.698. std.cosmology.growth.pre_desi"
+  },
+  {
+    "title": "std.cosmology.lcdm",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-lcdm",
+    "snippet": "Cosmology Reference theories flat_lcdm_background and flat_lcdm_growth. "
+  },
+  {
+    "title": "std.cosmology.lss.boss_dr12",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-lss-boss-dr12",
+    "snippet": "Large-Scale Structure Alam et al. , MNRAS 470, 2617 (2017), doi:10. "
+  },
+  {
+    "title": "std.cosmology.lss.cluster_selection",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-lss-cluster-selection",
+    "snippet": "Large-Scale Structure Poisson deviance relative to a saturated count model. Supply the expected number after folding the abundance through the catalogue selection. "
+  },
+  {
+    "title": "std.cosmology.lss.clusters",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-lss-clusters",
+    "snippet": "Large-Scale Structure SPT-SZ cluster abundance in its native density-amplitude coordinate under the published halo, mass-calibration and prior choices. "
+  },
+  {
+    "title": "std.cosmology.lss.des_3x2pt",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-lss-des-3x2pt",
+    "snippet": "Large-Scale Structure DES Collaboration, PRD 105, 023520 (2022), arXiv:2105. 13549; DES Y6, arXiv:2601. "
+  },
+  {
+    "title": "std.cosmology.lss.desi_dr1_full_shape",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-lss-desi-dr1-full-shape",
+    "snippet": "Large-Scale Structure Adame et al. , JCAP 09 (2025) 008, corrected arXiv:2411. "
+  },
+  {
+    "title": "std.cosmology.lss.desi_dr1_peculiar_velocities",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-lss-desi-dr1-peculiar-velocities",
+    "snippet": "Large-Scale Structure Turner et al. , arXiv:2512. "
+  },
+  {
+    "title": "std.cosmology.lss.desi_dr2_bao",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-lss-desi-dr2-bao",
+    "snippet": "Large-Scale Structure DESI DR2 compressed BAO, covariance and the free-ruler scaling claim. "
+  },
+  {
+    "title": "std.cosmology.lss.eboss_dr16_elg",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-lss-eboss-dr16-elg",
+    "snippet": "Large-Scale Structure Alam et al. , Phys. "
+  },
+  {
+    "title": "std.cosmology.lss.eboss_dr16_lya",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-lss-eboss-dr16-lya",
+    "snippet": "Large-Scale Structure du Mas des Bourboux et al. , ApJ 901, 153 (2020), arXiv:2007. "
+  },
+  {
+    "title": "std.cosmology.lss.eboss_dr16_qso",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-lss-eboss-dr16-qso",
+    "snippet": "Large-Scale Structure Alam et al. , Phys. "
+  },
+  {
+    "title": "std.cosmology.lss.erass1_clusters",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-lss-erass1-clusters",
+    "snippet": "Large-Scale Structure Ghirardini et al. , A&A 689, A298 (2024), doi:10. "
+  },
+  {
+    "title": "std.cosmology.lss.growth",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-lss-growth",
+    "snippet": "Large-Scale Structure The eBOSS DR16 LRG consensus on transverse distance, radial distance and the growth rate, with their joint covariance. "
+  },
+  {
+    "title": "std.cosmology.lss.hsc_y3",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-lss-hsc-y3",
+    "snippet": "Large-Scale Structure Dalal et al. , PRD 108, 123519 (2023), arXiv:2304. "
+  },
+  {
+    "title": "std.cosmology.lss.kids_1000",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-lss-kids-1000",
+    "snippet": "Large-Scale Structure Asgari et al. , A&A 645, A104 (2021), doi:10. "
+  },
+  {
+    "title": "std.cosmology.lss.lensing",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-lss-lensing",
+    "snippet": "Large-Scale Structure ACT CMB lensing and DES cosmic shear amplitude summaries, with conditioning and BAO lineage. "
+  },
+  {
+    "title": "std.cosmology.lss.mantz_fgas",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-lss-mantz-fgas",
+    "snippet": "Large-Scale Structure Mantz et al. , MNRAS 510, 131 (2022), doi:10. "
+  },
+  {
+    "title": "std.cosmology.lss.peculiar_velocities",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-lss-peculiar-velocities",
+    "snippet": "Large-Scale Structure Said et al. , MNRAS 497, 1275 (2020), doi:10. "
+  },
+  {
+    "title": "std.cosmology.lss.planck_sz_clusters",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-lss-planck-sz-clusters",
+    "snippet": "Large-Scale Structure Planck Collaboration XXIV, A&A 594, A24 (2016), doi:10. 1051/0004-6361/201525833. "
+  },
+  {
+    "title": "std.cosmology.lss.sdss_mgs",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-lss-sdss-mgs",
+    "snippet": "Large-Scale Structure Ross et al. , MNRAS 449, 835 (2015), doi:10. "
+  },
+  {
+    "title": "std.cosmology.lss.sixdf_2011_bao",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-lss-sixdf-2011-bao",
+    "snippet": "Large-Scale Structure 6dFGS isotropic BAO at redshift 0.106, with its Eisenstein–Hu ruler conversion and local likelihood range. "
+  },
+  {
+    "title": "std.cosmology.lss.spt_clusters",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-lss-spt-clusters",
+    "snippet": "Large-Scale Structure Bocquet et al. , ApJ 878, 55 (2019), doi:10. "
+  },
+  {
+    "title": "std.cosmology.particle_cosmo",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-particle-cosmo",
+    "snippet": "Cosmology Muon anomaly, helium, free radiation, ruler, deuterium and CCFR trident production. std.cosmology.particle_cosmo"
+  },
+  {
+    "title": "std.cosmology.propagation",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-propagation",
+    "snippet": "Cosmology Etherington distance duality and the measured tilt. "
+  },
+  {
+    "title": "std.cosmology.recombination",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-recombination",
+    "snippet": "Cosmology Baryon–photon ratio, plasma sound speed, and a certified integral for the drag horizon in scale factor. "
+  },
+  {
+    "title": "std.cosmology.reionization.hera_phase1",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-reionization-hera-phase1",
+    "snippet": "Reionization HERA Phase I limits at redshifts 7.9 and 10.4 on window-projected 21 cm fluctuation power. "
+  },
+  {
+    "title": "std.cosmology.same_host",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-same-host",
+    "snippet": "Cosmology Cepheid and TRGB differences in ten paired hosts. std.cosmology.same_host"
+  },
+  {
+    "title": "std.cosmology.sirens",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-sirens",
+    "snippet": "Cosmology GW170817 host recession and flow constraints on the product of distance and Hubble constant, with the strain likelihood open. std.cosmology.sirens"
+  },
+  {
+    "title": "std.cosmology.time_delays",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-time-delays",
+    "snippet": "Cosmology B1608+656 and HE0435−1223 lens distances with a shared expansion history and fixed calibration prescriptions. std.cosmology.time_delays"
+  },
+  {
+    "title": "std.cosmology.time_delays.b1608_656",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-time-delays-b1608-656",
+    "snippet": "Strong-Lensing Time Delays B1608+656 single-lens time-delay distance likelihood with its density prefactor and sightline calibration. "
+  },
+  {
+    "title": "std.cosmology.time_delays.he0435_1223",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-time-delays-he0435-1223",
+    "snippet": "Strong-Lensing Time Delays HE0435−1223 effective distance posterior used as a time-delay likelihood under its lens and background assumptions. "
+  },
+  {
+    "title": "std.cosmology.time_delays.tdcosmo_2025",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-time-delays-tdcosmo-2025",
+    "snippet": "Strong-Lensing Time Delays TDCOSMO Collaboration (2025), arXiv:2506. 03023v4, Eqs. "
+  },
+  {
+    "title": "Astronomy & Astrophysics",
+    "chapter": "Standard Library",
+    "section": "Standard Library",
+    "href": "/docs/std/astronomy",
+    "snippet": "std.astronomy Distance ladder anchors, Cepheids, TRGB, Type Ia supernovae, standard sirens, stars, and photometry."
+  },
+  {
+    "title": "std.astronomy.galaxies.rotation",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-galaxies-rotation",
+    "snippet": "Galaxies Line-of-sight and in-plane speeds, disk projection, radius rescaling and baryonic force contributions. "
+  },
+  {
+    "title": "std.astronomy.galaxies.sparc",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-galaxies-sparc",
+    "snippet": "Galaxies SPARC rotation curves for UGC 6930 and UGC 7577 and the published flat-speed selection. "
+  },
+  {
+    "title": "std.astronomy.galaxies.stellar_mass_function",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-galaxies-stellar-mass-function",
+    "snippet": "Galaxies Stellar mass-function density per natural logarithm and per decade of mass. "
+  },
+  {
+    "title": "std.astronomy.galaxies.zfourge_2014",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-galaxies-zfourge-2014",
+    "snippet": "Galaxies Fourteen total-population stellar mass bins at 0.20 < z < 0.50 with a fixed Galacticus halo-occupation covariance. "
+  },
+  {
+    "title": "std.astronomy.ladder.cepheids",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-ladder-cepheids",
+    "snippet": "Distance Ladder Near-infrared Wesenheit period–luminosity–metallicity relation and conditioned Magellanic Cloud period and iron-abundance slopes. "
+  },
+  {
+    "title": "std.astronomy.ladder.h0dn",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-ladder-h0dn",
+    "snippet": "Distance Ladder H0DN V00 projected local distance scale. "
+  },
+  {
+    "title": "std.astronomy.ladder.megamaser_2020",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-ladder-megamaser-2020",
+    "snippet": "Distance Ladder Pesce et al. (2020), ApJL 891 L1, doi:10. "
+  },
+  {
+    "title": "std.astronomy.ladder.mw_parallax",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-ladder-mw-parallax",
+    "snippet": "Distance Ladder Milky Way Cepheid parallaxes and photometry, a residual Gaia zero-point model and shared fit lineage. "
+  },
+  {
+    "title": "std.astronomy.ladder.overlap",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-ladder-overlap",
+    "snippet": "Distance Ladder TRGB-based supernova calibrations from Anand et al., host-covariance sensitivity and shared SH0ES events. "
+  },
+  {
+    "title": "std.astronomy.ladder.parallax",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-ladder-parallax",
+    "snippet": "Distance Ladder NGC 4258 and LMC geometric anchors with shared systematic uncertainty scales, plus angular parallax and distance modulus functions. "
+  },
+  {
+    "title": "std.astronomy.ladder.same_host",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-ladder-same-host",
+    "snippet": "Distance Ladder Matched stellar-indicator host distances. "
+  },
+  {
+    "title": "std.astronomy.ladder.trgb",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-ladder-trgb",
+    "snippet": "Distance Ladder NGC 4258 outer-halo blue TRGB calibration and uncertainty propagation from the maser distance. "
+  },
+  {
+    "title": "std.astronomy.photometry",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-photometry",
+    "snippet": "Astronomy Rest-frame B-band peak magnitude, photon-counting flux conversions and ST, AB and Vega magnitudes. "
+  },
+  {
+    "title": "std.astronomy.photometry.bolometry",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-photometry-bolometry",
+    "snippet": "Photometry IAU bolometric magnitude zero points and conversions from luminosity and irradiance. "
+  },
+  {
+    "title": "std.astronomy.photometry.differential",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-photometry-differential",
+    "snippet": "Photometry Same-exposure magnitude differences and cancellation of an additive photometric zero point. "
+  },
+  {
+    "title": "std.astronomy.photometry.ogle_q2237",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-photometry-ogle-q2237",
+    "snippet": "Photometry Six OGLE Huchra’s Lens observations and the contrast between two image light curves. "
+  },
+  {
+    "title": "std.astronomy.photometry.wfc3_f814w",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-photometry-wfc3-f814w",
+    "snippet": "Photometry HST WFC3/UVIS F814W inverse sensitivities and transfer between detector chip calibrations. "
+  },
+  {
+    "title": "std.astronomy.sirens.dark_sirens",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-sirens-dark-sirens",
+    "snippet": "Standard Sirens LVK GWTC-5. 0 cosmology, LIGO-P2600018-v14, Eqs. "
+  },
+  {
+    "title": "std.astronomy.sirens.gw170817",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-sirens-gw170817",
+    "snippet": "Standard Sirens GW170817 host velocities, fixed-sky distance and prior-conditioned Hubble constant and inclination summaries. "
+  },
+  {
+    "title": "std.astronomy.sirens.gw170817_fig4_knots",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-sirens-gw170817-fig4-knots",
+    "snippet": "Standard Sirens Native Figure 4 knots from LIGO-P1800061-v11 (distance-major order). Generated by examples/astronomy/extract_gw170817_fig4. "
+  },
+  {
+    "title": "std.astronomy.sirens.gw170817_joint",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-sirens-gw170817-joint",
+    "snippet": "Standard Sirens Abbott et al. , Phys. "
+  },
+  {
+    "title": "std.astronomy.stars.helioseismology",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-stars-helioseismology",
+    "snippet": "Stars & Clusters BiSON p-mode spacing curvature from activity-corrected and solar-minimum frequency summaries. "
+  },
+  {
+    "title": "std.astronomy.stars.ngc6397",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-stars-ngc6397",
+    "snippet": "Stars & Clusters NGC 6397 white-dwarf cooling-sequence age, progenitor lifetime and time elapsed since cluster formation. "
+  },
+  {
+    "title": "std.astronomy.stars.solar_cno",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-stars-solar-cno",
+    "snippet": "Stars & Clusters Borexino CNO rate profile and model-conditioned photospheric carbon-plus-nitrogen abundance. "
+  },
+  {
+    "title": "std.astronomy.stars.stellar_population_ages",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-stars-stellar-population-ages",
+    "snippet": "Stars & Clusters Glazebrook et al. (2024), Nature 628, 277–281, https://arxiv. "
+  },
+  {
+    "title": "std.astronomy.stars.subgiant_isochrones",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-stars-subgiant-isochrones",
+    "snippet": "Stars & Clusters Bond et al. (2013), ApJL 765 L12, https://arxiv. "
+  },
+  {
+    "title": "std.astronomy.stars.wd_cooling_47tuc",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-stars-wd-cooling-47tuc",
+    "snippet": "Stars & Clusters Salaris et al. (2025), https://arxiv. "
+  },
+  {
+    "title": "std.astronomy.supernovae",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-supernovae",
+    "snippet": "Astronomy Type Ia magnitude, luminosity distance and intercept functions. "
+  },
+  {
+    "title": "std.astronomy.supernovae.des_dovekie",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-supernovae-des-dovekie",
+    "snippet": "Supernovae DES-Dovekie survey-separated magnitude compression. "
+  },
+  {
+    "title": "std.astronomy.supernovae.drift_and_scaling",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-supernovae-drift-and-scaling",
+    "snippet": "Supernovae Standard library module std.astronomy.supernovae.drift_and_scaling. "
+  },
+  {
+    "title": "std.astronomy.supernovae.host_environment",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-supernovae-host-environment",
+    "snippet": "Supernovae Rigault et al. (2020), A&A 644, A176, doi:10. "
+  },
+  {
+    "title": "std.astronomy.supernovae.ia_rates_dtd",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-supernovae-ia-rates-dtd",
+    "snippet": "Supernovae Standard library module std.astronomy.supernovae.ia_rates_dtd. "
+  },
+  {
+    "title": "std.astronomy.supernovae.jla",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-supernovae-jla",
+    "snippet": "Supernovae JLA high-minus-low host-mass step with explicit standardization and shared supernovae across compilations. "
+  },
+  {
+    "title": "std.astronomy.supernovae.pantheon_plus",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-supernovae-pantheon-plus",
+    "snippet": "Supernovae Cepheid-calibrated absolute magnitude and retained 20-bin Pantheon+ diagram with their cross-covariance. "
+  },
+  {
+    "title": "std.astronomy.supernovae.ptf_rates",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-supernovae-ptf-rates",
+    "snippet": "Supernovae PTF volumetric core-collapse and hydrogen-poor superluminous supernova rates, shared survey efficiency and distance-scale convention. "
+  },
+  {
+    "title": "std.astronomy.supernovae.shoes_2022",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-supernovae-shoes-2022",
+    "snippet": "Supernovae SH0ES 2022 calibrator magnitude, Hubble-flow intercept and local Hubble constant with shared fit lineage. "
+  },
+  {
+    "title": "std.astronomy.supernovae.slsne",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-supernovae-slsne",
+    "snippet": "Supernovae SLSN-I rest-frame 400 nm peak–decline fit with separate coefficient intervals and photometry requirements. "
+  },
+  {
+    "title": "std.astronomy.supernovae.tripp_standardization",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-supernovae-tripp-standardization",
+    "snippet": "Supernovae Phillips (1993), ApJ 413, L105; Tripp (1998), A&A 331, 815, §2. The SALT stretch coordinate replaces the historical B-band decline rate. "
+  },
+  {
+    "title": "Gravity, Orbits & Geophysics",
+    "chapter": "Standard Library",
+    "section": "Standard Library",
+    "href": "/docs/std/gravity",
+    "snippet": "std.gravity · std.orbital Strong- and weak-field gravity, pulsar timing, screened fifth forces, binary orbits, and Earth models."
+  },
+  {
+    "title": "std.geophysics.clock_levelling",
+    "chapter": "Gravity & Orbits",
+    "section": "Standard Library · Gravity & Orbits",
+    "href": "/docs/std/gravity#std-geophysics-clock-levelling",
+    "snippet": "Geophysics Skytree height and gravity survey, terrestrial geopotential redshift and strontium clock comparisons. "
+  },
+  {
+    "title": "std.geophysics.earth_energy_budget",
+    "chapter": "Gravity & Orbits",
+    "section": "Standard Library · Gravity & Orbits",
+    "href": "/docs/std/gravity#std-geophysics-earth-energy-budget",
+    "snippet": "Geophysics Earth-system heat uptake and matched CERES radiation and ocean heat-content trends. "
+  },
+  {
+    "title": "std.geophysics.earth_inertia",
+    "chapter": "Gravity & Orbits",
+    "section": "Standard Library · Gravity & Orbits",
+    "href": "/docs/std/gravity#std-geophysics-earth-inertia",
+    "snippet": "Geophysics PREM density integrals for Earth’s mass and inertia, with geodetic and orbital reference summaries. "
+  },
+  {
+    "title": "std.geophysics.geoneutrinos",
+    "chapter": "Gravity & Orbits",
+    "section": "Standard Library · Gravity & Orbits",
+    "href": "/docs/std/gravity#std-geophysics-geoneutrinos",
+    "snippet": "Geophysics KamLAND prompt-energy data, KamLAND and Borexino fit summaries, and radiogenic heat under a mantle model. "
+  },
+  {
+    "title": "std.geophysics.normal_gravity",
+    "chapter": "Gravity & Orbits",
+    "section": "Standard Library · Gravity & Orbits",
+    "href": "/docs/std/gravity#std-geophysics-normal-gravity",
+    "snippet": "Geophysics WGS 84 normal gravity on the rotating reference ellipsoid. "
+  },
+  {
+    "title": "std.geophysics.seismic_elasticity",
+    "chapter": "Gravity & Orbits",
+    "section": "Standard Library · Gravity & Orbits",
+    "href": "/docs/std/gravity#std-geophysics-seismic-elasticity",
+    "snippet": "Geophysics PREM middle lower-mantle profiles and isotropic elastic wave-speed relations. "
+  },
+  {
+    "title": "std.gravity",
+    "chapter": "Gravity & Orbits",
+    "section": "Standard Library · Gravity & Orbits",
+    "href": "/docs/std/gravity#std-gravity",
+    "snippet": "General Cassini and MESSENGER PPN inferences, Brans–Dicke rules, and scopes std.gravity.cassini and std.gravity.solar_and_cosmo. std.gravity.solar_and_cosmo std.gravity.cassini"
+  },
+  {
+    "title": "std.gravity.antimatter",
+    "chapter": "Gravity & Orbits",
+    "section": "Standard Library · Gravity & Orbits",
+    "href": "/docs/std/gravity#std-gravity-antimatter",
+    "snippet": "Gravity BASE antiproton charge-to-mass and solar clock constraints, alongside the ALPHA-g antihydrogen acceleration summary. "
+  },
+  {
+    "title": "std.gravity.gw_propagation",
+    "chapter": "Gravity & Orbits",
+    "section": "Standard Library · Gravity & Orbits",
+    "href": "/docs/std/gravity#std-gravity-gw-propagation",
+    "snippet": "Gravity GW170817 and GRB 170817A. Abbott et al. std.gravity.gw_propagation"
+  },
+  {
+    "title": "std.gravity.gw_speed",
+    "chapter": "Gravity & Orbits",
+    "section": "Standard Library · Gravity & Orbits",
+    "href": "/docs/std/gravity#std-gravity-gw-speed",
+    "snippet": "Gravity Bellini & Sawicki (2014), JCAP 07 050, arXiv:1404. 3713, Eq. "
+  },
+  {
+    "title": "std.gravity.gw_strong_field",
+    "chapter": "Gravity & Orbits",
+    "section": "Standard Library · Gravity & Orbits",
+    "href": "/docs/std/gravity#std-gravity-gw-strong-field",
+    "snippet": "Gravity Standard library module std.gravity.gw_strong_field. std.gravity.gw_strong_field"
+  },
+  {
+    "title": "std.gravity.horizon_scale",
+    "chapter": "Gravity & Orbits",
+    "section": "Standard Library · Gravity & Orbits",
+    "href": "/docs/std/gravity#std-gravity-horizon-scale",
+    "snippet": "Gravity Sagittarius A* emission ring and shadow summaries with VLTI and Keck orbital conditioning. "
+  },
+  {
+    "title": "std.gravity.llr",
+    "chapter": "Gravity & Orbits",
+    "section": "Standard Library · Gravity & Orbits",
+    "href": "/docs/std/gravity#std-gravity-llr",
+    "snippet": "Gravity Biskupek, Müller & Torre, Universe 7, 34 (2021), doi:10. 3390/universe7020034. "
+  },
+  {
+    "title": "std.gravity.lunar_ranging",
+    "chapter": "Gravity & Orbits",
+    "section": "Standard Library · Gravity & Orbits",
+    "href": "/docs/std/gravity#std-gravity-lunar-ranging",
+    "snippet": "Gravity Standard library module std.gravity.lunar_ranging. std.gravity.lunar_ranging"
+  },
+  {
+    "title": "std.gravity.mass_sheet",
+    "chapter": "Gravity & Orbits",
+    "section": "Standard Library · Gravity & Orbits",
+    "href": "/docs/std/gravity#std-gravity-mass-sheet",
+    "snippet": "Gravity Single-plane lensing and the mass-sheet transformation of image shapes and magnifications. "
+  },
+  {
+    "title": "std.gravity.microscope",
+    "chapter": "Gravity & Orbits",
+    "section": "Standard Library · Gravity & Orbits",
+    "href": "/docs/std/gravity#std-gravity-microscope",
+    "snippet": "Gravity Final MICROSCOPE Ti/Pt Eötvös ratio with its statistical error and an explicit residual systematic envelope. "
+  },
+  {
+    "title": "std.gravity.pulsar_dipole_drift",
+    "chapter": "Gravity & Orbits",
+    "section": "Standard Library · Gravity & Orbits",
+    "href": "/docs/std/gravity#std-gravity-pulsar-dipole-drift",
+    "snippet": "Gravity Zhu et al. , MNRAS 482, 3249 (2019), doi:10. std.gravity.pulsar_dipole_drift"
+  },
+  {
+    "title": "std.gravity.roles",
+    "chapter": "Gravity & Orbits",
+    "section": "Standard Library · Gravity & Orbits",
+    "href": "/docs/std/gravity#std-gravity-roles",
+    "snippet": "Gravity gravity.ppn_gamma_minus_one and gravity.yukawa_range_limit_unit_strength: um. "
+  },
+  {
+    "title": "std.gravity.screened_fifth_force",
+    "chapter": "Gravity & Orbits",
+    "section": "Standard Library · Gravity & Orbits",
+    "href": "/docs/std/gravity#std-gravity-screened-fifth-force",
+    "snippet": "Gravity Standard library module std.gravity.screened_fifth_force. std.gravity.screened_fifth_force"
+  },
+  {
+    "title": "std.gravity.weak_field",
+    "chapter": "Gravity & Orbits",
+    "section": "Standard Library · Gravity & Orbits",
+    "href": "/docs/std/gravity#std-gravity-weak-field",
+    "snippet": "Gravity Weak-field clock redshift and the combined Galileo hydrogen-maser fit. "
+  },
+  {
+    "title": "std.orbital",
+    "chapter": "Gravity & Orbits",
+    "section": "Standard Library · Gravity & Orbits",
+    "href": "/docs/std/gravity#std-orbital",
+    "snippet": "General Keplerian sidereal-year check, Mercury perihelion advance and PSR B1913+16 orbital decay with a bounded Galactic correction. "
+  },
+  {
+    "title": "std.orbital.binary_motion",
+    "chapter": "Gravity & Orbits",
+    "section": "Standard Library · Gravity & Orbits",
+    "href": "/docs/std/gravity#std-orbital-binary-motion",
+    "snippet": "Orbital Mass ratio from the two velocity semi-amplitudes of a double-lined spectroscopic binary. "
+  },
+  {
+    "title": "std.orbital.pulsar_j0737_3039",
+    "chapter": "Gravity & Orbits",
+    "section": "Standard Library · Gravity & Orbits",
+    "href": "/docs/std/gravity#std-orbital-pulsar-j0737-3039",
+    "snippet": "Orbital Double Pulsar orbital decay, external acceleration corrections and intrinsic timing inference. "
+  },
+  {
+    "title": "std.orbital.pulsar_timing",
+    "chapter": "Gravity & Orbits",
+    "section": "Standard Library · Gravity & Orbits",
+    "href": "/docs/std/gravity#std-orbital-pulsar-timing",
+    "snippet": "Orbital Secular binary-pulsar timing, apparent proper-motion decay and Galactic acceleration corrections. "
+  },
+  {
+    "title": "std.relativity",
+    "chapter": "Gravity & Orbits",
+    "section": "Standard Library · Gravity & Orbits",
+    "href": "/docs/std/gravity#std-relativity",
+    "snippet": "General grb.lag_high_minus_low: s, the high-minus-low photon arrival lag role, plus a photon–GW propagation rule and the GW170817 / GRB 170817A geocentric timing record. "
+  },
+  {
+    "title": "Particle, Nuclear & Astroparticle",
+    "chapter": "Standard Library",
+    "section": "Standard Library",
+    "href": "/docs/std/particle",
+    "snippet": "std.particle · std.nuclear Electroweak, leptons, dark matter, reactor & solar neutrinos, nuclear rates, and collider bounds."
+  },
+  {
+    "title": "std.astroparticle.cosmic_electrons.calet_2018",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-astroparticle-cosmic-electrons-calet-2018",
+    "snippet": "Cosmic Electrons CALET electron-plus-positron flux near 1.4 TeV in bins matched to DAMPE. "
+  },
+  {
+    "title": "std.astroparticle.cosmic_electrons.dampe_2017",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-astroparticle-cosmic-electrons-dampe-2017",
+    "snippet": "Cosmic Electrons The 38-bin DAMPE electron-plus-positron spectrum with separate statistical and systematic uncertainties. "
+  },
+  {
+    "title": "std.astroparticle.cosmic_electrons.dampe_shape",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-astroparticle-cosmic-electrons-dampe-shape",
+    "snippet": "Cosmic Electrons Tests of unbroken power laws under pointwise DAMPE flux excursions. "
+  },
+  {
+    "title": "std.astroparticle.dark_matter_recoil",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-astroparticle-dark-matter-recoil",
+    "snippet": "Astroparticle LZ and XENONnT spin-independent WIMP scattering upper limits with their halo and interaction assumptions. "
+  },
+  {
+    "title": "std.astroparticle.dm.dwarf_dynamics",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-astroparticle-dm-dwarf-dynamics",
+    "snippet": "Dark Matter Oh et al. , AJ 149, 180 (2015), doi:10. "
+  },
+  {
+    "title": "std.astroparticle.dm.electron_absorption",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-astroparticle-dm-electron-absorption",
+    "snippet": "Dark Matter LZ, PRL 137, 101803 (2026), doi:10. 1103/wnxl-yf95, Fig. std.astroparticle.dm.electron_absorption.hidden_photon_precision"
+  },
+  {
+    "title": "std.astroparticle.dm.indirect",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-astroparticle-dm-indirect",
+    "snippet": "Dark Matter Fermi-LAT six-year combined 95% upper limits on dark matter annihilation into bottom-quark pairs in 15 dwarf galaxies, at 11 fixed particle masses. "
+  },
+  {
+    "title": "std.astroparticle.dm.lya_forest",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-astroparticle-dm-lya-forest",
+    "snippet": "Dark Matter Iršič et al. , Phys. std.astroparticle.dm.lya_forest.thermal_structure"
+  },
+  {
+    "title": "std.astroparticle.dm.thermal_links",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-astroparticle-dm-thermal-links",
+    "snippet": "Dark Matter Standard library module std.astroparticle.dm.thermal_links. "
+  },
+  {
+    "title": "std.astroparticle.heavy_ion_flow",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-astroparticle-heavy-ion-flow",
+    "snippet": "Astroparticle ALICE Xe–Xe and Pb–Pb elliptic-flow summaries and the sign of the four-particle cumulant. "
+  },
+  {
+    "title": "std.astroparticle.heavy_ion_flow.ratio",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-astroparticle-heavy-ion-flow-ratio",
+    "snippet": "Heavy Ion Flow Published Xe–Xe/Pb–Pb four-particle elliptic-flow ratios by matched centrality. "
+  },
+  {
+    "title": "std.astroparticle.high_energy_photons.hess_crab_2024",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-astroparticle-high-energy-photons-hess-crab-2024",
+    "snippet": "High Energy Photons The H.E.S.S. CT5 mono Crab Nebula spectrum with its statistical errors. "
+  },
+  {
+    "title": "std.astroparticle.neutron_star_matter",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-astroparticle-neutron-star-matter",
+    "snippet": "Astroparticle J0740+6620 timing and X-ray radius summaries and mass–radius sequences for rotating dense matter. "
+  },
+  {
+    "title": "std.astroparticle.sno_three_phase",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-astroparticle-sno-three-phase",
+    "snippet": "Astroparticle Statistical summary of the combined SNO survival and day–night fit, which reuses the salt-phase events. "
+  },
+  {
+    "title": "std.astroparticle.solar_neutrinos",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-astroparticle-solar-neutrinos",
+    "snippet": "Astroparticle SNO salt-phase CC, NC and ES fluxes with statistical covariance and boron-8 flavour response rules. "
+  },
+  {
+    "title": "std.astroparticle.thermal_relics",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-astroparticle-thermal-relics",
+    "snippet": "Astroparticle Thermal relic contribution to effective radiation density and the std.astroparticle.light_relics scope for LEP and Planck summaries. std.astroparticle.light_relics"
+  },
+  {
+    "title": "std.astroparticle.ultrahigh_energy_neutrinos",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-astroparticle-ultrahigh-energy-neutrinos",
+    "snippet": "Astroparticle KM3NeT, IceCube and Auger selected counts and detector exposures for a diffuse spectrum. "
+  },
+  {
+    "title": "std.gauge",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-gauge",
+    "snippet": "General Standard Model Weyl charges, anomaly checks and the CDF, ATLAS and CMS W-mass comparison. "
+  },
+  {
+    "title": "std.leptons",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-leptons",
+    "snippet": "General Muon g-2 world average, WP20 and WP25 Standard Model predictions and residuals, pure vector one-loop function delta_a_mu_vector(g, m_med) and std.leptons.wp20. std.leptons.wp20"
+  },
+  {
+    "title": "std.neutrino.extended_cosmology",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-neutrino-extended-cosmology",
+    "snippet": "Neutrino Standard library module std.neutrino.extended_cosmology. std.neutrino.extended_cosmology.normal std.neutrino.extended_cosmology.inverted"
+  },
+  {
+    "title": "std.neutrino.majorana_mass",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-neutrino-majorana-mass",
+    "snippet": "Neutrino Effective Majorana mass, KamLAND-Zen and GERDA half-life limits, and paired nuclear matrix elements. "
+  },
+  {
+    "title": "std.neutrino.mass_ordering",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-neutrino-mass-ordering",
+    "snippet": "Neutrino NuFIT mass splittings and DESI mass-sum limits, with mass relations for oscillations, beta decay and cosmology. "
+  },
+  {
+    "title": "std.neutrino.oscillations",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-neutrino-oscillations",
+    "snippet": "Neutrino JUNO Collaboration, arXiv:2511. 14593v1 (CC BY 4. "
+  },
+  {
+    "title": "std.nuclear.capture_combination",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-nuclear-capture-combination",
+    "snippet": "Nuclear Daya Bay neutron-capture combination using the shared covariance of the hydrogen and gadolinium results. "
+  },
+  {
+    "title": "std.nuclear.coherent_limit",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-nuclear-coherent-limit",
+    "snippet": "Nuclear CONUS Runs 1–2 coherent-scattering count limit and rate normalization. "
+  },
+  {
+    "title": "std.nuclear.coherent_signal",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-nuclear-coherent-signal",
+    "snippet": "Nuclear CONUS+ Run 1 detector exposures and the reported joint coherent-scattering yield and uncertainty. "
+  },
+  {
+    "title": "std.nuclear.daya_bay",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-nuclear-daya-bay",
+    "snippet": "Nuclear First six-detector Daya Bay reactor sample and its far-to-near rate comparison. "
+  },
+  {
+    "title": "std.nuclear.dosimetry",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-nuclear-dosimetry",
+    "snippet": "Nuclear BIPM comparison of the NPL and BIPM absorbed-dose-to-water standards for their 10 MV photon beams. "
+  },
+  {
+    "title": "std.nuclear.gamma_calibration",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-nuclear-gamma-calibration",
+    "snippet": "Nuclear Potassium-40 photon emission probability from the normalized decay branches. "
+  },
+  {
+    "title": "std.nuclear.gamma_energy",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-nuclear-gamma-energy",
+    "snippet": "Nuclear HPGe reference peaks and channel-to-energy calibration. "
+  },
+  {
+    "title": "std.nuclear.insulation_reference",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-nuclear-insulation-reference",
+    "snippet": "Nuclear NIST SRM 1450e fibrous glass thermal conductivity from guarded-hot-plate data and the certificate fit. "
+  },
+  {
+    "title": "std.nuclear.lifetime",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-nuclear-lifetime",
+    "snippet": "Nuclear Radioactive survival and activity relations, with two fluorine-18 half-life determinations. "
+  },
+  {
+    "title": "std.nuclear.oklo_sm149",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-nuclear-oklo-sm149",
+    "snippet": "Nuclear Standard library module std.nuclear.oklo_sm149. std.nuclear.oklo_sm149"
+  },
+  {
+    "title": "std.nuclear.reactor_off",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-nuclear-reactor-off",
+    "snippet": "Nuclear Double Chooz both-reactors-off candidate count and background summary. "
+  },
+  {
+    "title": "std.nuclear.reno",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-nuclear-reno",
+    "snippet": "Nuclear RENO 3800-day near and far candidate rates, backgrounds and rate-ratio summary. "
+  },
+  {
+    "title": "std.nuclear.residential_radon",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-nuclear-residential-radon",
+    "snippet": "Nuclear Health Canada home radon survey counts and exceedance summaries. "
+  },
+  {
+    "title": "std.nuclear.water_calorimetry",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-nuclear-water-calorimetry",
+    "snippet": "Nuclear Saturated-water enthalpy rise and midpoint heat capacity reconstructed from 31 calorimeter runs. "
+  },
+  {
+    "title": "std.nuclear.water_density",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-nuclear-water-density",
+    "snippet": "Nuclear Hydrostatic-weighing density data for liquid water, with relative dilatation and a shared absolute density scale. "
+  },
+  {
+    "title": "std.particle.beta_endpoint",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-particle-beta-endpoint",
+    "snippet": "Particle Three-active-neutrino endpoint mass relation and the published KATRIN KNM1–5 confidence set. "
+  },
+  {
+    "title": "std.particle.charm_cp",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-particle-charm-cp",
+    "snippet": "Particle Correlated direct CP asymmetry summaries for neutral charm decays to charged kaon and pion pairs. "
+  },
+  {
+    "title": "std.particle.higgs_rates",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-particle-higgs-rates",
+    "snippet": "Particle CMS Run 2 diphoton likelihood profile and signal strengths for effective Higgs loop couplings. "
+  },
+  {
+    "title": "std.particle.hvp_running",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-particle-hvp-running",
+    "snippet": "Particle Correlated projections of the same BESIII two-pion spectrum into muon g-2 and the running electromagnetic coupling. std.particle.hvp_running.checks"
+  },
+  {
+    "title": "std.particle.invisible_width",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-particle-invisible-width",
+    "snippet": "Particle Updated LEP invisible-width inference with lineage shared by the original line-shape analysis. "
+  },
+  {
+    "title": "std.particle.kaon_leptonic",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-particle-kaon-leptonic",
+    "snippet": "Particle Charged-kaon leptonic width ratio and the NA62 inferences in the stated radiative convention. "
+  },
+  {
+    "title": "std.particle.kloe_two_pion",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-particle-kloe-two-pion",
+    "snippet": "Particle The matched energy window of the combined KLOE two-pion spectrum and covariance for both dispersion integrals. std.particle.kloe_two_pion.checks"
+  },
+  {
+    "title": "std.particle.lepton_universality",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-particle-lepton-universality",
+    "snippet": "Particle Tree-level W branching ratio into tau and muon flavours, with conditioned ATLAS and CMS summaries. "
+  },
+  {
+    "title": "std.particle.muon_decay",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-particle-muon-decay",
+    "snippet": "Particle Michel spectrum shape, local vector-interaction predictions and TWIST results. "
+  },
+  {
+    "title": "std.particle.na64_mu",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-particle-na64-mu",
+    "snippet": "Particle Standard library module std.particle.na64_mu. std.particle.na64_mu.wp25 std.particle.na64_mu.wp20"
+  },
+  {
+    "title": "std.particle.neutral_b_phase",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-particle-neutral-b-phase",
+    "snippet": "Particle CMS and LHCb $B_s$ mixing–decay interference summaries with their published correlations. "
+  },
+  {
+    "title": "std.particle.neutrino_trident",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-particle-neutrino-trident",
+    "snippet": "Particle CCFR muonic trident cross section and a heavy-mediator contact prediction. "
+  },
+  {
+    "title": "std.particle.proton_weak_charge",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-particle-proton-weak-charge",
+    "snippet": "Particle Qweak elastic asymmetry and proton weak charge, plus the cesium sensitivity region for common quark couplings. "
+  },
+  {
+    "title": "std.particle.qcd_colour_factors",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-particle-qcd-colour-factors",
+    "snippet": "Particle Correlated OPAL colour-factor estimates and their SU(N) prediction. "
+  },
+  {
+    "title": "std.particle.top_helicity",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-particle-top-helicity",
+    "snippet": "Particle Joint W helicity fractions from top-quark decays and the leading-order prediction. "
+  },
+  {
+    "title": "std.particle.two_pion_spectrum",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-particle-two-pion-spectrum",
+    "snippet": "Particle BESIII bare two-pion spectrum, statistical covariance and projection to the leading-order hadronic vacuum-polarization term in muon g-2. "
+  },
+  {
+    "title": "std.particle.z_pole",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-particle-z-pole",
+    "snippet": "Particle Correlated LEP-I line-shape summary and light-neutrino invisible-width prediction. "
+  },
+  {
+    "title": "std.weak.ckm_row",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-weak-ckm-row",
+    "snippet": "Weak First-row CKM unitarity using kaon decay summaries, lattice inputs and superallowed beta decay. "
+  },
+  {
+    "title": "std.weak.neutron_beta",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-weak-neutron-beta",
+    "snippet": "Weak PERKEO III asymmetry and axial-vector ratio, plus the proton-tagged neutron continuum lifetime. "
+  },
+  {
+    "title": "std.weak.nuclear_form_factors",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-weak-nuclear-form-factors",
+    "snippet": "Weak PREX-II and CREX helicity asymmetries and weak form-factor summaries for lead-208 and calcium-48. "
+  },
+  {
+    "title": "std.weak.semileptonic",
+    "chapter": "Particle & Nuclear",
+    "section": "Standard Library · Particle & Nuclear",
+    "href": "/docs/std/particle#std-weak-semileptonic",
+    "snippet": "Weak Superallowed Fermi normalization and the relation between neutron beta lifetime, axial coupling and the vector-current strength. "
+  },
+  {
+    "title": "Atomic, Molecular & Quantum",
+    "chapter": "Standard Library",
+    "section": "Standard Library",
+    "href": "/docs/std/atomic",
+    "snippet": "std.atomic · std.quantum Spectroscopy, clocks, hydrogenic shifts, Bell tests, optics, and precision molecular measurements."
+  },
+  {
+    "title": "std.atomic",
+    "chapter": "Atomic & Quantum",
+    "section": "Standard Library · Atomic & Quantum",
+    "href": "/docs/std/atomic#std-atomic",
+    "snippet": "General Hydrogen Lamb interval role; fine-structure constant records, their consistency checks and the std.atomic.alpha_variation scope. std.atomic.alpha_variation"
+  },
+  {
+    "title": "std.atomic.absorbers",
+    "chapter": "Atomic & Quantum",
+    "section": "Standard Library · Atomic & Quantum",
+    "href": "/docs/std/atomic#std-atomic-absorbers",
+    "snippet": "Atomic Fractional change in the proton-to-electron mass ratio between one absorber and today's laboratory. "
+  },
+  {
+    "title": "std.atomic.clock_drifts",
+    "chapter": "Atomic & Quantum",
+    "section": "Standard Library · Atomic & Quantum",
+    "href": "/docs/std/atomic#std-atomic-clock-drifts",
+    "snippet": "Atomic Lange et al. , Phys. "
+  },
+  {
+    "title": "std.atomic.electron_moment",
+    "chapter": "Atomic & Quantum",
+    "section": "Standard Library · Atomic & Quantum",
+    "href": "/docs/std/atomic#std-atomic-electron-moment",
+    "snippet": "Atomic Measured electron anomaly, QED predictions from caesium and rubidium recoil, and shared lineage with the electron-anomaly inference of $\\alpha$. "
+  },
+  {
+    "title": "std.atomic.hydrogen_radius_network",
+    "chapter": "Atomic & Quantum",
+    "section": "Standard Library · Atomic & Quantum",
+    "href": "/docs/std/atomic#std-atomic-hydrogen-radius-network",
+    "snippet": "Atomic Electronic hydrogen frequency and radius summaries, with a common radius and Rydberg-constant model. "
+  },
+  {
+    "title": "std.atomic.hydrogenic_scalar",
+    "chapter": "Atomic & Quantum",
+    "section": "Standard Library · Atomic & Quantum",
+    "href": "/docs/std/atomic#std-atomic-hydrogenic-scalar",
+    "snippet": "Atomic Standard library module std.atomic.hydrogenic_scalar. std.atomic.hydrogenic_scalar.transitions std.atomic.hydrogenic_scalar.rydberg_free_transitions"
+  },
+  {
+    "title": "std.atomic.mu_variation",
+    "chapter": "Atomic & Quantum",
+    "section": "Standard Library · Atomic & Quantum",
+    "href": "/docs/std/atomic#std-atomic-mu-variation",
+    "snippet": "Atomic The absorber shift and the laboratory slope probe different epochs in a proposed mass history. std.atomic.mu_variation"
+  },
+  {
+    "title": "std.atomic.muonic_hydrogen",
+    "chapter": "Atomic & Quantum",
+    "section": "Standard Library · Atomic & Quantum",
+    "href": "/docs/std/atomic#std-atomic-muonic-hydrogen",
+    "snippet": "Atomic Muonic hydrogen singlet and triplet lines, Lamb and hyperfine intervals, and conditioned proton radii. "
+  },
+  {
+    "title": "std.atomic.optical_clocks",
+    "chapter": "Atomic & Quantum",
+    "section": "Standard Library · Atomic & Quantum",
+    "href": "/docs/std/atomic#std-atomic-optical-clocks",
+    "snippet": "Atomic The 2025 BACON Al⁺, Yb and Sr frequency-ratio summary, joint covariance and ratio closure rule. "
+  },
+  {
+    "title": "std.atomic.positronium",
+    "chapter": "Atomic & Quantum",
+    "section": "Standard Library · Atomic & Quantum",
+    "href": "/docs/std/atomic#std-atomic-positronium",
+    "snippet": "Atomic Triplet positronium optical and microwave intervals and bound-state QED predictions. "
+  },
+  {
+    "title": "std.atomic.proton_radius",
+    "chapter": "Atomic & Quantum",
+    "section": "Standard Library · Atomic & Quantum",
+    "href": "/docs/std/atomic#std-atomic-proton-radius",
+    "snippet": "Atomic The 2010 muonic hydrogen transition and proton radius, plus the PRad electron-scattering radius. "
+  },
+  {
+    "title": "std.atomic.spectroscopy",
+    "chapter": "Atomic & Quantum",
+    "section": "Standard Library · Atomic & Quantum",
+    "href": "/docs/std/atomic#std-atomic-spectroscopy",
+    "snippet": "Atomic Hydrogen 4P fine and hyperfine splitting, with a comparison to the resolved F=1 interval. "
+  },
+  {
+    "title": "std.molecular.co_rotation",
+    "chapter": "Atomic & Quantum",
+    "section": "Standard Library · Atomic & Quantum",
+    "href": "/docs/std/atomic#std-molecular-co-rotation",
+    "snippet": "Molecular Six carbon monoxide rotational frequencies, with rigid-rotor and centrifugal-distortion predictions. "
+  },
+  {
+    "title": "std.molecular.electron_dipole",
+    "chapter": "Atomic & Quantum",
+    "section": "Standard Library · Atomic & Quantum",
+    "href": "/docs/std/atomic#std-molecular-electron-dipole",
+    "snippet": "Molecular ThO and HfF⁺ reversal channels and their electron dipole and scalar-coupling responses. "
+  },
+  {
+    "title": "std.optics.fresnel",
+    "chapter": "Atomic & Quantum",
+    "section": "Standard Library · Atomic & Quantum",
+    "href": "/docs/std/atomic#std-optics-fresnel",
+    "snippet": "Optics S- and P-polarized first-surface reflectance at a lossless dielectric interface. "
+  },
+  {
+    "title": "std.optics.fused_silica",
+    "chapter": "Atomic & Quantum",
+    "section": "Standard Library · Atomic & Quantum",
+    "href": "/docs/std/atomic#std-optics-fused-silica",
+    "snippet": "Optics Bulk fused-silica phase and group indices and standard-air wavelength conversion. "
+  },
+  {
+    "title": "std.quantum",
+    "chapter": "Atomic & Quantum",
+    "section": "Standard Library · Atomic & Quantum",
+    "href": "/docs/std/atomic#std-quantum",
+    "snippet": "General CHSH local and quantum bounds, chsh_within(S, B), and the Storz 2023 loophole-free record and checks. "
+  },
+  {
+    "title": "std.quantum.bell_trials",
+    "chapter": "Atomic & Quantum",
+    "section": "Standard Library · Atomic & Quantum",
+    "href": "/docs/std/atomic#std-quantum-bell-trials",
+    "snippet": "Quantum Finite-sample CHSH win probabilities for event-ready trials with bounded setting bias. "
+  },
+  {
+    "title": "std.quantum.heralded_anticorrelation",
+    "chapter": "Atomic & Quantum",
+    "section": "Standard Library · Atomic & Quantum",
+    "href": "/docs/std/atomic#std-quantum-heralded-anticorrelation",
+    "snippet": "Quantum Herald-conditioned click statistics and bounds on coincidence deficits. "
+  },
+  {
+    "title": "std.quantum.neutron_gravity",
+    "chapter": "Atomic & Quantum",
+    "section": "Standard Library · Atomic & Quantum",
+    "href": "/docs/std/atomic#std-quantum-neutron-gravity",
+    "snippet": "Quantum Neutron transition frequencies and predictions for gravitational levels above a reflecting plane. "
+  },
+  {
+    "title": "Condensed Matter, Materials & Metrology",
+    "chapter": "Standard Library",
+    "section": "Standard Library",
+    "href": "/docs/std/condensed",
+    "snippet": "std.condensed · std.materials Transport, superconductivity, thermoelasticity, electrical standards, and precision metrology."
+  },
+  {
+    "title": "std.condensed.cubic_diffraction",
+    "chapter": "Condensed Matter",
+    "section": "Standard Library · Condensed Matter",
+    "href": "/docs/std/condensed#std-condensed-cubic-diffraction",
+    "snippet": "Condensed First-order Bragg angles and interplanar spacings for indexed cubic reflections. "
+  },
+  {
+    "title": "std.condensed.elastic_sto",
+    "chapter": "Condensed Matter",
+    "section": "Standard Library · Condensed Matter",
+    "href": "/docs/std/condensed#std-condensed-elastic-sto",
+    "snippet": "Condensed Room-temperature SrTiO₃ echo times and cubic elastic predictions for two specimen directions. "
+  },
+  {
+    "title": "std.condensed.flux_quantization",
+    "chapter": "Condensed Matter",
+    "section": "Standard Library · Condensed Matter",
+    "href": "/docs/std/condensed#std-condensed-flux-quantization",
+    "snippet": "Condensed Fluxoid winding step and the Deaver–Fairbank tin first trapped-flux plateau. "
+  },
+  {
+    "title": "std.condensed.graphene_transport",
+    "chapter": "Condensed Matter",
+    "section": "Standard Library · Condensed Matter",
+    "href": "/docs/std/condensed#std-condensed-graphene-transport",
+    "snippet": "Condensed Graphene sheet transport from Johnson-noise thermometry and the elastic Wiedemann–Franz reference. "
+  },
+  {
+    "title": "std.condensed.hall_fractional",
+    "chapter": "Condensed Matter",
+    "section": "Standard Library · Condensed Matter",
+    "href": "/docs/std/condensed#std-condensed-hall-fractional",
+    "snippet": "Condensed Six finite-current Hall bridge readings, leakage and rectification bounds, and the zero-dissipation fit interval. "
+  },
+  {
+    "title": "std.condensed.little_parks",
+    "chapter": "Condensed Matter",
+    "section": "Standard Library · Condensed Matter",
+    "href": "/docs/std/condensed#std-condensed-little-parks",
+    "snippet": "Condensed Fluxoid field-period prediction and calorimetric period for aluminium rings. "
+  },
+  {
+    "title": "std.condensed.low_dimensional_graphene",
+    "chapter": "Condensed Matter",
+    "section": "Standard Library · Condensed Matter",
+    "href": "/docs/std/condensed#std-condensed-low-dimensional-graphene",
+    "snippet": "Condensed Suspended monolayer graphene transmittance and its Dirac-sheet optical prediction. "
+  },
+  {
+    "title": "std.condensed.magnetic_criticality",
+    "chapter": "Condensed Matter",
+    "section": "Standard Library · Condensed Matter",
+    "href": "/docs/std/condensed#std-condensed-magnetic-criticality",
+    "snippet": "Condensed Ultrathin Fe/W(110) susceptibility exponent and Ising and Curie–Weiss predictions. "
+  },
+  {
+    "title": "std.condensed.neutron_bragg_edge",
+    "chapter": "Condensed Matter",
+    "section": "Standard Library · Condensed Matter",
+    "href": "/docs/std/condensed#std-condensed-neutron-bragg-edge",
+    "snippet": "Condensed Paired nickel diffraction spacings and transmission edges with a common cubic lattice parameter. "
+  },
+  {
+    "title": "std.condensed.oxygen_host_shift",
+    "chapter": "Condensed Matter",
+    "section": "Standard Library · Condensed Matter",
+    "href": "/docs/std/condensed#std-condensed-oxygen-host-shift",
+    "snippet": "Condensed Infrared oxygen line shift between two silicon isotope hosts and a volume-shift estimate. "
+  },
+  {
+    "title": "std.condensed.semiconductor_bandgap",
+    "chapter": "Condensed Matter",
+    "section": "Standard Library · Condensed Matter",
+    "href": "/docs/std/condensed#std-condensed-semiconductor-bandgap",
+    "snippet": "Condensed Silicon absorption edges over 11 temperatures and a Varshni temperature-dependence model. "
+  },
+  {
+    "title": "std.condensed.silicon_640g",
+    "chapter": "Condensed Matter",
+    "section": "Standard Library · Condensed Matter",
+    "href": "/docs/std/condensed#std-condensed-silicon-640g",
+    "snippet": "Condensed NIST SRM 640g silicon lattice-parameter table, Type A uncertainty and Bragg line positions. "
+  },
+  {
+    "title": "std.condensed.silicon_640g_bottles",
+    "chapter": "Condensed Matter",
+    "section": "Standard Library · Condensed Matter",
+    "href": "/docs/std/condensed#std-condensed-silicon-640g-bottles",
+    "snippet": "Condensed One-way ANOVA reconstruction for the NIST silicon bottle preparations. "
+  },
+  {
+    "title": "std.condensed.superfluid_helium",
+    "chapter": "Condensed Matter",
+    "section": "Standard Library · Condensed Matter",
+    "href": "/docs/std/condensed#std-condensed-superfluid-helium",
+    "snippet": "Condensed Helium-4 heat capacity and second-sound summaries near the lambda transition, with Josephson hyperscaling checks. "
+  },
+  {
+    "title": "std.condensed.thermal_conductance_quantum",
+    "chapter": "Condensed Matter",
+    "section": "Standard Library · Condensed Matter",
+    "href": "/docs/std/condensed#std-condensed-thermal-conductance-quantum",
+    "snippet": "Condensed Single-mode ballistic heat current at finite bias and the differential thermal conductance quantum. "
+  },
+  {
+    "title": "std.materials",
+    "chapter": "Condensed Matter",
+    "section": "Standard Library · Condensed Matter",
+    "href": "/docs/std/condensed#std-materials",
+    "snippet": "General Exact R_K: Ohm and K_J: Hz/V, quantum Hall universality, superconducting gap ratios and diamond heat capacity. "
+  },
+  {
+    "title": "std.materials.polymer_rheology",
+    "chapter": "Condensed Matter",
+    "section": "Standard Library · Condensed Matter",
+    "href": "/docs/std/condensed#std-materials-polymer-rheology",
+    "snippet": "Materials NIST SRM 2490 steady-shear viscosity and coverage intervals across shear rates. "
+  },
+  {
+    "title": "std.materials.thermal_response",
+    "chapter": "Condensed Matter",
+    "section": "Standard Library · Condensed Matter",
+    "href": "/docs/std/condensed#std-materials-thermal-response",
+    "snippet": "Materials Free thermal expansion and the 62.5–350 K strain spline for the NIST SRM 736 copper reference. "
+  },
+  {
+    "title": "std.materials.thermoelasticity",
+    "chapter": "Condensed Matter",
+    "section": "Standard Library · Condensed Matter",
+    "href": "/docs/std/condensed#std-materials-thermoelasticity",
+    "snippet": "Materials Same-state relations among expansion, compressibility and heat capacities. "
+  },
+  {
+    "title": "std.metrology.electrical",
+    "chapter": "Condensed Matter",
+    "section": "Standard Library · Condensed Matter",
+    "href": "/docs/std/condensed#std-metrology-electrical",
+    "snippet": "Metrology Josephson voltage, integer quantum Hall resistance and current transfer using the SI defining constants. "
+  },
+  {
+    "title": "std.metrology.gravitational_constant",
+    "chapter": "Condensed Matter",
+    "section": "Standard Library · Condensed Matter",
+    "href": "/docs/std/condensed#std-metrology-gravitational-constant",
+    "snippet": "Metrology The correlated CODATA 2022 adjustment of Newton’s constant and its common uncertainty expansion. "
+  },
+  {
+    "title": "std.metrology.planck_determinations",
+    "chapter": "Condensed Matter",
+    "section": "Standard Library · Condensed Matter",
+    "href": "/docs/std/condensed#std-metrology-planck-determinations",
+    "snippet": "Metrology Pre-2019 determinations of the Planck constant using silicon spheres and Kibble balances, with adjustment lineage. "
+  },
+  {
+    "title": "Thermodynamics, Fluids & Plasma",
+    "chapter": "Standard Library",
+    "section": "Standard Library",
+    "href": "/docs/std/thermo",
+    "snippet": "std.thermo · std.fluids Blackbody radiation, statistical physics, fluids, soft matter, acoustics, and space plasmas."
+  },
+  {
+    "title": "std.acoustics.gas_thermometry",
+    "chapter": "Thermo & Fluids",
+    "section": "Standard Library · Thermo & Fluids",
+    "href": "/docs/std/thermo#std-acoustics-gas-thermometry",
+    "snippet": "Acoustics Acoustic gas constant from the zero-density, zero-frequency sound-speed intercept. "
+  },
+  {
+    "title": "std.fluids.hfe7300",
+    "chapter": "Thermo & Fluids",
+    "section": "Standard Library · Thermo & Fluids",
+    "href": "/docs/std/thermo#std-fluids-hfe7300",
+    "snippet": "Fluids HFE-7300 density, calorimetry and compressibility relations for acoustic closure. "
+  },
+  {
+    "title": "std.fluids.oscillatory_rheology",
+    "chapter": "Thermo & Fluids",
+    "section": "Standard Library · Thermo & Fluids",
+    "href": "/docs/std/thermo#std-fluids-oscillatory-rheology",
+    "snippet": "Fluids NIST SRM 2490 complex viscosity and comparison with steady viscosity at matched rates. "
+  },
+  {
+    "title": "std.fluids.superpipe",
+    "chapter": "Thermo & Fluids",
+    "section": "Standard Library · Thermo & Fluids",
+    "href": "/docs/std/thermo#std-fluids-superpipe",
+    "snippet": "Fluids Smooth-pipe friction observations, Darcy and Fanning conversions, and friction correlations. "
+  },
+  {
+    "title": "std.fluids.wave_dispersion",
+    "chapter": "Thermo & Fluids",
+    "section": "Standard Library · Thermo & Fluids",
+    "href": "/docs/std/thermo#std-fluids-wave-dispersion",
+    "snippet": "Fluids Deep-water capillary–gravity dispersion, surface-tension inputs and optical reductions. "
+  },
+  {
+    "title": "std.plasma.qtn_density",
+    "chapter": "Thermo & Fluids",
+    "section": "Standard Library · Thermo & Fluids",
+    "href": "/docs/std/thermo#std-plasma-qtn-density",
+    "snippet": "Plasma Parker Solar Probe electron densities from quasi-thermal noise and time-matched proton densities. "
+  },
+  {
+    "title": "std.plasma.solar_wind",
+    "chapter": "Thermo & Fluids",
+    "section": "Standard Library · Thermo & Fluids",
+    "href": "/docs/std/thermo#std-plasma-solar-wind",
+    "snippet": "Plasma Parker Solar Probe co-sampled field and proton window means and tests of the isotropic Walén relation. "
+  },
+  {
+    "title": "std.soft_matter.brownian_diffusion",
+    "chapter": "Thermo & Fluids",
+    "section": "Standard Library · Thermo & Fluids",
+    "href": "/docs/std/thermo#std-soft-matter-brownian-diffusion",
+    "snippet": "Soft Matter Stokes–Einstein diffusion and tracking corrections for exposure and localization variance. "
+  },
+  {
+    "title": "std.soft_matter.capillarity",
+    "chapter": "Thermo & Fluids",
+    "section": "Standard Library · Thermo & Fluids",
+    "href": "/docs/std/thermo#std-soft-matter-capillarity",
+    "snippet": "Soft Matter Static Young–Laplace pressure, Jurin rise and the projected surface tension. "
+  },
+  {
+    "title": "std.statphys.fluctuation_work",
+    "chapter": "Thermo & Fluids",
+    "section": "Standard Library · Thermo & Fluids",
+    "href": "/docs/std/thermo#std-statphys-fluctuation-work",
+    "snippet": "Statphys Jarzynski weights and Crooks ratios for published forward and reverse work in a driven harmonic trap. "
+  },
+  {
+    "title": "std.statphys.gas_compression",
+    "chapter": "Thermo & Fluids",
+    "section": "Standard Library · Thermo & Fluids",
+    "href": "/docs/std/thermo#std-statphys-gas-compression",
+    "snippet": "Statphys Boyle’s air compression table and pressure–volume ratios. "
+  },
+  {
+    "title": "std.statphys.magnet_3c90",
+    "chapter": "Thermo & Fluids",
+    "section": "Standard Library · Thermo & Fluids",
+    "href": "/docs/std/thermo#std-statphys-magnet-3c90",
+    "snippet": "Statphys Cycle-integrated magnetic loss for a published Princeton MagNet 3C90 recording. "
+  },
+  {
+    "title": "std.statphys.magnetic_loss",
+    "chapter": "Thermo & Fluids",
+    "section": "Standard Library · Thermo & Fluids",
+    "href": "/docs/std/thermo#std-statphys-magnetic-loss",
+    "snippet": "Statphys Signed work and power loss from a closed magnetic hysteresis loop. "
+  },
+  {
+    "title": "std.statphys.unitary_fermi",
+    "chapter": "Thermo & Fluids",
+    "section": "Standard Library · Thermo & Fluids",
+    "href": "/docs/std/thermo#std-statphys-unitary-fermi",
+    "snippet": "Statphys Spin-balanced lithium-6 equation-of-state and virial thermometry comparisons. "
+  },
+  {
+    "title": "std.thermo",
+    "chapter": "Thermo & Fluids",
+    "section": "Standard Library · Thermo & Fluids",
+    "href": "/docs/std/thermo#std-thermo",
+    "snippet": "General Stefan–Boltzmann and radiation constants, Carnot and Curzon–Ahlborn claims, and the CMB temperature to photon-density rule. "
+  },
+  {
+    "title": "std.thermo.absolute_thermometry",
+    "chapter": "Thermo & Fluids",
+    "section": "Standard Library · Thermo & Fluids",
+    "href": "/docs/std/thermo#std-thermo-absolute-thermometry",
+    "snippet": "Thermo Three historical FIRAS temperature determinations, shared calibrator lineage and the WMAP velocity-fit table. "
+  },
+  {
+    "title": "std.thermo.firas_covariance",
+    "chapter": "Thermo & Fluids",
+    "section": "Standard Library · Thermo & Fluids",
+    "href": "/docs/std/thermo#std-thermo-firas-covariance",
+    "snippet": "Thermo FIRAS frequency noise covariance reconstructed from the published lag correlations and channel uncertainties. "
+  },
+  {
+    "title": "Core, Math & Detectors",
+    "chapter": "Standard Library",
+    "section": "Standard Library",
+    "href": "/docs/std/core",
+    "snippet": "std.core · std.math SI & CODATA constants, mathematical helpers, statistical utilities, detectors, and radiation metrology."
+  },
+  {
+    "title": "std.core",
+    "chapter": "Core & Math",
+    "section": "Standard Library · Core & Math",
+    "href": "/docs/std/core#std-core",
+    "snippet": "General SI and IAU constants including c, h, hbar, k_B, e_charge: C, N_A: 1/mol, R_gas: J/mol/K, AU, pc, and GM_sun: m^3/s^2. Supplies adopted m_e and G and the uncertainty-bearing CODATA 2022 records m_e_codata2022 and G_codata2022. "
+  },
+  {
+    "title": "std.detectors.germanium_ionization",
+    "chapter": "Core & Math",
+    "section": "Standard Library · Core & Math",
+    "href": "/docs/std/core#std-detectors-germanium-ionization",
+    "snippet": "Detectors Germanium nuclear-recoil quenching, the calibrated Lindhard response and lineage shared with the CONUS+ fit. "
+  },
+  {
+    "title": "std.detectors.silicon_ionization",
+    "chapter": "Core & Math",
+    "section": "Standard Library · Core & Math",
+    "href": "/docs/std/core#std-detectors-silicon-ionization",
+    "snippet": "Detectors Mean energy per collected electron–hole pair and full-energy manganese X-ray charge yields in silicon. "
+  },
+  {
+    "title": "std.math.correlated_estimates",
+    "chapter": "Core & Math",
+    "section": "Standard Library · Core & Math",
+    "href": "/docs/std/core#std-math-correlated-estimates",
+    "snippet": "Math Two-input best linear unbiased estimation (BLUE), its covariance conditions and variance identities. "
+  },
+  {
+    "title": "std.math.rational",
+    "chapter": "Core & Math",
+    "section": "Standard Library · Core & Math",
+    "href": "/docs/std/core#std-math-rational",
+    "snippet": "Math equal_half_weights, a Lean proof that two equal half-weights sum to one. "
+  },
+  {
+    "title": "std.radiation.detector_response",
+    "chapter": "Core & Math",
+    "section": "Standard Library · Core & Math",
+    "href": "/docs/std/core#std-radiation-detector-response",
+    "snippet": "Radiation Fermi GBM NaI pulse-height widths and energy-dependent response models from ground calibration. "
+  },
+  {
+    "title": "std.radiation.environmental_activity",
+    "chapter": "Core & Math",
+    "section": "Standard Library · Core & Math",
+    "href": "/docs/std/core#std-radiation-environmental-activity",
+    "snippet": "Radiation IAEA radiocaesium comparisons on preserved Irish Sea water, with decay corrections and reported limits. "
+  },
+  {
+    "title": "std.radiation.steel_toughness",
+    "chapter": "Core & Math",
+    "section": "Standard Library · Core & Math",
+    "href": "/docs/std/core#std-radiation-steel-toughness",
+    "snippet": "Radiation Charpy impact energies from matched NIST reference lots and independent ATMS tests. "
+  },
+  {
+    "title": "std.radiation.steel_toughness.ll198_production",
+    "chapter": "Core & Math",
+    "section": "Standard Library · Core & Math",
+    "href": "/docs/std/core#std-radiation-steel-toughness-ll198-production",
+    "snippet": "Steel Toughness NIST reference lot LL-198 impact energies by production machine. "
+  },
+  {
+    "title": "std.statistics",
+    "chapter": "Core & Math",
+    "section": "Standard Library · Core & Math",
+    "href": "/docs/std/core#std-statistics",
+    "snippet": "General The dimensionless common-mean role, the Birge ratio and chi-square under a common uncertainty scale. "
   }
 ]

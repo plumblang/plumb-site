@@ -3,6 +3,7 @@ import type { CollectionEntry } from 'astro:content';
 import 'katex/dist/katex.min.css';
 import BaseLayout from './BaseLayout.astro';
 import { DOC_SECTIONS, DOCS_VERSIONS, docHref } from '../config/docs';
+import stdCatalog from '../data/std-catalog.json';
 
 interface Heading {
   depth: number;
@@ -10,16 +11,24 @@ interface Heading {
   text: string;
 }
 
+interface PagerLink {
+  href: string;
+  title: string;
+}
+
 interface Props {
   title: string;
   description: string;
   section?: string;
   currentSlug?: string;
+  currentPath?: string;
   version?: string;
   docs: CollectionEntry<'docs'>[];
   headings?: Heading[];
   prev?: CollectionEntry<'docs'>;
   next?: CollectionEntry<'docs'>;
+  prevLink?: PagerLink;
+  nextLink?: PagerLink;
 }
 
 const {
@@ -27,20 +36,42 @@ const {
   description,
   section,
   currentSlug,
+  currentPath,
   version = 'latest',
   docs,
   headings = [],
   prev,
   next,
+  prevLink,
+  nextLink,
 } = Astro.props;
+
+const activeHref = currentPath ?? (currentSlug ? docHref(currentSlug, version) : undefined);
 
 const versionDocs = docs.filter((d) => (d.data.version ?? 'latest') === version);
 const sorted = [...versionDocs].sort((a, b) => a.data.order - b.data.order);
-const groups = DOC_SECTIONS.map((g) => ({
-  name: g.label,
-  key: g.key,
-  items: sorted.filter((d) => d.data.section === g.key),
-})).filter((g) => g.items.length > 0);
+const groups = DOC_SECTIONS.map((g) => {
+  const docItems = sorted
+    .filter((d) => d.data.section === g.key)
+    .map((d) => ({ href: docHref(d.id, version), label: d.data.shortTitle }));
+  const extraItems =
+    g.key === 'Standard Library' && version === 'latest'
+      ? stdCatalog.domains.map((dom) => ({
+          href: `/docs/std/${dom.id}`,
+          label: dom.shortName,
+        }))
+      : [];
+  return {
+    name: g.label,
+    key: g.key,
+    items: [...docItems, ...extraItems],
+  };
+}).filter((g) => g.items.length > 0);
+
+const resolvedPrev: PagerLink | undefined =
+  prevLink ?? (prev ? { href: docHref(prev.id, version), title: prev.data.shortTitle } : undefined);
+const resolvedNext: PagerLink | undefined =
+  nextLink ?? (next ? { href: docHref(next.id, version), title: next.data.shortTitle } : undefined);
 
 const tocLabel = (text: string) =>
   text
@@ -127,11 +158,11 @@ const hasMultipleVersions = DOCS_VERSIONS.archived.length > 0;
                 <p class="nav-group-name">{group.name}</p>
                 {group.items.map((item) => (
                   <a
-                    href={docHref(item.id, version)}
-                    class:list={['nav-link', currentSlug === item.id && 'is-active']}
-                    aria-current={currentSlug === item.id ? 'page' : undefined}
+                    href={item.href}
+                    class:list={['nav-link', activeHref === item.href && 'is-active']}
+                    aria-current={activeHref === item.href ? 'page' : undefined}
                   >
-                    {item.data.shortTitle}
+                    {item.label}
                   </a>
                 ))}
               </div>
@@ -152,20 +183,20 @@ const hasMultipleVersions = DOCS_VERSIONS.archived.length > 0;
         <slot />
       </div>
 
-      {(prev || next) && (
+      {(resolvedPrev || resolvedNext) && (
         <nav class="pager" aria-label="Pagination">
-          {prev ? (
-            <a href={docHref(prev.id, version)} class="pager-card">
+          {resolvedPrev ? (
+            <a href={resolvedPrev.href} class="pager-card">
               <span class="pager-dir">← Previous</span>
-              <span class="pager-title">{prev.data.shortTitle}</span>
+              <span class="pager-title">{resolvedPrev.title}</span>
             </a>
           ) : (
             <span />
           )}
-          {next ? (
-            <a href={docHref(next.id, version)} class="pager-card pager-next">
+          {resolvedNext ? (
+            <a href={resolvedNext.href} class="pager-card pager-next">
               <span class="pager-dir">Next →</span>
-              <span class="pager-title">{next.data.shortTitle}</span>
+              <span class="pager-title">{resolvedNext.title}</span>
             </a>
           ) : (
             <span />
@@ -202,6 +233,7 @@ const hasMultipleVersions = DOCS_VERSIONS.archived.length > 0;
       sh: 'shell',
       bash: 'bash',
       lean: 'lean 4',
+      python: 'python',
       json: 'json',
       csv: 'csv',
       toml: 'toml',

@@ -14,9 +14,9 @@ const chiParts = (text: string) => text.split('χ');
 const CHAPTERS = [
   { id: 'top', label: 'Overview' },
   { id: 'examples', label: 'Examples' },
-  { id: 'invariants', label: 'Invariants' },
-  { id: 'lean', label: 'Lean 4' },
   { id: 'in-practice', label: 'In practice' },
+  { id: 'lean', label: 'Lean 4' },
+  { id: 'invariants', label: 'Invariants' },
   { id: 'contribute', label: 'Contribute' },
 ];
 
@@ -62,8 +62,8 @@ const USE_CASES = [
         <div class="hero-left">
           <h1>A strict referee<br />for physics.</h1>
           <p class="lede">
-            Plumb checks empirical comparisons and refuses hidden systematics or unstated
-            assumptions — accelerating agents in physics as Lean did for mathematics.
+            Verify a theory against real data. Plumb finds the measurements it touches, and what
+            they rule out. Built with agents in mind.
           </p>
           <div class="actions">
             <a class="btn" href="/docs">Read the docs</a>
@@ -151,18 +151,18 @@ const USE_CASES = [
   </section>
 
   <!-- Chapter 3: Full-bleed tonal band with sticky editorial heading -->
-  <section id="invariants" class="invariants-band" data-section="invariants">
+  <section id="in-practice" class="invariants-band" data-section="in-practice">
     <div class="stage split-layout">
       <div class="split-head" data-reveal>
-        <h2>What Plumb enforces</h2>
-        <p class="split-sub">Four invariants checked mechanically on every run.</p>
+        <h2>Where Plumb helps</h2>
+        <p class="split-sub">Making cross-field empirical checks straightforward to build and share.</p>
       </div>
 
       <dl class="guarantees">
-        {GUARANTEES.map((g, i) => (
+        {USE_CASES.map((item, i) => (
           <div class="guarantee" data-reveal data-delay={String(i % 2)}>
-            <dt>{g.lead}</dt>
-            <dd>{g.body}</dd>
+            <dt>{item.title}</dt>
+            <dd>{item.body}</dd>
           </div>
         ))}
       </dl>
@@ -189,19 +189,19 @@ const USE_CASES = [
     </div>
   </section>
 
-  <!-- Chapter 5: Wide asymmetric problem-solving section with sticky left label -->
-  <section id="in-practice" class="roadmap-band" data-section="in-practice">
+  <!-- Chapter 5: Wide asymmetric invariants with sticky left label -->
+  <section id="invariants" class="roadmap-band" data-section="invariants">
     <div class="stage split-layout">
       <div class="split-head" data-reveal>
-        <h2>Where Plumb helps</h2>
-        <p class="split-sub">Making cross-field empirical checks straightforward to build and share.</p>
+        <h2>What Plumb enforces</h2>
+        <p class="split-sub">Four invariants checked mechanically on every run.</p>
       </div>
 
-      <dl class="roadmap-list">
-        {USE_CASES.map((item, i) => (
-          <div class="roadmap-item" data-reveal data-delay={String(Math.min(i, 3))}>
-            <dt>{item.title}</dt>
-            <dd>{item.body}</dd>
+      <dl class="guarantees">
+        {GUARANTEES.map((g, i) => (
+          <div class="guarantee" data-reveal data-delay={String(i % 2)}>
+            <dt>{g.lead}</dt>
+            <dd>{g.body}</dd>
           </div>
         ))}
       </dl>
@@ -801,38 +801,10 @@ const USE_CASES = [
     font-size: 15px;
   }
 
-  /* 5. Roadmap — wide sticky-left ruled tracks */
+  /* 5. Invariants — wide sticky-left 2×2 band */
   .roadmap-band {
     border-top: 1px solid var(--rule);
     padding: clamp(104px, 13svh, 180px) 0;
-  }
-
-  .roadmap-list {
-    margin: 0;
-    border-top: 1px solid var(--rule);
-  }
-
-  .roadmap-item {
-    padding: 28px 0;
-    border-bottom: 1px solid var(--rule);
-  }
-
-  .roadmap-item dt {
-    margin: 0 0 8px;
-    font-size: 17px;
-    font-weight: 600;
-    line-height: 1.4;
-    letter-spacing: -0.012em;
-    color: var(--fg);
-  }
-
-  .roadmap-item dd {
-    margin: 0;
-    max-width: 58ch;
-    font-family: var(--serif);
-    font-size: 17.5px;
-    line-height: 1.65;
-    color: var(--body);
   }
 
   /* 6. Contribute — framed wide callout panel */

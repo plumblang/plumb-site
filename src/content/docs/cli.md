@@ -3,7 +3,7 @@ title: "CLI Reference & Exit Codes"
 shortTitle: "CLI Reference"
 chapter: 13
 order: 13
-section: "Reference"
+section: "Verification & Tooling"
 description: "Every command, flag, and exit code for checking, auditing, formatting, tracing, and inspecting Plumb modules."
 version: "latest"
 ---

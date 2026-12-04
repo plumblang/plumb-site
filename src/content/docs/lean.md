@@ -3,7 +3,7 @@ title: "Lean 4 Integration"
 shortTitle: "Lean 4 Integration"
 chapter: 11
 order: 11
-section: "Verification & Backends"
+section: "Verification & Tooling"
 description: "Verifying proofs and counterproofs over rational, ordered-field, and real targets while reusing local Lake and Mathlib builds."
 version: "latest"
 ---
@@ -63,3 +63,95 @@ Use `assumption math.balance: MathematicalPremise states <proposition>
 discharged by balance` to use a verified claim as a premise (a refuted claim
 cannot discharge a premise). The proof must establish the same proposition.
 Use `plumb trace` to see its assumptions and axioms in downstream checks.
+
+## Worked examples
+
+### Closed rational sidecar (`Rat`)
+
+Save the claim in `balance.plumb`:
+
+```plumb
+claim balance: 1 / 2 + 1 / 2 == 1
+  expect conditional_result
+  by lean "balance.lean"
+```
+
+Inspect the exact target with `plumb lean goal balance.plumb --claim balance`, then save the proof term in `balance.lean`:
+
+```lean
+by decide +kernel
+```
+
+Run `plumb check balance.plumb`. Closed rational claims check offline against Lean's `Std` without needing Mathlib.
+
+### Universal algebraic theorem (`OrderedField`) discharged into an audit
+
+Quantified polynomial and rational-function claims lower to universal ordered-field targets and can discharge a `MathematicalPremise` used by an empirical theory (excerpted from [`etherington_duality_lean.plumb`](https://github.com/sprajs/plumb/blob/main/examples/cosmology/etherington_duality_lean.plumb)):
+
+```plumb
+import std.cosmology.duality
+import std.cosmology.propagation
+import std.cosmology.lcdm
+
+def emitted_luminosity(rate: s^-1, energy: J): W = rate * energy
+def observer_area_distance(da: m, z): m = (1 + z) * da
+def bolometric_flux(rate: s^-1, energy: J, z, da: m): W/m^2 =
+  rate / (1 + z) * (energy / (1 + z)) / observer_area_distance(da, z)^2
+def conserved_dl(da: m, z): m = (1 + z)^2 * da
+
+claim etherington_reciprocity:
+    forall z in [0, inf), forall da in (0 m, inf),
+    forall rate in (0 s^-1, inf), forall energy in (0 J, inf),
+    emitted_luminosity(rate, energy) / bolometric_flux(rate, energy, z, da)
+      == conserved_dl(da, z)^2
+  by lean theorem Etherington.reciprocity_and_tolman
+    from lake "cosmology/formal/etherington" module Etherington
+
+assumption math.cand.etherington_reciprocity: MathematicalPremise
+  "Metric reciprocity with conserved photons gives d_L = (1 + z)^2 d_A."
+  states forall z in [0, inf), forall da in (0 m, inf),
+    forall rate in (0 s^-1, inf), forall energy in (0 J, inf),
+    emitted_luminosity(rate, energy) / bolometric_flux(rate, energy, z, da)
+      == conserved_dl(da, z)^2
+  discharged by etherington_reciprocity
+
+theory conserved_metric_photons extends flat_lcdm_background {
+  predict propagation.tilt = 0
+    assuming regime.flat_lcdm_background, ontology.cold_dark_matter,
+             regime.template_near_fiducial, math.cand.etherington_reciprocity
+}
+```
+
+### Real-valued theorem (`Real` with Mathlib)
+
+Claims using `sqrt`, `exp`, `ln`, trigonometric functions, `pi`, `pc`, or Mathlib's `deriv` lower to `Real`:
+
+```plumb
+claim exp_deriv:
+    forall x in [1, 2],
+      exp(ln(x)) == x and deriv(x, exp(x / 2)) == exp(x / 2) / 2
+  by lean "proofs/exp_deriv.lean"
+```
+
+Point `PLUMB_LEAN_OLEAN_CACHE` at a prebuilt Mathlib `.lake/packages` or build directory so Plumb reuses it read-only offline:
+
+```sh
+PLUMB_LEAN_OLEAN_CACHE=/path/to/mathlib-project/.lake plumb check model.plumb
+```
+
+### Explicit counterproof (`by lean refute`)
+
+Add `refute` after `by lean` to prove the negation (`¬P`). A verified counterproof reports `conflict` (`exact_witness`); a failed counterproof is `blocked`, never `conflict`:
+
+```plumb
+claim false_square: forall x in [1, 2], x * x == 0
+  expect conflict exact_witness
+  by lean refute "proofs/false_square_counter.lean"
+```
+
+```lean
+by
+  intro h
+  have h1 := h 1 (by decide) (by decide)
+  norm_num at h1
+```

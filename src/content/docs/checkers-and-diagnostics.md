@@ -3,7 +3,7 @@ title: "Checkers & Diagnostics"
 shortTitle: "Checkers & Diagnostics"
 chapter: 10
 order: 10
-section: "Verification & Backends"
+section: "Verification & Tooling"
 description: "Built-in claim and comparison checkers, published exclusion contours, and plain-English fixes for diagnostic codes."
 version: "latest"
 ---
@@ -71,3 +71,42 @@ Run `plumb explain <CODE>` for details about a diagnostic you encountered.
 | `P0405` | `ArtifactShapeMismatch` | Check covariance dimensions, manifest identity and axis order. |
 | `P0406` | `ReleaseRowConflict` | Check the release statement, object catalogue, duplicate IDs and metadata for repeated rows. |
 | `P0407` | `InvalidFoldTable` | Supply a nonempty typed `Table` with matching axes, complete numeric columns and values within the fold resource limits. |
+
+## Worked checker examples
+
+### Published exclusion contour (`by exclusion_contour`)
+
+Test a prediction against a published upper limit or two-sided scalar interval while keeping conditioning assumptions enforced (from [`dark_sirens.plumb`](https://github.com/sprajs/plumb/blob/main/examples/astronomy/dark_sirens.plumb)):
+
+```plumb
+compare dark_sirens_allow_trial_hubble: gwtc5_des_dark_hubble ~ gr_population_trial
+  at hubble = 70 km/s/Mpc
+  expect compared
+  by exclusion_contour
+
+compare dark_sirens_disfavor_large_hubble: gwtc5_des_dark_hubble ~ gr_population_trial
+  at hubble = 100 km/s/Mpc
+  expect conflict declared_budget_exceeded
+  by exclusion_contour
+
+-- Dropping the GW-EM distance equivalence premise blocks the check instead of silently passing:
+compare changed_gw_propagation: gwtc5_des_dark_hubble ~ population_conditioned_trial
+  at hubble = 70 km/s/Mpc
+  expect blocked incompatible_conditioning from ontology.gw_em_distance_equivalence
+  by exclusion_contour
+```
+
+### Joint consistency over a parameter box (`by consistency_graph`)
+
+Check whether a single shared parameter assignment satisfies multiple observations within a joint $\chi^2$ budget, certifying conflict across the entire box when no common point exists:
+
+```plumb
+compare desi_shoes_rd_honest:
+  desi_dr2_bao, shoes_2022_h0, planck_2018_rd ~ flat_lcdm_hubble_network
+  at H0 in [66 km/s/Mpc, 73.4 km/s/Mpc],
+     r_d in [145 Mpc, 149 Mpc],
+     Omega_m in [0.256, 0.32]
+  accept chi2 <= 25
+  expect compared
+  by consistency_graph
+```
