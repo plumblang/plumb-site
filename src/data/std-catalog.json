@@ -1,5 +1,5 @@
 {
-  "totalModules": 255,
+  "totalModules": 265,
   "totalScopes": 39,
   "domains": [
     {
@@ -8,7 +8,7 @@
       "shortName": "Cosmology",
       "namespace": "std.cosmology",
       "blurb": "CMB, BBN, expansion history, BAO, large-scale structure, time delays, and recombination.",
-      "moduleCount": 64,
+      "moduleCount": 70,
       "scopeCount": 17,
       "modules": [
         {
@@ -69,6 +69,13 @@
             "std.cosmology.bbn.interacting_neutrinos.bbn_only",
             "std.cosmology.bbn.interacting_neutrinos.joint"
           ]
+        },
+        {
+          "module": "std.cosmology.bbn.lithium",
+          "path": "std/cosmology/bbn/lithium.plumb",
+          "subgroup": "Big Bang Nucleosynthesis",
+          "description": "Sbordone halo-dwarf lithium plateau and PRIMAT Li-7/H predictions at fixed, CMB-calibrated and deuterium-calibrated baryon density. Comparing the plateau with a primordial prediction needs an explicit stellar retention factor.",
+          "scopes": []
         },
         {
           "module": "std.cosmology.bbn.pisanti",
@@ -437,10 +444,45 @@
           "scopes": []
         },
         {
+          "module": "std.cosmology.reionization.gunn_peterson",
+          "path": "std/cosmology/reionization/gunn_peterson.plumb",
+          "subgroup": "Reionization",
+          "description": "Mean Lyα forest transmission at redshifts 5.0–6.0 with shared sightlines, and transmission-spike IGM temperatures conditioned on their simulations. A neutral fraction alone needs a radiative-transfer prediction.",
+          "scopes": []
+        },
+        {
           "module": "std.cosmology.reionization.hera_phase1",
           "path": "std/cosmology/reionization/hera_phase1.plumb",
           "subgroup": "Reionization",
           "description": "HERA Phase I limits at redshifts 7.9 and 10.4 on window-projected 21 cm fluctuation power.",
+          "scopes": []
+        },
+        {
+          "module": "std.cosmology.reionization.hera_phase2",
+          "path": "std/cosmology/reionization/hera_phase2.plumb",
+          "subgroup": "Reionization",
+          "description": "HERA Phase II windowed Δ² bandpowers in eight spectral windows at redshifts 5.6–24.4, with native window functions and per-window thermal covariance. Predictions must include foreground residuals.",
+          "scopes": []
+        },
+        {
+          "module": "std.cosmology.reionization.lya_thermal_history",
+          "path": "std/cosmology/reionization/lya_thermal_history.plumb",
+          "subgroup": "Reionization",
+          "description": "IGM temperature at mean density and temperature–density slope from the Lyα forest at redshifts 2.0–3.8, as separate marginals with their error budgets.",
+          "scopes": []
+        },
+        {
+          "module": "std.cosmology.reionization.monopole_21cm",
+          "path": "std/cosmology/reionization/monopole_21cm.plumb",
+          "subgroup": "Reionization",
+          "description": "EDGES flattened-Gaussian absorption parameters and the SARAS 3 scale of the EDGES best-fit profile. A sky-averaged monopole does not predict spatial 21 cm power.",
+          "scopes": []
+        },
+        {
+          "module": "std.cosmology.reionization.optical_depth",
+          "path": "std/cosmology/reionization/optical_depth.plumb",
+          "subgroup": "Reionization",
+          "description": "Planck 2018 Thomson optical depth and an exact optical-depth integral for piecewise-linear hydrogen and helium ionization histories.",
           "scopes": []
         },
         {
@@ -499,14 +541,42 @@
       "shortName": "Astronomy",
       "namespace": "std.astronomy",
       "blurb": "Distance ladder anchors, Cepheids, TRGB, Type Ia supernovae, standard sirens, stars, and photometry.",
-      "moduleCount": 38,
+      "moduleCount": 42,
       "scopeCount": 0,
       "modules": [
+        {
+          "module": "std.astronomy.galaxies.cosmic_sfh",
+          "path": "std/astronomy/galaxies/cosmic_sfh.plumb",
+          "subgroup": "Galaxies",
+          "description": "Madau–Dickinson, Madau–Fragos and Driver cosmic star-formation and stellar-mass histories with IMF conversion factors and a separate bounded AGN uncertainty.",
+          "scopes": []
+        },
+        {
+          "module": "std.astronomy.galaxies.highz_smf",
+          "path": "std/astronomy/galaxies/highz_smf.plumb",
+          "subgroup": "Galaxies",
+          "description": "ZFOURGE total-population stellar mass functions across seven shells from z = 0.50 to 3.00 with Galacticus HOD covariances and cross-shell survey lineage.",
+          "scopes": []
+        },
+        {
+          "module": "std.astronomy.galaxies.jwst_highz_counts",
+          "path": "std/astronomy/galaxies/jwst_highz_counts.plumb",
+          "subgroup": "Galaxies",
+          "description": "Donnan JWST high-redshift UV luminosity counts and Labbé/Boylan-Kolchin cumulative stellar-mass densities against the cosmic baryon budget.",
+          "scopes": []
+        },
         {
           "module": "std.astronomy.galaxies.rotation",
           "path": "std/astronomy/galaxies/rotation.plumb",
           "subgroup": "Galaxies",
           "description": "Line-of-sight and in-plane speeds, disk projection, radius rescaling and baryonic force contributions.",
+          "scopes": []
+        },
+        {
+          "module": "std.astronomy.galaxies.shmr",
+          "path": "std/astronomy/galaxies/shmr.plumb",
+          "subgroup": "Galaxies",
+          "description": "UniverseMachine DR1 empirical stellar-to-halo mass relation at z = 0.1 with explicit Tomczak/ZFOURGE calibration lineage.",
           "scopes": []
         },
         {

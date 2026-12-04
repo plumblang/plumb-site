@@ -36,8 +36,9 @@ A Lean proof check can also report `unresolved timeout`.
 | `ambiguous_bridge` | Two predictions of the same theory target an observed role, or two rules both reach it. Name one prediction as the model, or remove the duplicate route. |
 | `missing_asset` | A checker needs an asset it could not load, such as a missing Lean sidecar in a live run. Check the referenced path. Missing declared data files are caught before the check. |
 | `missing_assumption` | Required statistical/calibration premise is absent. |
+| `unsupported` | Plumb cannot express a theory’s `where` clause as a Lean hypothesis. |
 | `backend_unavailable` | A Lean obligation was reached on a host without a capable Lean/Lake backend (or with `PLUMB_LEAN_DISABLE=1`). |
-| `domain_violation` | Expression undefined on domain (e.g. division by zero, `log` of non-positive), empty quantifier box, or `valid when` premise failed / could not be certified. |
+| `domain_violation` | Expression undefined on domain (e.g. division by zero, `log` of non-positive), empty quantifier box, a definition's `when` guard is proved false, or a rule's `valid when` premise failed / could not be certified. |
 | `incompatible_conditioning` | Observable's `conditioned on ... requires ...` assumption is not granted by the theory or by a prediction or rule the comparison evaluates (an inherited prediction stops granting once the child theory replaces something it reads). |
 | `unknown_dataset_dependence` | Two combined observables share a data leaf (the same data column or a shared posterior), share a hidden `includes` covariance nuisance, or multiple alternative models share one observation (`joint(...)`). |
 | `unspecified_uncertainty` | A measurement or inference supplies a numerical value to a statistical comparison without a declared uncertainty model. The finding names the source. |
@@ -46,6 +47,12 @@ A Lean proof check can also report `unresolved timeout`.
 | `unconsumed_bias` | Outcome truncation (`select truncate observed`), outcome-dependent covariate mask, unconsumed bounded systematic under `gaussian_ldlt`, or post-selected Bell bound below Larsson threshold. |
 | `blocked_by_upstream` | An upstream check referenced via `scope ... after` or `derived from` did not pass. |
 | `circular_calibration` | The model side reads a data leaf that is also measured on the observed side. |
+
+A definition's `when` guard is checked on the inputs to the call. A guard proved
+false yields `blocked domain_violation`. A guard that Plumb cannot certify over
+the input range yields `unresolved bound_too_loose`. The detail names the guarded
+definition. In an audit, a blocked comparison contributes to `uncovered`, and
+an unresolved comparison contributes to `unresolved`.
 
 ## Save and inspect a receipt
 

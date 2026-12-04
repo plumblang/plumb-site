@@ -349,10 +349,11 @@ Join compound unit symbols without spaces, as in `km/s/Mpc`, `kg*m^2/s`, or `m/s
   - `exp(x)`, `ln(x)`, `log10(x)`, `sinh(x)`, `cosh(x)`, `tanh(x)` (`Dimensionless -> Dimensionless`)
   - `sin(a)`, `cos(a)`, `tan(a)` (`Angle -> Dimensionless`; pass a dimensionless phase as `sin(p * 1 rad)`)
   - `atan(x)`, `asin(x)`, `acos(x)` (`Dimensionless -> Angle`; divide by `1 rad` for a dimensionless radian count)
+- **Table expressions** use `len(t)` to count rows, `t[i]["col"]` to read a column at a zero-based row index, and `lookup(r in t where predicate, expression)` to select exactly one matching row.
 - **Local lexical bindings:** `let y = e in b` (nonrecursive; `e` resolves in the outer scope, `b` in the extended scope, shared within the same evaluation environment).
 - **Piecewise expressions:** `if p then a else b` (mandatory `else`; `p` must be a comparison/boolean predicate; both arms must have compatible scalar dimensions; derivative/quadrature kernels enforce local smoothness across branch boundaries).
 - **Symbolic derivatives:** `deriv(x, e)` differentiates with respect to an independent scalar coordinate `x` (formal parameter, quantified variable, integral variable, or typed theory parameter) before call-site substitution, with dimension `dim(e) / dim(x)`.
-- **Folds & integrals:** `sum(r in tbl, ...)`, `prod(r in tbl, ...)`, `integral(u in range(lo, hi), ...)`.
+- **Folds & integrals:** `sum(r in tbl, ...)` and `prod(r in tbl, ...)` iterate over rows. Use `sum(i in range(lo, hi), ...)` or `prod(i in range(lo, hi), ...)` for integer coordinates. `integral(u in range(lo, hi), ...)` integrates over a continuous interval.
 - **Bracketed roots:** `certified_root(x in range(lo, hi), residual)` encloses the unique zero of a scalar residual and returns a quantity in the units of the bracket.
 
 ## Declarations
@@ -442,7 +443,7 @@ when there are none.
 ```
 Two fields connect a row to the model side:
 - `"role"` names a **visible `role`** (see below). Role names are case-sensitive. Plumb checks the full declared name first, such as `"demo.flux"`. If a bare name such as `"flux"` has no full match, it may match the last segment of exactly one visible role. Use the qualified name when several roles share that segment. An unknown or ambiguous name gives `P0302`. A role whose dimension differs from the observable's unit gives `P0301`.
-- `"coordinate"` (`"z=0.1"`) supplies the row's coordinate: the name before `=` (`z`) is the variable a prediction arm binds (`demo.flux(z) = ...`).
+- `"coordinate"` supplies the row's coordinates. Use `"z=0.1"` for one coordinate or `"x=1 m, y=2 s"` for two. Each value can carry its own unit, independently of the row's observable unit. An untyped table cell whose column matches a coordinate key inherits that coordinate's unit. A matching arm can use both values, as in `demo.speed(x, y) = x / y`.
 
 **2. `Table` (`plumb.table/v1`):**
 ```json
@@ -472,12 +473,57 @@ Two fields connect a row to the model side:
 }
 ```
 
+### Vector and matrix expressions
+
+A literal such as `[2 m, 3 m]` is a vector. A literal such as `[[2, 1], [0, 3]]` is a matrix with one vector per row. Vectors are nonempty. All elements carry the same physical dimension, and all matrix rows have equal length. Use `v[i]` for a vector element and `M[i][j]` for a matrix entry. Indices start at zero and must be dimensionless integers. A non-point index enclosure gives `blocked domain_violation` if it contains no valid integer index and `unresolved` if it contains at least one. An invalid exact index gives `blocked domain_violation`. Vector and matrix expressions are evaluated strictly, so every element must be in domain, and provenance and assumptions propagate from the whole vector or matrix.
+
+If an `if` condition is undecided and only one branch has an invalid index, the result is `unresolved`.
+
+A pinned `Matrix` artifact can be indexed in stored row and column order. Its labels and square dimensions must match the declared axis manifest. Use `Matrix[unit]` to specify the common element unit in an expression. A bare `Matrix` has dimensionless entries when used this way.
+
+Use `len(v)` for the vector length, `len(M)` for the number of matrix rows, `dot(u, v)` for the dot product of equal-length vectors, and `matvec(M, v)` when the vector length matches the number of columns. Use `transpose(M)` to exchange rows and columns. Products multiply the element units. Add and subtract arrays of the same shape and dimension element by element. Multiply an array by a scalar on either side, or divide an array by a scalar.
+
+<!-- plumb:check -->
+```plumb
+def position = [2 m, 3 m]
+def transfer = [[2, 1], [0, 3]]
+
+claim first_component : matvec(transfer, position)[0] == 7 m
+  expect conditional_result
+  by exact_rational
+```
+
+### Interpolating tables
+
+Use `interp_linear(table, "x_column", "y_column", x)` for the piecewise-linear interpolant. Use explicit column units in a pinned `Table` declaration, in header order. Inline tables have dimensionless columns. The input must carry the coordinate column's dimension. The answer carries the value column's dimension. Both functions require at least two rows with strictly increasing coordinates in table order. The grid includes both endpoints. A coordinate enclosure entirely outside the grid gives `blocked domain_violation`. If it crosses a grid boundary, Plumb needs a tighter enclosure to decide whether interpolation is defined. The result can remain `unresolved`.
+
+For an input interval, linear interpolation encloses the values at both ends and at every knot inside the interval. An optional fifth argument to `interp_linear` gives a nonnegative error bound in the value column's units. Plumb widens the enclosure by that amount on both sides. Use `interval_enclosure` when the answer has width, or `exact_rational` when you can certify a single rational value.
+
+Use `interp_monotone(table, "x_column", "y_column", x)` when monotonicity is the premise you can justify. The values in the table must be nondecreasing or nonincreasing. At a knot the answer is the tabulated value. Between knots it encloses all monotone continuations through the two neighboring values. For example, a typed limit in `Table[GeV, cm^2]` can enclose a cross-section limit between tabulated masses when the published limit is justified to be monotone there. If the enclosure straddles a comparison threshold, the check is unresolved.
+
+Plumb treats repeated uses of such an enclosure as independent, so they do not cancel. This also applies to enclosures from a nonzero linear interpolation error bound. When both sides of a comparison use the same coordinate column, that column counts as shared data.
+
+<!-- plumb:check -->
+```plumb
+table calibration(input, response)
+  | low => 0, 1
+  | mid => 2, 3
+  | high => 4, 6
+
+claim linear_midpoint : interp_linear(calibration, "input", "response", 1) == 2
+  expect conditional_result
+  by exact_rational
+
+claim monotone_enclosure : 1 <= interp_monotone(calibration, "input", "response", 1) <= 3
+  expect conditional_result
+  by interval_enclosure
+```
+
 ### Finite Artifact Sums and Products
 
-An `exact_rational` or `interval_enclosure` claim can fold over the rows of a
-`Table` artifact with `sum` or `prod`. Inline `table` folds also evaluate inside
-`def` and `predict` bodies. Declare one unit per column in the artifact type,
-in the JSON `columns` order. For the `z` and `m_B` columns above, write
+Use `sum` or `prod` to fold over an inline table or typed table artifact in a
+claim, definition, or prediction. Declare one unit per column in the artifact
+type, in the JSON `columns` order. For the `z` and `m_B` columns above, write
 `Table[Dimensionless, mag]`.
 
 ```plumb
@@ -496,7 +542,7 @@ claim normalized_product: prod(r in my_table, r["m_B"] / r["m_B"]) == 1
 
 The column units are declarations supplied by the author from the data release. The numeric JSON contains no column units to check them against. Each cell is scaled by its declared column unit. A vector observable on the same manifest can read a column in its `value` expression, for example `value my_table["m_B"]`. The column is converted from its declared unit to the observable unit. A vector's `select mask covariate` may read typed columns on the same manifest. Coordinate thresholds and comparison bindings must carry the column's physical dimension. Reading an observed response to select rows gives `blocked unconsumed_bias`, including when another declaration names the same column or the compared profile supplies the response. The row binder exposes the column names with those fixed units, so adding a redshift to a magnitude is a dimension error. Products require a dimensionless body, such as the ratio above. Sums and products traverse the exact manifest row order, and nested folds are supported within the evaluation budget. Table row labels, the axis digest and every declared column are checked before evaluation, including columns the expression does not use. The axis manifest must use one uniform row unit spelling.
 
-Artifact folds currently require a direct `claim` goal with `by exact_rational` or `by interval_enclosure`. Use the latter for certified bounds on sums such as `sum(r in spectrum, ln(r["ratio"]) + sqrt(r["ratio"]) / pi)`. A bare `Table` needs column types before it can be folded. Definitions, comparisons and other claim methods refuse artifact folds. The table must contain at least one row and column. Each fold table may contain at most 65,536 cells, each numeric cell may contain at most 1,024 bytes, and the parsed numerators and denominators together may contain at most 16,777,216 bits. A claim has a shared evaluation budget of 750,000 expression steps, including nested folds.
+Use `exact_rational` for exact checks and `interval_enclosure` for certified bounds on sums such as `sum(r in spectrum, ln(r["ratio"]) + sqrt(r["ratio"]) / pi)`. A bare `Table` needs column types before it can be folded. The table must contain at least one row and column. Each fold table may contain at most 65,536 cells, each numeric cell may contain at most 1,024 bytes, and the parsed numerators and denominators together may contain at most 16,777,216 bits. A claim has a shared evaluation budget of 750,000 expression steps, including nested folds.
 
 A passing checksum certifies arithmetic on the supplied central values. With `interval_enclosure`, the reported endpoints bound numerical error. Statistical uncertainty propagation requires an explicit error model and the applicable covariance, including its off-diagonal entries. Fold inputs retain their shared data lineage when claims are used downstream. Use `plumb check --locked` to verify that source and data still match their recorded pins.
 
@@ -512,6 +558,42 @@ table sm_generation(mult, Y)
   | L_L => 2, -1 / 2
   | e_c => 1, 1
 ```
+
+### Look up a row or use its position
+
+Use `lookup(r in readings where r["run"] == run and r["channel"] == channel, r["voltage"])` to select a single row by its measured coordinates or keys. The expression after the comma can use the selected row, the surrounding variables, and another lookup. For example, a sum over events can look up each event's calibration by run. Each column keeps its declared units.
+
+Plumb checks the predicate on every row. Zero possible matches give `blocked domain_violation`. Two or more definite matches give the same result, even if another row is undecided. If an undecided predicate prevents Plumb from determining whether exactly one row matches, the result is `unresolved`.
+
+Use `len(readings)` for the exact row count and `readings[i]["voltage"]` for an ordered read. The first row is at index zero. A negative, fractional, or out-of-range index gives `blocked domain_violation`. The index must be dimensionless, and an interval that does not determine one exact index gives `unresolved`.
+
+These expressions work with inline tables and typed table artifacts. For CSV data, declare `CSV[...]` with `layout table` and one unit per header column, in header order. Inline tables use declaration order, and artifacts use their manifest order.
+
+<!-- plumb:check -->
+```plumb
+table samples(time_s, voltage_v)
+  | start => 0, 2
+  | middle => 1, 4
+  | end => 3, 8
+
+def voltage_at_end: V =
+  lookup(r in samples where r["time_s"] == 3, r["voltage_v"] * 1 V)
+
+def area: V*s =
+  sum(i in range(0, len(samples) - 1),
+    (samples[i + 1]["time_s"] - samples[i]["time_s"]) * 1 s
+    * (samples[i]["voltage_v"] + samples[i + 1]["voltage_v"]) * 1 V / 2)
+
+claim endpoint: voltage_at_end == 8 V
+  expect conditional_result
+  by exact_rational
+
+claim trapezoids: area == 15 V*s
+  expect conditional_result
+  by exact_rational
+```
+
+Integer folds visit `lo` through `hi - 1` in ascending order. Both bounds must be exact, finite, dimensionless integers. Reversed bounds give `blocked domain_violation`. Equal bounds give an empty sum of zero or an empty product of one. The range is limited to 65,536 terms, and product bodies must be dimensionless. The example computes the trapezoid sum on the stated samples. A bound on the physical integral requires separate information about the signal between samples.
 
 ### `role` — What a Quantity Is
 
@@ -614,6 +696,30 @@ def I_flat(z : Dimensionless, Omega_m : Dimensionless) : Dimensionless =
 
 A user declaration with a built-in name, such as `def range`, shadows the built-in in its lexical scope.
 
+Add `when` before `=` to state where a definition applies. The guard can read the
+function's parameters and, inside a theory, the theory's members. It uses the
+same comparisons and logic as `if`, including chained comparisons and units.
+
+<!-- plumb:check -->
+```plumb
+def fractional_radius(r: km): Dimensionless when 3630 km < r < 5600 km =
+  r / 6371 km
+
+claim middle_mantle: forall r in [4000 km, 5000 km], fractional_radius(r) < 1
+  expect conditional_result
+  by interval_enclosure
+```
+
+Plumb checks the guard before using the definition, including calls from other
+definitions, predicates, and predictions. A guard proved false produces
+`blocked domain_violation`. If Plumb cannot certify that the guard holds over
+the input range, it reports `unresolved bound_too_loose`. For example, a
+comparison can remain unresolved when its parameter box straddles a guard
+boundary even though a proposed witness satisfies the guard. Narrow the input
+range or use an `if` branch that establishes the required bound.
+
+A `def ... when` guard checks each call. A rule's [`valid when` clause](#rule--reviewed-role-to-role-maps) checks the input roles supplied to that rule.
+
 Supported expression forms:
 - Arithmetic: `+`, `-`, `*`, `/`, `^`, unary `-`
 - Comparisons & logic: `==`, `!=`, `<`, `<=`, `>`, `>=`, `and`, `or`, `not`
@@ -657,6 +763,18 @@ theory flat_lcdm {
 - `assume <assumption>, ...` lists the premises the theory itself vouches for.
 - `def` members are functions and constants of the theory.
 
+Use `where` to restrict the domain jointly across parameters. This CPL prior requires their sum to stay below zero.
+
+```plumb
+theory cpl_prior {
+  w0 in [-3, 1]
+  wa in [-3, 2]
+  where w0 + wa < 0
+}
+```
+
+All `where` clauses must hold. Predicates can read theory parameters and definitions, use chained comparisons, and combine comparisons with `and`, `or`, and `not`. Compared quantities must have compatible units. In `consistency_graph`, the clauses restrict the parameter boxes. Plumb certifies each reported witness against all clauses and reports `blocked domain_violation` for a parameter value fixed with `at` (or `--fix`) outside the domain or a domain it can prove empty. Lean goals, proofs, and refutations use the clauses as hypotheses.
+
 A theory may **extend** another:
 
 ```plumb
@@ -667,12 +785,65 @@ theory early_shift extends flat_lcdm {
 }
 ```
 
-The child inherits the parent's parameters, definitions, assumptions, and predictions. A replacement keeps the inherited member's argument count and dimension (`P0301`). A definition can replace a parameter or vice versa.
+The child inherits the parent's parameters, definitions, assumptions, predictions, and `where` clauses. New clauses further restrict the domain. A replacement keeps the inherited member's argument count and dimension (`P0301`). A definition can replace a parameter or vice versa.
 
 - An inherited prediction is evaluated **in the child**: it reads the child's members, including the ones the child replaced.
 - If the child replaces a member that a prediction reads, the child must supply any required premises that came from that prediction's `assuming` clause. Narrowing a parameter box with the same type preserves those premises.
 - A child prediction for a role takes precedence over the parent's prediction and premises for that role.
 - `extends` chains must not cycle (`P0330`).
+
+Write `theory Child extends Parent without premise, bundle { ... }` to withdraw assumptions from the parent's theory-wide grants and inherited predictions. Every withdrawn assumption must be granted by the parent or by one of its active predictions. Descendants also inherit the withdrawal. A new `assume` or `predict ... assuming ...` can grant the premise again at its declared level. In a frozen audit, withdrawing a trusted ancestor's premise removes the child's automatic authority to use the ancestor's theory-wide grants.
+
+### Scoped variants
+
+Use a variant to test a change to an existing theory in a comparison or frozen scope.
+
+<!-- plumb:check -->
+```plumb
+assumption regime.fixed_offset : RegimeApproximation
+role instrument.distance : m
+
+theory fixed_offset {
+  offset in [0, 0] m
+  assume regime.fixed_offset
+  def reading = 10 m
+  predict instrument.distance = reading
+}
+
+variant fitted_offset of fixed_offset {
+  free offset in [-1, 1] m
+  swap def reading = 10 m + offset
+  relax regime.fixed_offset
+}
+
+measurement distance : instrument.distance = 10.5 +- 0.1 m {}
+compare check_offset : distance ~ fitted_offset
+  accept chi2 <= 1
+  expect compared
+  by consistency_graph
+```
+
+- `free` declares a parameter box or replaces an inherited box or fixed scalar member. For a dimensional parameter write `free x in [lo, hi] Unit` or `free x: Unit in [lo, hi]`.
+- `swap def` replaces an existing definition and preserves its signature. `swap predict role = expression` replaces the prediction for an existing role and preserves the role's dimension. Use ordinary `predict` syntax after `swap`, including for a group of roles. Inherited predictions lose their `assuming` grants when they read a member or role the variant replaces.
+- `relax` withdraws named assumptions from the theory and its predictions. It also removes a candidate's automatic authority to use the base theory's grants. A conditioned observation may then need a different applicable premise or a referee-declared replacement observation.
+- A descendant can explicitly restore a relaxed premise with `assume` or a new prediction's `assuming` clause. In a frozen audit, the scope must allow that premise. A variant cannot relax and grant the same premise in its own replacement prediction.
+
+Replacing a member or binding an unbound prediction binder that the base theory uses revokes the authority of inherited grants that relied on it.
+
+Use the variant's name in `compare`, `audit`, or `extends`. An audit's complexity accounts for free parameters, charged numeric literals, and withdrawn assumptions.
+
+### Assumption bundles and mixins
+
+`assumptions early = regime.background, calibration.ruler` names a list of premises. The list may contain other bundles. Use a bundle anywhere an assumption list is accepted, including `assume`, prediction `assuming`, rule `requires` and `grants`, observable conditioning and supersession, `scope allow`, `without`, and a variant's `relax`. Import a bundle by name with `import my_module (early)` or qualify it as `my_module.early` after importing the module. Plumb expands bundles at the point of use and counts each premise once. In an audit, candidate grants from a bundle need the same scope permission as premises written directly in the candidate.
+
+A `mixin` packages parameters, definitions, theory-wide assumptions, and predictions. Write `include <mixin>` inside a theory or another mixin. Mixins can be imported like other declarations. Their predictions and definitions can refer to members of the theory that includes them, with dimensions checked in that theory. A comparison can name the resulting theory or one of its named prediction groups, such as `T.grp`.
+
+- The same mixin contributes its members once, even when included along several paths. Two distinct mixins in one theory cannot declare the same member or predict the same role.
+- A directly declared member or prediction takes precedence over a mixin's, and a mixin's takes precedence over one inherited from a parent theory.
+- A host member cannot shadow a module definition read by the mixin. Give the member a distinct name.
+- A mixin prediction loses its premises if a replacement changes a member or sibling role it reads. Narrowing the same parameter box preserves its premises.
+- A candidate's included assumptions and prediction premises require scope permission. The audit prices parameters and numeric literals introduced by the inclusion.
+- Bundles and mixins must have acyclic dependencies (`P0330`).
 
 ### `predict` — From a Theory to Roles
 
@@ -693,7 +864,7 @@ theory background extends flat_lcdm {
 
 - Every target is a declared role, every arm is labelled with one target (by its full path or its last segment), and every target has exactly one arm (`P0302`, `P0121`).
 - An arm's body has the dimension of its role (`P0301`).
-- A binder takes the row's coordinate of the same name (a lone binder takes the row's only coordinate); any other binder takes the `at` binding of that name.
+- An arm with no binders ignores the row's coordinates. A lone binder takes a row's single coordinate by position. If the arm has more binders, a single coordinate binds by name and the remaining binders take matching `at` bindings. When a row has several coordinates, their keys must match the arm's binder names exactly. Duplicate coordinate keys and dimensional mismatches block the comparison. In a row without coordinates, binders can take matching `at` bindings.
 - An arm may read a sibling role by its last segment or full path, as a value or applied to binders (`d_m_over_r_d(z)`). A binder or theory parameter of the same name takes precedence; write the full path to read the role.
 - A prediction's `assuming` clause satisfies `conditioned on ... requires` and enters the ledger only when that prediction is evaluated.
 
@@ -728,7 +899,7 @@ rule local_response: (neutron.total_mean_life) -> bbn.helium_mass_fraction
   = yeh_2023_helium(total_mean_life)
 ```
 
-Plumb checks the inputs supplied by the selected prediction or rule chain on each selected row. Every bound must hold over the entire declared comparison box, even if a proposed witness satisfies it. A failed or uncertifiable bound produces `blocked domain_violation`. Guarded inputs require scalar expressions with known dimensions throughout. Use the compared theory’s parameters and unqualified members. Coordinate-taking arms, implicit table rows, and theory-qualified member references cannot certify an input bound. Calling a `def` directly uses only its defining expression.
+Plumb checks the inputs supplied by the selected prediction or rule chain on each selected row. Every bound must hold over the entire declared comparison box, even if a proposed witness satisfies it. A failed or uncertifiable bound produces `blocked domain_violation`. Guarded inputs require scalar expressions with known dimensions throughout. Use the compared theory's parameters and unqualified members. Coordinate-taking arms, implicit table rows, and theory-qualified member references cannot certify an input bound. A `def` called from an input expression must also satisfy any guard declared with `when`.
 
 Inside an arm each input role is in scope by its last segment or full path (and applied to binders when the role's producer takes them). Arms follow the same rules as prediction arms.
 
@@ -795,7 +966,7 @@ compare network_check : obs_a, obs_b, obs_c ~ my_theory
   by consistency_graph
 ```
 
-Supported `accept` budgets include `chi2 <= B`, `chi2 < B`, and `abs(pull) <= B` (and reversed forms like `B >= chi2`). Always supply a dimensionless budget; dimensional budgets are refused.
+Supported `accept` budgets include `chi2 <= B`, `chi2 < B`, and `abs(pull) <= B` (and reversed forms like `B >= chi2`). Always supply a dimensionless budget; dimensional budgets are refused. Under `consistency_graph`, a budget's threshold must be fixed: reading `chi2`, `pull`, `p_value`, or `excess` is refused.
 
 Notes on `compare` bindings and multi-observable comparisons:
 - `at` only needs to bind parameters the evaluated arms actually read. Under `consistency_graph`, a parameter left unbound takes the default box its theory declares (`name in [lo, hi]`).
@@ -1186,13 +1357,55 @@ compare boosted_must_grant_for_itself: signal_fit ~ boosted
 
 Declare `assume regime.standard` inside `boosted` to run the comparison with the inherited prediction and the new `gain`.
 
+### Reusing a prediction with a different instrument offset
+
+This toy distance-modulus check uses a shared calibration bundle and a reusable offset prediction. The alternate theory still predicts the observed modulus after withdrawing the original reduction's compression premise. The compressed observation requires that premise to be usable.
+
+<!-- plumb:check -->
+```plumb
+assumption calibration.zero_point: CalibrationAndInstrument
+assumption regime.compressed: RegimeApproximation
+assumptions compressed_fit = calibration.zero_point, regime.compressed
+
+role survey.modulus: mag
+inference compressed_modulus: survey.modulus = 40 +- 1 mag {
+  conditioned on compression requires compressed_fit
+}
+
+mixin instrument_offset {
+  offset in [-1, 1] mag
+  predict survey.modulus = base_modulus + offset
+    assuming calibration.zero_point
+}
+
+theory calibrated {
+  def base_modulus = 40 mag
+  assume regime.compressed
+  include instrument_offset
+}
+
+theory alternate extends calibrated without regime.compressed {}
+
+compare with_compression: compressed_modulus ~ calibrated
+  at offset = 0 mag
+  accept chi2 <= 4
+  expect compared
+  by gaussian_ldlt
+
+compare without_compression: compressed_modulus ~ alternate
+  at offset = 0 mag
+  accept chi2 <= 4
+  expect blocked incompatible_conditioning from regime.compressed
+  by gaussian_ldlt
+```
+
 ## Avoid circular dependencies and repeated data
 
 ### Keep dependencies acyclic
 
-Imports, definitions, theories, rules, lineage, check prerequisites,
-`supersedes_for` routes and `share witness with` links must have a starting
-point. A loop within or across files produces `P0330`.
+Imports, definitions, theories, mixins, assumption bundles, rules, lineage,
+check prerequisites, `supersedes_for` routes and `share witness with` links
+must have a starting point. A loop within or across files produces `P0330`.
 
 ### Test against independent data
 
@@ -1247,6 +1460,13 @@ removed. In the receipt, `conflict_core` names a conflicting group.
 `conflict_cores.complete` tells you whether that list is exhaustive.
 Fixed parameter bindings in a conflict appear as `<check>::fixed.<parameter>`
 in the assumptions.
+
+`assumption_hitting_sets` lists up to 32 sets, smallest first. Each set
+touches every detected minimal core, and removing any assumption from the
+set leaves a core untouched. Its `complete` flag describes the search for
+these sets across the detected cores. If a detected core has no assumptions,
+`sets` is empty and `complete` is true. Relaxing a set still requires a new
+consistency check.
 
 In this example, `obs_x`, `obs_y` and `obs_sum` require incompatible
 values of $x + y$. Plumb reports `conflict_core = "obs_x,obs_y,obs_sum"`.
@@ -1368,8 +1588,9 @@ A Lean proof check can also report `unresolved timeout`.
 | `ambiguous_bridge` | Two predictions of the same theory target an observed role, or two rules both reach it. Name one prediction as the model, or remove the duplicate route. |
 | `missing_asset` | A checker needs an asset it could not load, such as a missing Lean sidecar in a live run. Check the referenced path. Missing declared data files are caught before the check. |
 | `missing_assumption` | Required statistical/calibration premise is absent. |
+| `unsupported` | Plumb cannot express a theory’s `where` clause as a Lean hypothesis. |
 | `backend_unavailable` | A Lean obligation was reached on a host without a capable Lean/Lake backend (or with `PLUMB_LEAN_DISABLE=1`). |
-| `domain_violation` | Expression undefined on domain (e.g. division by zero, `log` of non-positive), empty quantifier box, or `valid when` premise failed / could not be certified. |
+| `domain_violation` | Expression undefined on domain (e.g. division by zero, `log` of non-positive), empty quantifier box, a definition's `when` guard is proved false, or a rule's `valid when` premise failed / could not be certified. |
 | `incompatible_conditioning` | Observable's `conditioned on ... requires ...` assumption is not granted by the theory or by a prediction or rule the comparison evaluates (an inherited prediction stops granting once the child theory replaces something it reads). |
 | `unknown_dataset_dependence` | Two combined observables share a data leaf (the same data column or a shared posterior), share a hidden `includes` covariance nuisance, or multiple alternative models share one observation (`joint(...)`). |
 | `unspecified_uncertainty` | A measurement or inference supplies a numerical value to a statistical comparison without a declared uncertainty model. The finding names the source. |
@@ -1378,6 +1599,12 @@ A Lean proof check can also report `unresolved timeout`.
 | `unconsumed_bias` | Outcome truncation (`select truncate observed`), outcome-dependent covariate mask, unconsumed bounded systematic under `gaussian_ldlt`, or post-selected Bell bound below Larsson threshold. |
 | `blocked_by_upstream` | An upstream check referenced via `scope ... after` or `derived from` did not pass. |
 | `circular_calibration` | The model side reads a data leaf that is also measured on the observed side. |
+
+A definition's `when` guard is checked on the inputs to the call. A guard proved
+false yields `blocked domain_violation`. A guard that Plumb cannot certify over
+the input range yields `unresolved bound_too_loose`. The detail names the guarded
+definition. In an audit, a blocked comparison contributes to `uncovered`, and
+an unresolved comparison contributes to `unresolved`.
 
 ## Save and inspect a receipt
 
@@ -1595,14 +1822,14 @@ With a positive defect, the factor's mean describes the affine approximation.
 
 | Method | Best for | What it certifies |
 | --- | --- | --- |
-| `exact_rational` | Exact arithmetic identities and finite sums/products over inline tables and typed `Table` artifacts | Exact rational arithmetic. |
+| `exact_rational` | Exact arithmetic, table lookups, ordered row access, and finite sums and products | Exact rational arithmetic. |
 | `exact_enumeration` | Finite discrete checks (e.g., Bell/CHSH local vertices) | Exhaustive exact evaluation over finite sets. |
 | `exact_symbolic` | Polynomial, radical-field, and domain-guarded transcendental identities | Symbolic equality/inequality in exact polynomial/radical form, symbolic `deriv`, and domain-checked `exp`/`ln`/`sqrt` reductions. |
 | `exact_scaling` | Structural non-identifiability (`forall s in (0, inf), invariant prediction under ...`) | Exact multiplicative scaling invariance (even through integrals like `I_flat`). |
 | `exact_witness` | Existential or counterexample witnesses (`witness x = ...`) | Exact evaluation of the supplied witness point. |
 | `sos_certificate` | Polynomial lower bounds `forall x in [a, b], forall y in [0, inf), p(x, y) >= m` with `p` at most quadratic in `y` | The exact minimum, located at a rational critical point and certified by exact Sturm-sequence and discriminant checks. It is not a general sum-of-squares search: other shapes, more variables or an irrational minimizer are `unresolved`. |
 | `finite_monotone_bound` | Theory correspondence on finite intervals (`T supports cond(...)` / `T conflicts cond(...)`) | Certified finite-domain enclosure and monotone error bounds. |
-| `interval_enclosure` | Inequalities involving `sin`/`cos`/`tan`, `sinh`/`cosh`/`tanh`, `atan`/`asin`/`acos`, `log10`/`ln`/`exp`/`sqrt`, `let`, `if`, `deriv`, `certified_root`, `pi`, `pc` | Outward-rounded validated interval arithmetic, including finite sums and products over typed tables in claim goals. |
+| `interval_enclosure` | Inequalities involving `sin`/`cos`/`tan`, `sinh`/`cosh`/`tanh`, `atan`/`asin`/`acos`, `log10`/`ln`/`exp`/`sqrt`, `let`, `if`, `deriv`, `certified_root`, `pi`, `pc` | Outward-rounded interval bounds, including table folds and reads whose row selection is determined throughout the input enclosure. |
 | `exact_quadrature` | Exact polynomial integrals | Exact integration of polynomial integrands. |
 | `certified_quadrature` | Transcendental integrals (e.g., `r_d_comoving`, `I_flat`) | Certified adaptive Gauss-Legendre quadrature with rigorous remainder bounds. |
 | `asymptotic_ratio` | Limit ratios with explicit remainder premises | Asymptotic limit ratio verification. |
@@ -1613,8 +1840,8 @@ With a positive defect, the factor's mean describes the affine approximation.
 Use `by lean` to check a mathematical claim or refutation in Lean 4:
 
 - **Closed rational comparisons** (exact rational arithmetic, unit quantities,
-  integer powers, `def` calls, and sums or products over inline tables) lower to
-  `Rat` and check offline with `Std`.
+  integer powers, `def` calls, and row counts, indexed reads, sums and products
+  over inline tables) lower to `Rat` and check offline with `Std`.
 - **Quantified or symbolic algebraic claims** (`forall`, `exists`, theory
   parameters, `if`/`let`, boolean connectives, and polynomial `deriv`) lower to
   universal ordered-field targets that hold over the reals and check offline
@@ -1647,12 +1874,15 @@ replays the theorem's dependency closure in the Lean kernel and verifies
 the axiom report. The permitted axioms are `Classical.choice`, `Quot.sound`
 and `propext`. A proof that relies on `sorry` or another axiom is blocked.
 
+Theory `where` clauses, including inherited clauses, become hypotheses of the Lean target. Plumb refuses proofs and refutations of claims over a provably empty `where` domain with `blocked domain_violation`.
+
 | Result | Meaning |
 | --- | --- |
 | `conditional_result` | The proof passed. The receipt records the actual `toolchain`, proof inputs and axioms, plus `declared_toolchain` and `lake_packages` when available. |
 | `conflict` | A `by lean refute` counterproof verified the negation (`exact_witness`) using only permitted axioms. A failed counterproof is `blocked`, never `conflict`. |
 | `blocked missing_asset` | The Lean sidecar or project proof sources are unavailable. Check the path. |
-| `blocked domain_violation` | The claim is outside the supported fragment (or has an empty interval), or Lean rejected the proof, statement or axioms. Read the finding detail. |
+| `blocked unsupported` | Plumb cannot express a theory’s `where` clause as a Lean hypothesis. |
+| `blocked domain_violation` | The claim is outside the supported fragment (or has an empty interval or a provably empty `where` domain), or Lean rejected the proof, statement or axioms. Read the finding detail. |
 | `blocked backend_unavailable` | Plumb could not find a usable Lean backend or required `PLUMB_LEAN_OLEAN_CACHE` library for a `Real` target. Run `plumb doctor --lean`. |
 | `unresolved timeout` | Verification ran out of time. Set `PLUMB_LEAN_TIMEOUT_SECS` to change the 120-second timeout. |
 
@@ -1757,14 +1987,17 @@ theory parameters, including inherited ones, need singleton bounds.
 
 | Backend binding | Quantity | Model settings |
 | --- | --- | --- |
-| `class.drag_horizon(h, wb, wc, n_ur, me, error)` | Comoving drag horizon in Mpc | Flat background, mass ratio *me* before an instantaneous transition at redshift 50, fixed fine-structure constant. `n_ur` counts the ultra-relativistic component separately from the massive state. |
-| `class.theta_star(h, wb, wc, n_ur, me, error)` | Dimensionless angle where Thomson optical depth reaches one | Same model. Plumb divides the reported 100θ by 100. |
+| `class.drag_horizon(h, wb, wc, n_ur, me, error)` | Comoving drag horizon in Mpc | Flat background, `reio_parametrization = reio_none`, mass ratio *me* before an instantaneous transition at redshift 50, fixed fine-structure constant. `n_ur` counts the ultra-relativistic component separately from the massive state. |
+| `class.theta_star(h, wb, wc, n_ur, me, error)` | Dimensionless angle where Thomson optical depth excluding reionization reaches one | Same public CLASS model (`reio_parametrization = reio_none`). Plumb divides the reported 100θ by 100. |
 | `class_ede.drag_horizon(h, wb, wc, f, logz, theta_i, error)` | Comoving drag horizon in Mpc | Axion-like scalar with index 3, `CC_scf = 1` and `N_ur = 2.0328`. |
 | `class_ede.theta_s(h, wb, wc, f, logz, theta_i, error)` | Dimensionless angle at maximum visibility | Same EDE model. The visibility maximum and unit optical depth define distinct epochs. |
 
 Both configurations use HyRec, BBN helium, one 0.06 eV massive neutrino
-and a 2.7255 K photon temperature. The public CLASS configuration uses the
-2025 BBN table and the EDE configuration uses the 2017 table. Use an
+and a 2.7255 K photon temperature. The public CLASS configuration uses
+`reio_parametrization = reio_none` and the 2025 BBN table, and refuses
+non-standard `me` or `n_ur` coordinates whenever the theory claims standard
+recombination, standard `N_eff = 3.046` neutrinos, or early-LCDM compression
+premises. The EDE configuration uses the 2017 BBN table. Use an
 installed CLASS or CLASS-EDE executable that supports the selected
 configuration, with its `external/` tables beside it. The adapter follows the
 settings and output formats in the reference sources.
@@ -1830,11 +2063,10 @@ example values illustrate syntax. Justify these allowances for your study.
 
 CAMB sets *z*<sub>*</sub> where the optical depth **excluding reionization**
 reaches one and prints 100 times the corresponding angle. Plumb divides it
-by 100. CLASS finds its unit-optical-depth crossing in the thermodynamics
-table and Plumb exposes that angle as `class.theta_star`. The quantity
-CLASS prints as `theta_s` is at peak visibility, exposed for CLASS-EDE
-as `class_ede.theta_s`. These epoch definitions give different acoustic
-angles. [CAMB recombination source](https://github.com/cmbant/CAMB/blob/53c1f1c0208f75223cf3da2b163187deb7310f42/fortran/results.f90#L2135),
+by 100. Plumb runs public CLASS with `reio_parametrization = reio_none`
+so `class.theta_star` uses the same unit-optical-depth convention for
+*z*<sub>*</sub>. CLASS-EDE exposes the angle at peak visibility as
+`class_ede.theta_s`. [CAMB recombination source](https://github.com/cmbant/CAMB/blob/53c1f1c0208f75223cf3da2b163187deb7310f42/fortran/results.f90#L2135),
 [CLASS thermodynamics source](https://github.com/lesgourg/class_public/blob/3ad9caf3f9425cc7d6e17298e82c5b7b61f7bee3/source/thermodynamics.c#L3955)
 
 The native configuration uses a flat ΛCDM background, Recfast, a 2.7255 K
@@ -1941,6 +2173,10 @@ compare electron_only_null: sno_salt_fluxes_stat ~ sno_boron8_fluxes
 | `std.astronomy.galaxies.rotation` | Line-of-sight and in-plane speeds, disk projection, radius rescaling and baryonic force contributions. |
 | `std.astronomy.galaxies.sparc` | SPARC rotation curves for UGC 6930 and UGC 7577 and the published flat-speed selection. |
 | `std.astronomy.galaxies.stellar_mass_function` | Stellar mass-function density per natural logarithm and per decade of mass. |
+| `std.astronomy.galaxies.cosmic_sfh` | Madau–Dickinson, Madau–Fragos and Driver cosmic star-formation and stellar-mass histories with IMF conversion factors and a separate bounded AGN uncertainty. |
+| `std.astronomy.galaxies.highz_smf` | ZFOURGE total-population stellar mass functions across seven shells from z = 0.50 to 3.00 with Galacticus HOD covariances and cross-shell survey lineage. |
+| `std.astronomy.galaxies.jwst_highz_counts` | Donnan JWST high-redshift UV luminosity counts and Labbé/Boylan-Kolchin cumulative stellar-mass densities against the cosmic baryon budget. |
+| `std.astronomy.galaxies.shmr` | UniverseMachine DR1 empirical stellar-to-halo mass relation at z = 0.1 with explicit Tomczak/ZFOURGE calibration lineage. |
 | `std.astronomy.galaxies.zfourge_2014` | Fourteen total-population stellar mass bins at 0.20 < z < 0.50 with a fixed Galacticus halo-occupation covariance. |
 | `std.astronomy.ladder.cepheids` | Near-infrared Wesenheit period–luminosity–metallicity relation and conditioned Magellanic Cloud period and iron-abundance slopes. |
 | `std.astronomy.ladder.h0dn` | H0DN V00 projected local distance scale. |
@@ -1970,6 +2206,7 @@ compare electron_only_null: sno_salt_fluxes_stat ~ sno_boron8_fluxes
 | `std.cosmology.bbn` | Cooke primordial deuterium and Aver helium. |
 | `std.cosmology.bbn.deuterium` | Primordial deuterium from metal-poor absorbers, CMB-calibrated BBN predictions and baryon-density comparisons. The `std.cosmology.bbn.baryon_density` scope switches to `cooke_2018_dh_for_bbn` when the Mossa rates or baryon-to-photon conservation premise is missing. The routed block checks `bbn.deuterium_ratio` directly and leaves `cosmo.omega_b` untested. |
 | `std.cosmology.bbn.helium` | Local primordial helium response to neutron lifetime at fixed baryon density and nuclear rates. |
+| `std.cosmology.bbn.lithium` | Sbordone halo-dwarf lithium plateau and PRIMAT Li-7/H predictions at fixed, CMB-calibrated and deuterium-calibrated baryon density. Comparing the plateau with a primordial prediction needs an explicit stellar retention factor. |
 | `std.cosmology.bbn.pisanti` | Helium and deuterium from the PArthENoPE expansion-rate fits, with standard weak rates, fixed nuclear inputs and separate numerical error bounds. |
 | `std.cosmology.bbn.primordial` | Cooke deuterium and Aver helium, excess-radiation rules and central-rate abundance responses. |
 | `std.cosmology.chronometers` | Correlated cosmic chronometer rates. |
@@ -1997,7 +2234,12 @@ compare electron_only_null: sno_salt_fluxes_stat ~ sno_boron8_fluxes
 | `std.cosmology.particle_cosmo` | Muon anomaly, helium, free radiation, ruler, deuterium and CCFR trident production. |
 | `std.cosmology.propagation` | Etherington distance duality and the measured tilt. |
 | `std.cosmology.recombination` | Baryon–photon ratio, plasma sound speed, and a certified integral for the drag horizon in scale factor. |
+| `std.cosmology.reionization.gunn_peterson` | Mean Lyα forest transmission at redshifts 5.0–6.0 with shared sightlines, and transmission-spike IGM temperatures conditioned on their simulations. A neutral fraction alone needs a radiative-transfer prediction. |
 | `std.cosmology.reionization.hera_phase1` | HERA Phase I limits at redshifts 7.9 and 10.4 on window-projected 21 cm fluctuation power. |
+| `std.cosmology.reionization.hera_phase2` | HERA Phase II windowed Δ² bandpowers in eight spectral windows at redshifts 5.6–24.4, with native window functions and per-window thermal covariance. Predictions must include foreground residuals. |
+| `std.cosmology.reionization.lya_thermal_history` | IGM temperature at mean density and temperature–density slope from the Lyα forest at redshifts 2.0–3.8, as separate marginals with their error budgets. |
+| `std.cosmology.reionization.monopole_21cm` | EDGES flattened-Gaussian absorption parameters and the SARAS 3 scale of the EDGES best-fit profile. A sky-averaged monopole does not predict spatial 21 cm power. |
+| `std.cosmology.reionization.optical_depth` | Planck 2018 Thomson optical depth and an exact optical-depth integral for piecewise-linear hydrogen and helium ionization histories. |
 | `std.cosmology.same_host` | Cepheid and TRGB differences in ten paired hosts. |
 | `std.cosmology.sirens` | GW170817 host recession and flow constraints on the product of distance and Hubble constant, with the strain likelihood open. |
 | `std.cosmology.time_delays` | B1608+656 and HE0435−1223 lens distances with a shared expansion history and fixed calibration prescriptions. |

@@ -137,7 +137,7 @@
     "chapter": "Syntax & Units",
     "section": "Language & Data · Syntax & Units",
     "href": "/docs/language#expressions-built-in-functions--control-forms",
-    "snippet": "- Elementary functions: - abs(x), sqrt(x), min(a, b), max(a, b), mod(a, b) - exp(x), ln(x), log10(x), sinh(x), cosh(x), tanh(x) (Dimensionless - Dimensionless) - sin(a), cos(a), tan(a) (Angle - Dimensionless; pass a dimensionless phase as sin(p 1 rad)) - atan(x), asin(x), acos(x) (Dimensionless - Angle; divide by 1 rad for a dimensionless radian count) - Local lexical bindings: let y = e in b (nonrecursive; e resolves in the outer scope, b in the extended scope, shared within the same evaluation environment). - Piecewise expressions: if p then a else b (mandatory else; p must be a comparison/b"
+    "snippet": "- Elementary functions: - abs(x), sqrt(x), min(a, b), max(a, b), mod(a, b) - exp(x), ln(x), log10(x), sinh(x), cosh(x), tanh(x) (Dimensionless - Dimensionless) - sin(a), cos(a), tan(a) (Angle - Dimensionless; pass a dimensionless phase as sin(p 1 rad)) - atan(x), asin(x), acos(x) (Dimensionless - Angle; divide by 1 rad for a dimensionless radian count) - Table expressions use len(t) to count rows, t[i][\"col\"] to read a column at a zero-based row index, and lookup(r in t where predicate, expression) to select exactly one matching row. - Local lexical bindings: let y = e in b (nonrecursive; e re"
   },
   {
     "title": "Declarations",
@@ -193,21 +193,35 @@
     "chapter": "Declarations",
     "section": "Language & Data · Declarations",
     "href": "/docs/declarations#def--pure-functions--expressions",
-    "snippet": "A user declaration with a built-in name, such as def range, shadows the built-in in its lexical scope. Supported expression forms: - Arithmetic: +, -, , /, ^, unary - - Comparisons & logic: ==, !=, <, <=, , =, and, or, not - Built-in constants & math: pi, inf, ones, sqrt(x), abs(x), exp(x), ln(x), log10(x) - Indexing: my table[\"col name\"] - Binders & aggregations: integral(u in range(a, b), body), sum(row in my table, body), prod(...), let x = e1 in e2, if cond then e1 else e2 Circular functions take an angle. For example, sin(90 deg) is exactly 1, and one degree equals 3600 arcseconds. tan(a)"
+    "snippet": "A user declaration with a built-in name, such as def range, shadows the built-in in its lexical scope. Add when before = to state where a definition applies. The guard can read the function's parameters and, inside a theory, the theory's members. It uses the same comparisons and logic as if, including chained comparisons and units. <!-- plumb:check -- Plumb checks the guard before using the definition, including calls from other definitions, predicates, and predictions. A guard proved false produces blocked domain violation. If Plumb cannot certify that the guard holds over the input range, it"
   },
   {
     "title": "theory — Parameters, Assumptions, Definitions, and extends",
     "chapter": "Declarations",
     "section": "Language & Data · Declarations",
     "href": "/docs/declarations#theory--parameters-assumptions-definitions-and-extends",
-    "snippet": "- Declare a free parameter as name or name: Unit. Give it a default box with name in [lo, hi] for dimensionless values or name in [lo, hi] Unit for a shared unit. A consistency graph comparison uses the default box when it has no explicit at binding for that parameter. - assume <assumption , ... lists the premises the theory itself vouches for. - def members are functions and constants of the theory. A theory may extend another: The child inherits the parent's parameters, definitions, assumptions, and predictions. A replacement keeps the inherited member's argument count and dimension (P0301)."
+    "snippet": "- Declare a free parameter as name or name: Unit. Give it a default box with name in [lo, hi] for dimensionless values or name in [lo, hi] Unit for a shared unit. A consistency graph comparison uses the default box when it has no explicit at binding for that parameter. - assume <assumption , ... lists the premises the theory itself vouches for. - def members are functions and constants of the theory. Use where to restrict the domain jointly across parameters. This CPL prior requires their sum to stay below zero. All where clauses must hold. Predicates can read theory parameters and definitions"
+  },
+  {
+    "title": "Scoped variants",
+    "chapter": "Declarations",
+    "section": "Language & Data · Declarations",
+    "href": "/docs/declarations#scoped-variants",
+    "snippet": "Use a variant to test a change to an existing theory in a comparison or frozen scope. <!-- plumb:check -- - free declares a parameter box or replaces an inherited box or fixed scalar member. For a dimensional parameter write free x in [lo, hi] Unit or free x: Unit in [lo, hi]. - swap def replaces an existing definition and preserves its signature. swap predict role = expression replaces the prediction for an existing role and preserves the role's dimension. Use ordinary predict syntax after swap, including for a group of roles. Inherited predictions lose their assuming grants when they read a "
+  },
+  {
+    "title": "Assumption bundles and mixins",
+    "chapter": "Declarations",
+    "section": "Language & Data · Declarations",
+    "href": "/docs/declarations#assumption-bundles-and-mixins",
+    "snippet": "assumptions early = regime.background, calibration.ruler names a list of premises. The list may contain other bundles. Use a bundle anywhere an assumption list is accepted, including assume, prediction assuming, rule requires and grants, observable conditioning and supersession, scope allow, without, and a variant's relax. Import a bundle by name with import my module (early) or qualify it as my module.early after importing the module. Plumb expands bundles at the point of use and counts each premise once. In an audit, candidate grants from a bundle need the same scope permission as premises w"
   },
   {
     "title": "predict — From a Theory to Roles",
     "chapter": "Declarations",
     "section": "Language & Data · Declarations",
     "href": "/docs/declarations#predict--from-a-theory-to-roles",
-    "snippet": "Write predict <role = <expression inside a theory to supply a value for that role. A named group can predict several roles together. - Every target is a declared role, every arm is labelled with one target (by its full path or its last segment), and every target has exactly one arm (P0302, P0121). - An arm's body has the dimension of its role (P0301). - A binder takes the row's coordinate of the same name (a lone binder takes the row's only coordinate); any other binder takes the at binding of that name. - An arm may read a sibling role by its last segment or full path, as a value or applied t"
+    "snippet": "Write predict <role = <expression inside a theory to supply a value for that role. A named group can predict several roles together. - Every target is a declared role, every arm is labelled with one target (by its full path or its last segment), and every target has exactly one arm (P0302, P0121). - An arm's body has the dimension of its role (P0301). - An arm with no binders ignores the row's coordinates. A lone binder takes a row's single coordinate by position. If the arm has more binders, a single coordinate binds by name and the remaining binders take matching at bindings. When a row has "
   },
   {
     "title": "rule — Reviewed Role-to-Role Maps",
@@ -259,11 +273,25 @@
     "snippet": "JSON artifacts reject duplicate keys and unknown fields. An optional \" schema\" string enables editor completion and validation. Use the schema for Axes, Table, or Matrix. Write numbers in tables and matrices as finite JSON numbers or exact strings such as \"67.4\" and \"1/3\". Plumb parses both forms exactly. A Table or Matrix can supply axis manifest sha256 to verify the exact bytes of its Axes file. Omit it to bind the data to the declared Axes automatically. Plumb still checks row labels and order. In a matrix, list any nuisances already included in the covariance under includes. Leave the fiel"
   },
   {
+    "title": "Vector and matrix expressions",
+    "chapter": "Data Artifacts",
+    "section": "Language & Data · Data Artifacts",
+    "href": "/docs/data-artifacts#vector-and-matrix-expressions",
+    "snippet": "A literal such as [2 m, 3 m] is a vector. A literal such as [[2, 1], [0, 3]] is a matrix with one vector per row. Vectors are nonempty. All elements carry the same physical dimension, and all matrix rows have equal length. Use v[i] for a vector element and M[i][j] for a matrix entry. Indices start at zero and must be dimensionless integers. A non-point index enclosure gives blocked domain violation if it contains no valid integer index and unresolved if it contains at least one. An invalid exact index gives blocked domain violation. Vector and matrix expressions are evaluated strictly, so ever"
+  },
+  {
+    "title": "Interpolating tables",
+    "chapter": "Data Artifacts",
+    "section": "Language & Data · Data Artifacts",
+    "href": "/docs/data-artifacts#interpolating-tables",
+    "snippet": "Use interp linear(table, \"x column\", \"y column\", x) for the piecewise-linear interpolant. Use explicit column units in a pinned Table declaration, in header order. Inline tables have dimensionless columns. The input must carry the coordinate column's dimension. The answer carries the value column's dimension. Both functions require at least two rows with strictly increasing coordinates in table order. The grid includes both endpoints. A coordinate enclosure entirely outside the grid gives blocked domain violation. If it crosses a grid boundary, Plumb needs a tighter enclosure to decide whether"
+  },
+  {
     "title": "Finite Artifact Sums and Products",
     "chapter": "Data Artifacts",
     "section": "Language & Data · Data Artifacts",
     "href": "/docs/data-artifacts#finite-artifact-sums-and-products",
-    "snippet": "An exact rational or interval enclosure claim can fold over the rows of a Table artifact with sum or prod. Inline table folds also evaluate inside def and predict bodies. Declare one unit per column in the artifact type, in the JSON columns order. For the z and m B columns above, write Table[Dimensionless, mag]. The column units are declarations supplied by the author from the data release. The numeric JSON contains no column units to check them against. Each cell is scaled by its declared column unit. A vector observable on the same manifest can read a column in its value expression, for exam"
+    "snippet": "Use sum or prod to fold over an inline table or typed table artifact in a claim, definition, or prediction. Declare one unit per column in the artifact type, in the JSON columns order. For the z and m B columns above, write Table[Dimensionless, mag]. The column units are declarations supplied by the author from the data release. The numeric JSON contains no column units to check them against. Each cell is scaled by its declared column unit. A vector observable on the same manifest can read a column in its value expression, for example value my table[\"m B\"]. The column is converted from its dec"
   },
   {
     "title": "Inline table — Small Tables Directly in .plumb",
@@ -271,6 +299,13 @@
     "section": "Language & Data · Data Artifacts",
     "href": "/docs/data-artifacts#inline-table--small-tables-directly-in-plumb",
     "snippet": "For small symbolic or exact rational tables (e.g., particle quantum numbers), you can declare an inline table:"
+  },
+  {
+    "title": "Look up a row or use its position",
+    "chapter": "Data Artifacts",
+    "section": "Language & Data · Data Artifacts",
+    "href": "/docs/data-artifacts#look-up-a-row-or-use-its-position",
+    "snippet": "Use lookup(r in readings where r[\"run\"] == run and r[\"channel\"] == channel, r[\"voltage\"]) to select a single row by its measured coordinates or keys. The expression after the comma can use the selected row, the surrounding variables, and another lookup. For example, a sum over events can look up each event's calibration by run. Each column keeps its declared units. Plumb checks the predicate on every row. Zero possible matches give blocked domain violation. Two or more definite matches give the same result, even if another row is undecided. If an undecided predicate prevents Plumb from determi"
   },
   {
     "title": "Uncertainties, Biases & Selection",
@@ -364,18 +399,25 @@
     "snippet": "theory Child extends Parent inherits parameters, definitions, assumptions, and predictions. An inherited prediction reads the child's version of each member. Replacing a member the prediction reads clears its inherited assuming premises. <!-- plumb:check -- Declare assume regime.standard inside boosted to run the comparison with the inherited prediction and the new gain."
   },
   {
+    "title": "Reusing a prediction with a different instrument offset",
+    "chapter": "Composition & Ladders",
+    "section": "Physics & Modeling · Composition & Ladders",
+    "href": "/docs/composition-and-ladders#reusing-a-prediction-with-a-different-instrument-offset",
+    "snippet": "This toy distance-modulus check uses a shared calibration bundle and a reusable offset prediction. The alternate theory still predicts the observed modulus after withdrawing the original reduction's compression premise. The compressed observation requires that premise to be usable. <!-- plumb:check --"
+  },
+  {
     "title": "Avoid circular dependencies and repeated data",
     "chapter": "Composition & Ladders",
     "section": "Physics & Modeling · Composition & Ladders",
     "href": "/docs/composition-and-ladders#avoid-circular-dependencies-and-repeated-data",
-    "snippet": "Keep dependencies acyclic Imports, definitions, theories, rules, lineage, check prerequisites, supersedes for routes and share witness with links must have a starting point. A loop within or across files produces P0330. Test against independent data If a prediction draws on the same data as the observation it is tested against, the comparison is blocked circular calibration. In this example, cal self model is derived from cal anchor: <!-- plumb:check -- Account for overlap between observations A joint comparison cannot count the same data twice. Copying a data file under a new name preserves i"
+    "snippet": "Keep dependencies acyclic Imports, definitions, theories, mixins, assumption bundles, rules, lineage, check prerequisites, supersedes for routes and share witness with links must have a starting point. A loop within or across files produces P0330. Test against independent data If a prediction draws on the same data as the observation it is tested against, the comparison is blocked circular calibration. In this example, cal self model is derived from cal anchor: <!-- plumb:check -- Account for overlap between observations A joint comparison cannot count the same data twice. Copying a data file "
   },
   {
     "title": "Keep dependencies acyclic",
     "chapter": "Composition & Ladders",
     "section": "Physics & Modeling · Composition & Ladders",
     "href": "/docs/composition-and-ladders#keep-dependencies-acyclic",
-    "snippet": "Imports, definitions, theories, rules, lineage, check prerequisites, supersedes for routes and share witness with links must have a starting point. A loop within or across files produces P0330."
+    "snippet": "Imports, definitions, theories, mixins, assumption bundles, rules, lineage, check prerequisites, supersedes for routes and share witness with links must have a starting point. A loop within or across files produces P0330."
   },
   {
     "title": "Test against independent data",
@@ -466,14 +508,14 @@
     "chapter": "Checkers & Diagnostics",
     "section": "Verification & Tooling",
     "href": "/docs/checkers-and-diagnostics",
-    "snippet": "Built-In Claim Checkers (claim ... by <method ) Method Best for What it certifies --- --- --- exact rational Exact arithmetic identities and finite sums/products over inline tables and typed Table artifacts Exact rational arithmetic. exact enumeration Finite discrete checks (e.g., Bell/CHSH local vertices) Exhaustive exact evaluation over finite sets. exact symbolic Polynomial, radical-field, and domain-guarded transcendental identities Symbolic equality/inequality in exact polynomial/radical form, symbolic deriv, and domain-checked exp/ln/sqrt reductions. exact scaling Structural non-identifiability (forall s in (0, inf), invariant prediction under ...) Exact multiplicative scaling invariance (even through integrals like I flat). exact witness Existential or counterexample witnesses (witn"
+    "snippet": "Built-In Claim Checkers (claim ... by <method ) Method Best for What it certifies --- --- --- exact rational Exact arithmetic, table lookups, ordered row access, and finite sums and products Exact rational arithmetic. exact enumeration Finite discrete checks (e.g., Bell/CHSH local vertices) Exhaustive exact evaluation over finite sets. exact symbolic Polynomial, radical-field, and domain-guarded transcendental identities Symbolic equality/inequality in exact polynomial/radical form, symbolic deriv, and domain-checked exp/ln/sqrt reductions. exact scaling Structural non-identifiability (forall s in (0, inf), invariant prediction under ...) Exact multiplicative scaling invariance (even through integrals like I flat). exact witness Existential or counterexample witnesses (witness x = ...) Exa"
   },
   {
     "title": "Built-In Claim Checkers (claim ... by <method>)",
     "chapter": "Checkers & Diagnostics",
     "section": "Verification & Tooling · Checkers & Diagnostics",
     "href": "/docs/checkers-and-diagnostics#built-in-claim-checkers-claim--by-method",
-    "snippet": "Method Best for What it certifies --- --- --- exact rational Exact arithmetic identities and finite sums/products over inline tables and typed Table artifacts Exact rational arithmetic. exact enumeration Finite discrete checks (e.g., Bell/CHSH local vertices) Exhaustive exact evaluation over finite sets. exact symbolic Polynomial, radical-field, and domain-guarded transcendental identities Symbolic equality/inequality in exact polynomial/radical form, symbolic deriv, and domain-checked exp/ln/sqrt reductions. exact scaling Structural non-identifiability (forall s in (0, inf), invariant predict"
+    "snippet": "Method Best for What it certifies --- --- --- exact rational Exact arithmetic, table lookups, ordered row access, and finite sums and products Exact rational arithmetic. exact enumeration Finite discrete checks (e.g., Bell/CHSH local vertices) Exhaustive exact evaluation over finite sets. exact symbolic Polynomial, radical-field, and domain-guarded transcendental identities Symbolic equality/inequality in exact polynomial/radical form, symbolic deriv, and domain-checked exp/ln/sqrt reductions. exact scaling Structural non-identifiability (forall s in (0, inf), invariant prediction under ...) E"
   },
   {
     "title": "Built-In Compare Checkers (compare ... by <method>)",
@@ -515,14 +557,14 @@
     "chapter": "Lean 4 Integration",
     "section": "Verification & Tooling",
     "href": "/docs/lean",
-    "snippet": "Supported targets Use by lean to check a mathematical claim or refutation in Lean 4: - Closed rational comparisons (exact rational arithmetic, unit quantities, integer powers, def calls, and sums or products over inline tables) lower to Rat and check offline with Std. - Quantified or symbolic algebraic claims (forall, exists, theory parameters, if/let, boolean connectives, and polynomial deriv) lower to universal ordered-field targets that hold over the reals and check offline with Std. Empty intervals are refused. - Real-valued claims involving sqrt, exp, ln, log10, trigonometric or hyperbolic functions, pi, pc, fractional powers, or Mathlib's deriv lower to Real and require a prebuilt Mathlib library configured in PLUMB LEAN OLEAN CACHE. Sidecars, Lake projects & refutations Run plumb le"
+    "snippet": "Supported targets Use by lean to check a mathematical claim or refutation in Lean 4: - Closed rational comparisons (exact rational arithmetic, unit quantities, integer powers, def calls, and row counts, indexed reads, sums and products over inline tables) lower to Rat and check offline with Std. - Quantified or symbolic algebraic claims (forall, exists, theory parameters, if/let, boolean connectives, and polynomial deriv) lower to universal ordered-field targets that hold over the reals and check offline with Std. Empty intervals are refused. - Real-valued claims involving sqrt, exp, ln, log10, trigonometric or hyperbolic functions, pi, pc, fractional powers, or Mathlib's deriv lower to Real and require a prebuilt Mathlib library configured in PLUMB LEAN OLEAN CACHE. Sidecars, Lake project"
   },
   {
     "title": "Supported targets",
     "chapter": "Lean 4 Integration",
     "section": "Verification & Tooling · Lean 4 Integration",
     "href": "/docs/lean#supported-targets",
-    "snippet": "Use by lean to check a mathematical claim or refutation in Lean 4: - Closed rational comparisons (exact rational arithmetic, unit quantities, integer powers, def calls, and sums or products over inline tables) lower to Rat and check offline with Std. - Quantified or symbolic algebraic claims (forall, exists, theory parameters, if/let, boolean connectives, and polynomial deriv) lower to universal ordered-field targets that hold over the reals and check offline with Std. Empty intervals are refused. - Real-valued claims involving sqrt, exp, ln, log10, trigonometric or hyperbolic functions, pi, p"
+    "snippet": "Use by lean to check a mathematical claim or refutation in Lean 4: - Closed rational comparisons (exact rational arithmetic, unit quantities, integer powers, def calls, and row counts, indexed reads, sums and products over inline tables) lower to Rat and check offline with Std. - Quantified or symbolic algebraic claims (forall, exists, theory parameters, if/let, boolean connectives, and polynomial deriv) lower to universal ordered-field targets that hold over the reals and check offline with Std. Empty intervals are refused. - Real-valued claims involving sqrt, exp, ln, log10, trigonometric or"
   },
   {
     "title": "Sidecars, Lake projects & refutations",
@@ -838,6 +880,13 @@
     "section": "Standard Library · Cosmology",
     "href": "/docs/std/cosmology#std-cosmology-bbn-interacting-neutrinos",
     "snippet": "Big Bang Nucleosynthesis Escudero et al. , JHEP 03 (2019) 071, Eqs. std.cosmology.bbn.interacting_neutrinos.bbn_only std.cosmology.bbn.interacting_neutrinos.joint"
+  },
+  {
+    "title": "std.cosmology.bbn.lithium",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-bbn-lithium",
+    "snippet": "Big Bang Nucleosynthesis Sbordone halo-dwarf lithium plateau and PRIMAT Li-7/H predictions at fixed, CMB-calibrated and deuterium-calibrated baryon density. Comparing the plateau with a primordial prediction needs an explicit stellar retention factor. "
   },
   {
     "title": "std.cosmology.bbn.pisanti",
@@ -1190,11 +1239,46 @@
     "snippet": "Cosmology Baryon–photon ratio, plasma sound speed, and a certified integral for the drag horizon in scale factor. "
   },
   {
+    "title": "std.cosmology.reionization.gunn_peterson",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-reionization-gunn-peterson",
+    "snippet": "Reionization Mean Lyα forest transmission at redshifts 5.0–6.0 with shared sightlines, and transmission-spike IGM temperatures conditioned on their simulations. A neutral fraction alone needs a radiative-transfer prediction. "
+  },
+  {
     "title": "std.cosmology.reionization.hera_phase1",
     "chapter": "Cosmology",
     "section": "Standard Library · Cosmology",
     "href": "/docs/std/cosmology#std-cosmology-reionization-hera-phase1",
     "snippet": "Reionization HERA Phase I limits at redshifts 7.9 and 10.4 on window-projected 21 cm fluctuation power. "
+  },
+  {
+    "title": "std.cosmology.reionization.hera_phase2",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-reionization-hera-phase2",
+    "snippet": "Reionization HERA Phase II windowed Δ² bandpowers in eight spectral windows at redshifts 5.6–24.4, with native window functions and per-window thermal covariance. Predictions must include foreground residuals. "
+  },
+  {
+    "title": "std.cosmology.reionization.lya_thermal_history",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-reionization-lya-thermal-history",
+    "snippet": "Reionization IGM temperature at mean density and temperature–density slope from the Lyα forest at redshifts 2.0–3.8, as separate marginals with their error budgets. "
+  },
+  {
+    "title": "std.cosmology.reionization.monopole_21cm",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-reionization-monopole-21cm",
+    "snippet": "Reionization EDGES flattened-Gaussian absorption parameters and the SARAS 3 scale of the EDGES best-fit profile. A sky-averaged monopole does not predict spatial 21 cm power. "
+  },
+  {
+    "title": "std.cosmology.reionization.optical_depth",
+    "chapter": "Cosmology",
+    "section": "Standard Library · Cosmology",
+    "href": "/docs/std/cosmology#std-cosmology-reionization-optical-depth",
+    "snippet": "Reionization Planck 2018 Thomson optical depth and an exact optical-depth integral for piecewise-linear hydrogen and helium ionization histories. "
   },
   {
     "title": "std.cosmology.same_host",
@@ -1246,11 +1330,39 @@
     "snippet": "std.astronomy Distance ladder anchors, Cepheids, TRGB, Type Ia supernovae, standard sirens, stars, and photometry."
   },
   {
+    "title": "std.astronomy.galaxies.cosmic_sfh",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-galaxies-cosmic-sfh",
+    "snippet": "Galaxies Madau–Dickinson, Madau–Fragos and Driver cosmic star-formation and stellar-mass histories with IMF conversion factors and a separate bounded AGN uncertainty. "
+  },
+  {
+    "title": "std.astronomy.galaxies.highz_smf",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-galaxies-highz-smf",
+    "snippet": "Galaxies ZFOURGE total-population stellar mass functions across seven shells from z = 0.50 to 3.00 with Galacticus HOD covariances and cross-shell survey lineage. "
+  },
+  {
+    "title": "std.astronomy.galaxies.jwst_highz_counts",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-galaxies-jwst-highz-counts",
+    "snippet": "Galaxies Donnan JWST high-redshift UV luminosity counts and Labbé/Boylan-Kolchin cumulative stellar-mass densities against the cosmic baryon budget. "
+  },
+  {
     "title": "std.astronomy.galaxies.rotation",
     "chapter": "Astronomy",
     "section": "Standard Library · Astronomy",
     "href": "/docs/std/astronomy#std-astronomy-galaxies-rotation",
     "snippet": "Galaxies Line-of-sight and in-plane speeds, disk projection, radius rescaling and baryonic force contributions. "
+  },
+  {
+    "title": "std.astronomy.galaxies.shmr",
+    "chapter": "Astronomy",
+    "section": "Standard Library · Astronomy",
+    "href": "/docs/std/astronomy#std-astronomy-galaxies-shmr",
+    "snippet": "Galaxies UniverseMachine DR1 empirical stellar-to-halo mass relation at z = 0.1 with explicit Tomczak/ZFOURGE calibration lineage. "
   },
   {
     "title": "std.astronomy.galaxies.sparc",

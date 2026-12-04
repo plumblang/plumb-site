@@ -153,6 +153,30 @@ def I_flat(z : Dimensionless, Omega_m : Dimensionless) : Dimensionless =
 
 A user declaration with a built-in name, such as `def range`, shadows the built-in in its lexical scope.
 
+Add `when` before `=` to state where a definition applies. The guard can read the
+function's parameters and, inside a theory, the theory's members. It uses the
+same comparisons and logic as `if`, including chained comparisons and units.
+
+<!-- plumb:check -->
+```plumb
+def fractional_radius(r: km): Dimensionless when 3630 km < r < 5600 km =
+  r / 6371 km
+
+claim middle_mantle: forall r in [4000 km, 5000 km], fractional_radius(r) < 1
+  expect conditional_result
+  by interval_enclosure
+```
+
+Plumb checks the guard before using the definition, including calls from other
+definitions, predicates, and predictions. A guard proved false produces
+`blocked domain_violation`. If Plumb cannot certify that the guard holds over
+the input range, it reports `unresolved bound_too_loose`. For example, a
+comparison can remain unresolved when its parameter box straddles a guard
+boundary even though a proposed witness satisfies the guard. Narrow the input
+range or use an `if` branch that establishes the required bound.
+
+A `def ... when` guard checks each call. A rule's [`valid when` clause](#rule--reviewed-role-to-role-maps) checks the input roles supplied to that rule.
+
 Supported expression forms:
 - Arithmetic: `+`, `-`, `*`, `/`, `^`, unary `-`
 - Comparisons & logic: `==`, `!=`, `<`, `<=`, `>`, `>=`, `and`, `or`, `not`
@@ -196,6 +220,18 @@ theory flat_lcdm {
 - `assume <assumption>, ...` lists the premises the theory itself vouches for.
 - `def` members are functions and constants of the theory.
 
+Use `where` to restrict the domain jointly across parameters. This CPL prior requires their sum to stay below zero.
+
+```plumb
+theory cpl_prior {
+  w0 in [-3, 1]
+  wa in [-3, 2]
+  where w0 + wa < 0
+}
+```
+
+All `where` clauses must hold. Predicates can read theory parameters and definitions, use chained comparisons, and combine comparisons with `and`, `or`, and `not`. Compared quantities must have compatible units. In `consistency_graph`, the clauses restrict the parameter boxes. Plumb certifies each reported witness against all clauses and reports `blocked domain_violation` for a parameter value fixed with `at` (or `--fix`) outside the domain or a domain it can prove empty. Lean goals, proofs, and refutations use the clauses as hypotheses.
+
 A theory may **extend** another:
 
 ```plumb
@@ -206,12 +242,65 @@ theory early_shift extends flat_lcdm {
 }
 ```
 
-The child inherits the parent's parameters, definitions, assumptions, and predictions. A replacement keeps the inherited member's argument count and dimension (`P0301`). A definition can replace a parameter or vice versa.
+The child inherits the parent's parameters, definitions, assumptions, predictions, and `where` clauses. New clauses further restrict the domain. A replacement keeps the inherited member's argument count and dimension (`P0301`). A definition can replace a parameter or vice versa.
 
 - An inherited prediction is evaluated **in the child**: it reads the child's members, including the ones the child replaced.
 - If the child replaces a member that a prediction reads, the child must supply any required premises that came from that prediction's `assuming` clause. Narrowing a parameter box with the same type preserves those premises.
 - A child prediction for a role takes precedence over the parent's prediction and premises for that role.
 - `extends` chains must not cycle (`P0330`).
+
+Write `theory Child extends Parent without premise, bundle { ... }` to withdraw assumptions from the parent's theory-wide grants and inherited predictions. Every withdrawn assumption must be granted by the parent or by one of its active predictions. Descendants also inherit the withdrawal. A new `assume` or `predict ... assuming ...` can grant the premise again at its declared level. In a frozen audit, withdrawing a trusted ancestor's premise removes the child's automatic authority to use the ancestor's theory-wide grants.
+
+## Scoped variants
+
+Use a variant to test a change to an existing theory in a comparison or frozen scope.
+
+<!-- plumb:check -->
+```plumb
+assumption regime.fixed_offset : RegimeApproximation
+role instrument.distance : m
+
+theory fixed_offset {
+  offset in [0, 0] m
+  assume regime.fixed_offset
+  def reading = 10 m
+  predict instrument.distance = reading
+}
+
+variant fitted_offset of fixed_offset {
+  free offset in [-1, 1] m
+  swap def reading = 10 m + offset
+  relax regime.fixed_offset
+}
+
+measurement distance : instrument.distance = 10.5 +- 0.1 m {}
+compare check_offset : distance ~ fitted_offset
+  accept chi2 <= 1
+  expect compared
+  by consistency_graph
+```
+
+- `free` declares a parameter box or replaces an inherited box or fixed scalar member. For a dimensional parameter write `free x in [lo, hi] Unit` or `free x: Unit in [lo, hi]`.
+- `swap def` replaces an existing definition and preserves its signature. `swap predict role = expression` replaces the prediction for an existing role and preserves the role's dimension. Use ordinary `predict` syntax after `swap`, including for a group of roles. Inherited predictions lose their `assuming` grants when they read a member or role the variant replaces.
+- `relax` withdraws named assumptions from the theory and its predictions. It also removes a candidate's automatic authority to use the base theory's grants. A conditioned observation may then need a different applicable premise or a referee-declared replacement observation.
+- A descendant can explicitly restore a relaxed premise with `assume` or a new prediction's `assuming` clause. In a frozen audit, the scope must allow that premise. A variant cannot relax and grant the same premise in its own replacement prediction.
+
+Replacing a member or binding an unbound prediction binder that the base theory uses revokes the authority of inherited grants that relied on it.
+
+Use the variant's name in `compare`, `audit`, or `extends`. An audit's complexity accounts for free parameters, charged numeric literals, and withdrawn assumptions.
+
+## Assumption bundles and mixins
+
+`assumptions early = regime.background, calibration.ruler` names a list of premises. The list may contain other bundles. Use a bundle anywhere an assumption list is accepted, including `assume`, prediction `assuming`, rule `requires` and `grants`, observable conditioning and supersession, `scope allow`, `without`, and a variant's `relax`. Import a bundle by name with `import my_module (early)` or qualify it as `my_module.early` after importing the module. Plumb expands bundles at the point of use and counts each premise once. In an audit, candidate grants from a bundle need the same scope permission as premises written directly in the candidate.
+
+A `mixin` packages parameters, definitions, theory-wide assumptions, and predictions. Write `include <mixin>` inside a theory or another mixin. Mixins can be imported like other declarations. Their predictions and definitions can refer to members of the theory that includes them, with dimensions checked in that theory. A comparison can name the resulting theory or one of its named prediction groups, such as `T.grp`.
+
+- The same mixin contributes its members once, even when included along several paths. Two distinct mixins in one theory cannot declare the same member or predict the same role.
+- A directly declared member or prediction takes precedence over a mixin's, and a mixin's takes precedence over one inherited from a parent theory.
+- A host member cannot shadow a module definition read by the mixin. Give the member a distinct name.
+- A mixin prediction loses its premises if a replacement changes a member or sibling role it reads. Narrowing the same parameter box preserves its premises.
+- A candidate's included assumptions and prediction premises require scope permission. The audit prices parameters and numeric literals introduced by the inclusion.
+- Bundles and mixins must have acyclic dependencies (`P0330`).
 
 ## `predict` — From a Theory to Roles
 
@@ -232,7 +321,7 @@ theory background extends flat_lcdm {
 
 - Every target is a declared role, every arm is labelled with one target (by its full path or its last segment), and every target has exactly one arm (`P0302`, `P0121`).
 - An arm's body has the dimension of its role (`P0301`).
-- A binder takes the row's coordinate of the same name (a lone binder takes the row's only coordinate); any other binder takes the `at` binding of that name.
+- An arm with no binders ignores the row's coordinates. A lone binder takes a row's single coordinate by position. If the arm has more binders, a single coordinate binds by name and the remaining binders take matching `at` bindings. When a row has several coordinates, their keys must match the arm's binder names exactly. Duplicate coordinate keys and dimensional mismatches block the comparison. In a row without coordinates, binders can take matching `at` bindings.
 - An arm may read a sibling role by its last segment or full path, as a value or applied to binders (`d_m_over_r_d(z)`). A binder or theory parameter of the same name takes precedence; write the full path to read the role.
 - A prediction's `assuming` clause satisfies `conditioned on ... requires` and enters the ledger only when that prediction is evaluated.
 
@@ -267,7 +356,7 @@ rule local_response: (neutron.total_mean_life) -> bbn.helium_mass_fraction
   = yeh_2023_helium(total_mean_life)
 ```
 
-Plumb checks the inputs supplied by the selected prediction or rule chain on each selected row. Every bound must hold over the entire declared comparison box, even if a proposed witness satisfies it. A failed or uncertifiable bound produces `blocked domain_violation`. Guarded inputs require scalar expressions with known dimensions throughout. Use the compared theory’s parameters and unqualified members. Coordinate-taking arms, implicit table rows, and theory-qualified member references cannot certify an input bound. Calling a `def` directly uses only its defining expression.
+Plumb checks the inputs supplied by the selected prediction or rule chain on each selected row. Every bound must hold over the entire declared comparison box, even if a proposed witness satisfies it. A failed or uncertifiable bound produces `blocked domain_violation`. Guarded inputs require scalar expressions with known dimensions throughout. Use the compared theory's parameters and unqualified members. Coordinate-taking arms, implicit table rows, and theory-qualified member references cannot certify an input bound. A `def` called from an input expression must also satisfy any guard declared with `when`.
 
 Inside an arm each input role is in scope by its last segment or full path (and applied to binders when the role's producer takes them). Arms follow the same rules as prediction arms.
 
@@ -334,7 +423,7 @@ compare network_check : obs_a, obs_b, obs_c ~ my_theory
   by consistency_graph
 ```
 
-Supported `accept` budgets include `chi2 <= B`, `chi2 < B`, and `abs(pull) <= B` (and reversed forms like `B >= chi2`). Always supply a dimensionless budget; dimensional budgets are refused.
+Supported `accept` budgets include `chi2 <= B`, `chi2 < B`, and `abs(pull) <= B` (and reversed forms like `B >= chi2`). Always supply a dimensionless budget; dimensional budgets are refused. Under `consistency_graph`, a budget's threshold must be fixed: reading `chi2`, `pull`, `p_value`, or `excess` is refused.
 
 Notes on `compare` bindings and multi-observable comparisons:
 - `at` only needs to bind parameters the evaluated arms actually read. Under `consistency_graph`, a parameter left unbound takes the default box its theory declares (`name in [lo, hi]`).

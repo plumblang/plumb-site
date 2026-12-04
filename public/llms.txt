@@ -38,6 +38,29 @@ cancellation, overlap and circular calibration.
 Selective imports accept simple and dotted names and load their dependencies.
 Parameters and binders resolve in their local scope.
 
+Use `variant V of T { ... }` with `free x in [lo, hi] Unit`, `swap def`,
+`swap predict` and `relax assumption.path` to test changes against a scope.
+Certified conflict cores report minimal assumption hitting sets. Relaxing a
+set still requires a new consistency check.
+
+Name reusable premises with `assumptions bundle = premise, other_bundle`.
+Use `include reusable` to bring a `mixin`'s members and predictions into a
+theory. Use `extends Parent without bundle` to withdraw inherited premises.
+Candidate grants still require scope permission. Included parameters and
+numeric literals count toward audit complexity.
+
+Use `def f(x) when x > 0 = 1 / x` to declare a definition's domain.
+A guard proved false gives `blocked domain_violation`. If Plumb cannot
+certify the guard over the input range, it gives `unresolved bound_too_loose`.
+
+Write `where w0 + wa < 0` inside a theory to restrict its parameter domain.
+Every clause, including those inherited via `extends`, must hold.
+`consistency_graph` searches the restricted domain and checks witnesses
+against its clauses. A parameter value fixed with `at` (or `--fix`) outside
+the domain or a provably empty domain yields `blocked domain_violation`.
+Lean goals, proofs, and refutations use the clauses as hypotheses.
+A provably empty domain also blocks Lean proofs and refutations.
+
 The quickstart starts with a labeled CSV table and an `Axes` file. JSON
 `Table` and `Matrix` accept finite numbers and quoted exact values such as
 `"1/3"`. Omit `axis_manifest_sha256` to bind to declared axes automatically.
@@ -45,6 +68,27 @@ In a `Matrix`, use `includes` to list nuisances already in the covariance.
 An optional `"$schema"` string enables editor validation. In an `Axes` file,
 use the case-sensitive declared role name or its unique last segment. See the
 [artifact schemas](https://github.com/sprajs/plumb/tree/main/schemas/v1/) and [language reference](https://plumb-lang.sh/docs/language.md).
+
+Write vectors as `[2 m, 3 m]` and matrices as `[[2, 1], [0, 3]]`. Use one
+physical dimension for all elements and equal row lengths. Index vectors,
+matrices and pinned `Matrix` artifacts with dimensionless integers starting
+at zero, as in `v[i]` or `M[i][j]`. Use `len(v)`, `dot(u, v)`,
+`matvec(M, v)`, `transpose(M)`, elementwise addition and subtraction, and
+scalar scaling.
+
+`interp_linear(table, "x", "y", query)` encloses the piecewise-linear result
+over a point or interval. A fifth argument adds a nonnegative error bound in
+the value column's units. `interp_monotone(table, "x", "y", query)` encloses
+monotone functions through the tabulated values. Give the query the units
+of the coordinate column and keep it inside a strictly increasing grid
+with at least two rows. A comparison is unresolved if the enclosure leaves
+the verdict undecided.
+
+An `Axes` row can carry one coordinate (`"z=0.5"`) or several
+(`"x=1 m, y=2 s"`). Each coordinate carries its own unit. An arm with no
+binders ignores row coordinates. When a row has several coordinates,
+their keys must match the arm's binder names exactly, as in
+`predict demo.speed(x, y) = x / y`.
 
 For an external solver point audit, pass `--class <path>` or `--camb <path>`.
 Plumb records the binary and table digests. Add `--class-sha256` or
@@ -63,6 +107,12 @@ requires a certified bound on partition tension. `share witness with <scope>`
 requires one parameter assignment to clear the linked scopes' budgets.
 Use `note [name] "text"` for a receipt caveat and `open name "text"` for an
 unassessed obligation. [Scopes and audit policies](https://plumb-lang.sh/docs/declarations.md#scopes-and-audit-policies)
+
+Use `lookup(r in table where r["key"] == key, r["value"])` when exactly one
+row must match. Use `and` for multiple keys. Inline and typed JSON or CSV
+tables support `sum`, `prod`, `len(table)`, and zero-based
+`table[i]["column"]`. Use `range(lo, hi)` in a sum or product to visit exact
+integer coordinates from `lo` through `hi - 1`.
 
 ## Use Lean 4
 
