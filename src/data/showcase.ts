@@ -32,7 +32,7 @@ export const FIELD_EXAMPLES: FieldExample[] = [
     id: 'cosmology',
     field: 'Cosmology',
     question: 'Can one expansion history fit both galaxy distances and the local distance ladder?',
-    detail: '13 DESI DR2 distance ratios, SH0ES’s H₀ and Planck’s sound horizon',
+    detail: '13 DESI DR2 distance ratios, the SH0ES H₀, and Planck’s sound horizon',
     path: 'examples/cosmology/hubble_tension.plumb',
     code: `compare planck_vs_shoes_h0:
   planck_2018_h0, shoes_2022_h0
@@ -65,7 +65,7 @@ compare desi_shoes_rd_honest:
       },
     ],
     caught:
-      'Planck’s inferred H₀ and SH0ES exceed their joint χ² budget for every H₀ in the box. When Planck supplies the sound horizon instead, one shared set of parameters fits all 15 observations together.',
+      'Planck’s inferred H₀ and SH0ES exceed their joint χ² budget for every H₀ in the tested range. When Planck supplies the sound horizon instead, one shared set of parameters fits all 15 observations together.',
   },
   {
     id: 'quantum',
@@ -108,7 +108,7 @@ compare weihs_fair_sampling:
       },
     ],
     caught:
-      'Only pairs detected on both sides entered the count. Plumb blocks the ordinary Gaussian test until it explicitly assumes those pairs fairly represent all emitted pairs.',
+      'Only pairs detected on both sides entered the count. Plumb blocks the Gaussian test until fair sampling is assumed explicitly.',
   },
   {
     id: 'particle',
@@ -180,19 +180,19 @@ compare b1913_timing_check:
     verdicts: [
       {
         kind: 'systematics_limited',
-        label: 'b1913_galactic',
+        label: 'b1913_timing_check',
         result: 'χ² > 16.82 fixed, < 0.011 allowed',
       },
     ],
     caught:
-      'With the Galactic correction fixed at its central value, the quadrupole prediction misses the timing budget. Allowing that bounded systematic to move within one quoted uncertainty brings it inside.',
+      'With the Galactic correction fixed at its central value, the quadrupole prediction misses the timing budget. Allowing that bounded systematic to move within one quoted uncertainty brings it within budget.',
   },
 ];
 
 export const GUARANTEES = [
   {
     lead: 'Assumptions stay visible.',
-    body: 'A raw measurement cannot carry a model. Results inferred under ΛCDM, a fiducial template or fair sampling must say so, and every theory compared against them must grant those premises.',
+    body: 'A raw measurement cannot carry a model. Results inferred under ΛCDM, a fiducial template, or fair sampling must say so, and every theory compared against them must grant those premises.',
   },
   {
     lead: 'Noise and bounds never mix.',
@@ -200,10 +200,10 @@ export const GUARANTEES = [
   },
   {
     lead: 'Shared errors are counted once.',
-    body: 'Calibrations shared between measurements add coherently and cancel when differenced. Circular calibration and correlated results posing as independent ones are refused.',
+    body: 'Calibrations shared between measurements add coherently and cancel when differenced. A joint fit is blocked when calibration is circular or the correlation between overlapping datasets is unspecified.',
   },
   {
     lead: 'Every verdict is exact and auditable.',
-    body: 'No synthetic scores. Each check returns compared, conflict, systematics-limited or blocked with a reason, recorded in a verifiable receipt.',
+    body: 'No synthetic scores. Each check returns compared, conflict, systematics-limited, blocked, or unresolved, each with its reason, recorded in a verifiable receipt.',
   },
 ] as const;

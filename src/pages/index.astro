@@ -8,7 +8,6 @@ import { FIELD_EXAMPLES, GUARANTEES, VERDICT_GLYPH } from '../data/showcase';
 import { SITE } from '../config/site';
 
 const blob = (path: string) => `${SITE.project.githubUrl}/blob/main/${path}`;
-const tree = (path: string) => `${SITE.project.githubUrl}/tree/main/${path}`;
 const chiParts = (text: string) => text.split('χ');
 
 const CHAPTERS = [
@@ -23,19 +22,19 @@ const CHAPTERS = [
 const USE_CASES = [
   {
     title: 'Cross-field theory checks',
-    body: 'Makes it easier to test a theoretical proposal against published measurements from neighbouring subfields without rebuilding each collaboration’s likelihood, unit conventions, and calibration chain from scratch.',
+    body: 'Test a theory against published measurements from neighbouring fields without rebuilding each collaboration’s likelihood, unit conventions, and calibration chain.',
   },
   {
     title: 'Systematics and shared calibrations',
-    body: 'Encodes statistical covariances, shared calibrations, selection effects, and worst-case systematic bounds alongside the data, so coherent shifts, cancellations, and overlaps are tracked consistently.',
+    body: 'Declare covariances, shared calibrations, selection effects, and systematic bounds alongside the data. Plumb tracks the coherent shifts, cancellations, and overlaps that result.',
   },
   {
     title: 'Joint parameter consistency',
-    body: 'Tests whether one shared set of parameters can satisfy several probes together, and isolates the exact subset of observations driving a tension when no common point exists.',
+    body: 'Check whether one set of parameters fits several probes at once. When none does, Plumb isolates the observations driving the tension.',
   },
   {
-    title: 'Reproducible checks for teams and agents',
-    body: 'Keeps assumptions, observations, and acceptance budgets in one readable module and a verifiable receipt that collaborators, reviewers, and AI agents can inspect and rerun.',
+    title: 'Reproducible checks',
+    body: 'Keep assumptions, observations, and acceptance budgets in one readable file, with a verifiable receipt that collaborators, reviewers, and agents can inspect and rerun.',
   },
 ];
 ---
@@ -155,7 +154,7 @@ const USE_CASES = [
     <div class="stage split-layout">
       <div class="split-head" data-reveal>
         <h2>Where Plumb helps</h2>
-        <p class="split-sub">Making cross-field empirical checks straightforward to build and share.</p>
+        <p class="split-sub">For checks that span more than one analysis.</p>
       </div>
 
       <dl class="guarantees">
@@ -173,13 +172,11 @@ const USE_CASES = [
   <section id="lean" class="lean-band" data-section="lean">
     <div class="lean-inner" data-reveal>
       <span class="lean-pair" aria-hidden="true">Plumb &nbsp;×&nbsp; Lean 4</span>
-      <h2>Designed to work with Lean 4</h2>
+      <h2>Works with Lean 4</h2>
       <p>
-        Plumb handles the empirical and statistical side — units, shared biases, covariance,
-        calibration lineage, and certified intervals — and pairs directly with Lean 4 (reusing
-        local Lake, Mathlib, and Physlib builds offline) via <code class="nw">by lean</code> and
-        <code class="nw">by lean refute</code> across rational, ordered-field, and real-valued
-        claims. Verified theorems discharge premises straight into empirical audits.
+        Plumb handles the empirical side: units, covariance, shared calibrations, and certified
+        intervals. Lean 4 checks the mathematics against your local Mathlib and Physlib builds,
+        offline. Proofs and refutations from Lean feed straight into Plumb’s verdicts.
       </p>
       <p class="section-link">
         <a class="text-link" href="/docs/lean">
@@ -215,15 +212,14 @@ const USE_CASES = [
         <div class="contribute-copy">
           <h2>Contribute</h2>
           <p>
-            Plumb is new and evolving quickly — syntax, checkers, and conventions will keep changing
-            rapidly on the way to <code class="nw">v0.1.0</code>. Even at this early stage,
-            contributions bringing more published results, more fields of physics, and new modules
-            for the standard library (<code class="nw">std/</code>) are the most valuable help we
-            can get.
+            Plumb is new. Syntax, checkers, and conventions will keep changing on the way to
+            <code class="nw">0.1.0</code>. The standard library (<code class="nw">std/</code>) is
+            where contributions matter most: more published results, more shared calibrations, and
+            more fields of physics.
           </p>
           <p>
-            Contributions from both human physicists and AI agents are welcome, judged by
-            provenance, explicit assumptions, and clean verification.
+            Contributions from physicists and agents are welcome, judged on provenance, explicit
+            assumptions, and clean verification.
           </p>
         </div>
 
@@ -232,8 +228,8 @@ const USE_CASES = [
             Contributing guide <Arrow dir="out" />
           </a>
           <div class="contribute-secondary">
-            <a class="text-link" href={tree('std')} target="_blank" rel="noopener noreferrer">
-              Browse std/ <Arrow dir="out" />
+            <a class="text-link" href="/docs/std-reference">
+              Browse std/ <Arrow />
             </a>
             <a class="text-link" href={SITE.project.issuesUrl} target="_blank" rel="noopener noreferrer">
               Open an issue <Arrow dir="out" />
